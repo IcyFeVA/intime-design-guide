@@ -8,6 +8,7 @@ import { allMembers, rankLabels, shortName, workforceProfile, type WorkforceMemb
 import { hoursSummary, type HoursTotals } from '../hours'
 import { employeeOptions } from './options'
 import { usePanelPeople } from './people'
+import { READ_ONLY_INPUT } from './readOnly'
 import classes from '../WorkforcePanel.module.css'
 
 type Preview = (action: string) => void
@@ -114,7 +115,7 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
         variant="unstyled"
         size="sm"
         className={classes.employee}
-        classNames={{ input: classes.employeeInput }}
+        classNames={{ input: readOnly ? `${classes.employeeInput} ${READ_ONLY_INPUT}` : classes.employeeInput }}
         leftSectionWidth={40}
         rightSectionWidth={24}
         leftSection={person

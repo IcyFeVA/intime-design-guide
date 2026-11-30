@@ -8,6 +8,11 @@
   border-inline-start: 1px solid var(--border-default);
 }
 
+/* Inputs and dropdowns in the panel lighten on hover, except disabled and read-only ones (`panel/readOnly.ts`) */
+.panel :global(.mantine-Input-input):not(:disabled, [data-disabled], :global(.read-only-input)):hover {
+  background: var(--background-default-hover);
+}
+
 .panel[data-placement='drawer'] {
   position: absolute;
   top: 0;

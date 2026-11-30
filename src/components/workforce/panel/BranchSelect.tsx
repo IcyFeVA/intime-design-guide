@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Select, Text } from '@mantine/core'
 import { Check } from 'lucide-react'
 import { branchOptions } from './options'
+import { readOnlySelect } from './readOnly'
 import classes from '../WorkforcePanel.module.css'
 
 const byValue = new Map(branchOptions.map((option) => [option.value, option]))
@@ -15,7 +16,7 @@ export function BranchSelect({ value, onChange, readOnly, placeholder }: { value
       value={value}
       onChange={onChange}
       allowDeselect={false}
-      readOnly={readOnly}
+      {...readOnlySelect(readOnly)}
       placeholder={placeholder}
       withCheckIcon={false}
       maxDropdownHeight={320}
