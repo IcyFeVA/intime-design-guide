@@ -27,6 +27,32 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Controls: inputs, selects and date fields use the theme's default surface and its hover, as default buttons do
+ * (those read --mantine-color-default*, aliased in themes/index.ts). Mantine would use its own gray/dark palette.
+ * Read-only fields (`.read-only-input`, see theme.ts) and disabled ones don't hover.
+ */
+/* Matches Mantine's own selector (scheme + wrapper + variant) and comes later, so it wins */
+[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
+  --input-bg: var(--background-default);
+  --input-bd: var(--border-default);
+}
+
+/* Items in menus and select lists: the same hover. Menu items with a color (e.g. red Delete) keep theirs. */
+.mantine-Menu-item {
+  --menu-item-hover: var(--background-default-hover);
+}
+
+@media (hover: hover) {
+  .mantine-Input-input[data-variant='default']:not(:disabled, [data-disabled], .read-only-input):hover {
+    --input-bg: var(--background-default-hover);
+  }
+
+  [data-combobox-option]:hover:not([data-combobox-selected], [data-combobox-disabled]) {
+    background-color: var(--background-default-hover);
+  }
+}
+
 /* Shell */
 .skip-link {
   position: fixed;

@@ -25,6 +25,7 @@
 - Prefer Mantine components and theme tokens over hand-built equivalents.
 - Use CSS variables (`--intime-surface`, `--intime-surface-raised`, `--intime-border`, `--mantine-color-*`) so both color schemes work.
 - Mantine's `intime` light/subtle variant vars (`--mantine-color-intime-light`, `-light-hover`, `-light-color`) are mapped to `background-primary-light(-hover)` and `text-primary-default` (`mantineAliases` in `src/tokens/themes/index.ts`). Text-style "Add …" buttons use `variant="subtle"` in the primary color, not gray.
+- Controls share one surface: default buttons, inputs, selects and date fields use `--background-default` / `--background-default-hover` (border `--border-default`), and so do menu-item and select-option hovers (Mantine's `default` vars in `mantineAliases`, the rest in `src/styles/global.css`). Read-only fields don't hover: the theme marks read-only text/number/date inputs with `.read-only-input`; a read-only `Select` needs `readOnlySelect(readOnly)` (`workforce/panel/readOnly.ts`), since Mantine treats every non-searchable Select as read-only.
 - Show shift states with an icon and a label, never color alone.
 - Preserve responsive layouts, semantic labels, keyboard access, and visible focus states.
 
