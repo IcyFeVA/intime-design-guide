@@ -1,6 +1,6 @@
 import { formatHeader, segmentHours, segmentKind, type Chip, type Segment } from '../../schedule/data'
 import { shiftCodeMap } from '../../../tokens/schedule'
-import { dayKey, findWatch, shortName, type OpenShiftEdit, type SegmentDetails, type Watch, type WorkforceMember, type WorkforceSegment } from '../data'
+import { dayKey, findWatch, HOME_BRANCH, shortName, type OpenShiftEdit, type SegmentDetails, type Watch, type WorkforceMember, type WorkforceSegment } from '../data'
 import { assignDay, flattenDay, regroupDay, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
 import type { LeaveRequest } from './LeaveEntry'
@@ -74,10 +74,13 @@ export const ownChips = (selection: BulkSelection) => selection.days.flatMap((da
 
 export const lockedCount = (selection: BulkSelection) => selection.days.reduce((sum, day) => sum + lockedLines(day), 0)
 
-/** "Assign to N": every selected person-day gets a shift with the code's default hours, in place of the selected cells */
-export function assignCode(selection: BulkSelection, code: string): BulkResult {
+/**
+ * "Assign to N": every selected person-day gets a shift with the code's default hours, in place of the selected cells.
+ * `branch` other than the home branch makes them out of branch.
+ */
+export function assignCode(selection: BulkSelection, code: string, branch?: string | null): BulkResult {
   const definition = shiftCodeMap[code]
-  const chip: Chip = { segments: [{ code, start: definition.start, end: definition.end }] }
+  const chip: Chip = { segments: [{ code, start: definition.start, end: definition.end }], ...(branch && branch !== HOME_BRANCH && { branch }) }
   const days: [string, Chip[]][] = []
   const problems: string[] = []
   let locked = 0
@@ -285,6 +288,35 @@ export function moveCells(selection: BulkSelection, to: number): BulkResult {
     ...problems,
   ]
   return { commit: { days }, changed, skipped }
+}
+
+/** The branch of every selected unlocked cell and open shift (the home branch when they have none) */
+export const bulkBranches = (selection: BulkSelection) => [
+  ...ownChips(selection).map((chip) => chip.branch ?? HOME_BRANCH),
+  ...selection.open.map(({ shift }) => shift.branch ?? HOME_BRANCH),
+]
+
+/** Branch on every selected unlocked cell and open shift. Another branch makes them out of branch. */
+export function changeBranch(selection: BulkSelection, branch: string): BulkResult {
+  const value = branch === HOME_BRANCH ? undefined : branch
+  const days: [string, Chip[]][] = []
+  let changed = 0
+  for (const day of selection.days) {
+    const own = ownLines(day).filter((line) => day.blocks[line].branch !== value)
+    if (!own.length) continue
+    changed += own.length
+    days.push([day.key, day.blocks.map((chip, line) => {
+      if (!own.includes(line)) return chip
+      const next = { ...chip }
+      if (value) next.branch = value
+      else delete next.branch
+      return next
+    })])
+  }
+  const open: [string, OpenShiftEdit][] = selection.open
+    .filter(({ shift }) => shift.branch !== value)
+    .map(({ shift }) => [shift.id, { branch: value }])
+  return { commit: { days, open }, changed: changed + open.length, skipped: skippedCells(selection, 0) }
 }
 
 /** Removes the selected cells (open shifts too), except locked ones */

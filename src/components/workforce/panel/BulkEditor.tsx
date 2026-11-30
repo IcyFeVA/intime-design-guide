@@ -9,8 +9,10 @@ import { PanelFooter } from './parts'
 import { LeaveEntry, type LeaveRequest } from './LeaveEntry'
 import { workingCodeOptions } from './options'
 import { BulkFields } from './BulkFields'
+import { BranchSelect } from './BranchSelect'
+import { HOME_BRANCH } from '../data'
 import {
-  addLeave, assignCode, assignableDays, bulkSegments, bulkSelection, changeSegments, changeTimes, moveCells, commonValue, deletableCount, deleteAll, lockedCount, ownChips, plural, type BulkResult, type SegmentChange,
+  addLeave, assignCode, assignableDays, bulkBranches, bulkSegments, changeBranch, bulkSelection, changeSegments, changeTimes, moveCells, commonValue, deletableCount, deleteAll, lockedCount, ownChips, plural, type BulkResult, type SegmentChange,
 } from './bulk'
 import { chipSpanLabel } from './format'
 import classes from '../WorkforcePanel.module.css'
@@ -25,7 +27,11 @@ const skippedNote = (locked: number, open: number) => {
   return ` ${text[0].toUpperCase()}${text.slice(1)} ${what.length === 1 && (locked === 1 || open === 1) ? 'is' : 'are'} skipped.`
 }
 
-const shiftChip = (code: string): Chip => ({ segments: [{ code, start: shiftCodeMap[code].start, end: shiftCodeMap[code].end }] })
+/** The picked shift with its default hours, at `branch` (none: the home branch) */
+const shiftChip = (code: string, branch?: string | null): Chip => ({
+  segments: [{ code, start: shiftCodeMap[code].start, end: shiftCodeMap[code].end }],
+  ...(branch && branch !== HOME_BRANCH && { branch }),
+})
 
 /**
  * Several cells selected: give them all one shift ("Assign to N"), change a field on all of them, add leave to all
@@ -56,6 +62,11 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
   const fieldsId = useId()
   const leaveId = useId()
   const deletable = deletableCount(selection)
+  /* Branch: the selected cells' shared branch ("Mixed" when they differ). What's picked also goes with Assign. */
+  const branches = bulkBranches(selection)
+  const [pickedBranch, setPickedBranch] = useState<string | null>(null)
+  const branch = branches.length ? commonValue(branches) : pickedBranch ?? HOME_BRANCH
+  const assignBranch = pickedBranch ?? branch
 
   /** Save one action and say what it did */
   const run = (result: BulkResult, done: (count: string) => string): boolean => {
@@ -71,7 +82,13 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
 
   const assignAll = () => {
     if (!code) return
-    run(assignCode(selection, code), (count) => `Assigned ${code} ${chipSpanLabel(shiftChip(code))} to ${count}.`)
+    run(assignCode(selection, code, assignBranch), (count) => `Assigned ${code} ${chipSpanLabel(shiftChip(code))} to ${count}.`)
+  }
+
+  const setBranch = (value: string | null) => {
+    if (!value) return
+    setPickedBranch(value)
+    if (branches.length) run(changeBranch(selection, value), (count) => `Set the branch to ${value} on ${count}.`)
   }
 
   const change = (segmentChange: SegmentChange, what: string) => {
@@ -107,7 +124,7 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
   }
 
   /** Footer Assign: assign mode with the picked shift, to give it to more cells by clicking them */
-  const startAssign = () => code && onAssign({ chip: shiftChip(code), from: 'the shift picker' })
+  const startAssign = () => code && onAssign({ chip: shiftChip(code, assignBranch), from: 'the shift picker' })
 
   /** Where part-of-day leave starts: the first selected assignment, or the first person's watch */
   const firstChip = own[0]
@@ -119,6 +136,7 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
     <>
       <div className={classes.scroll}>
         <div className={classes.body}>
+          <BranchSelect value={branch} onChange={setBranch} placeholder="Mixed" />
           <div>
             <Group gap={8} align="flex-end" wrap="nowrap">
               <Select

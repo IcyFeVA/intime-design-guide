@@ -10,6 +10,26 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-11-30',
+    page: null,
+    summary: 'Inputs, selects and date fields now look like default buttons, everywhere.',
+    changes: [
+      'Inputs, selects and date fields use the default background and border, and the default hover color. Read-only and disabled fields don’t hover.',
+      'Menu items and select options share that hover color.',
+      'Default buttons use the default text color in light mode (they were black).',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Branch for several cells, and times that save field by field.',
+    changes: [
+      'With several cells selected, a Branch field above Shift sets the branch on all of them; Assign uses it too. On an empty cell, the branch picked goes to the assignment added next.',
+      'Start and end each save when you leave the field, for one cell or several.',
+      'Locked, out of branch and out of unit banners share one info-colored style. Warnings have no border or hover.',
+    ],
+  },
+  {
     date: '2026-11-28',
     page: null,
     summary: 'Shift and Vacation Bidding: View Sign-Ups shows Pending for everyone not decided yet, instead of an empty status.',

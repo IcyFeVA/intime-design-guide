@@ -1,4 +1,5 @@
-import { ActionIcon, Button, createTheme, type CSSVariablesResolver, type MantineColorsTuple } from '@mantine/core'
+import { ActionIcon, Button, createTheme, NumberInput, Textarea, TextInput, type CSSVariablesResolver, type MantineColorsTuple } from '@mantine/core'
+import { DatePickerInput } from '@mantine/dates'
 import { brandPalettes, destructiveAction, neutralPalette } from './tokens/colors'
 import { findTheme, isColorToken, mantineAliases, type ThemeDef } from './tokens/themes'
 import { fontFamilies, fontSizes, headingScale } from './tokens/typography'
@@ -9,6 +10,12 @@ import { workforceCssVariables } from './tokens/workforce'
 import { biddingCssVariables } from './tokens/bidding'
 import { calendarCssVariables, calendarDarkVariables, calendarLightVariables } from './tokens/calendar'
 import { colorVisionCssVariables, colorVisionDarkVariables, colorVisionLightVariables } from './tokens/colorVision'
+
+/**
+ * Marks read-only fields' inputs (`.read-only-input`), so hover styles can leave them alone. Not on Select: one that
+ * isn't searchable is a read-only input either way, so read-only Selects mark themselves (`readOnlySelect`).
+ */
+const readOnlyInput = (_theme: unknown, props: { readOnly?: boolean }) => (props.readOnly ? { input: 'read-only-input' } : {})
 
 const toRecord = <T extends { name: string; value: string }>(items: T[]) =>
   Object.fromEntries(items.map((item) => [item.name, item.value]))
@@ -71,6 +78,10 @@ export const theme = createTheme({
           : {},
       }),
     }),
+    TextInput: TextInput.extend({ classNames: readOnlyInput }),
+    Textarea: Textarea.extend({ classNames: readOnlyInput }),
+    NumberInput: NumberInput.extend({ classNames: readOnlyInput }),
+    DatePickerInput: DatePickerInput.extend({ classNames: readOnlyInput }),
   },
 })
 

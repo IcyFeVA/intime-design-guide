@@ -3,6 +3,7 @@ import { Checkbox, Group, NumberInput, Select, SimpleGrid, Stack } from '@mantin
 import type { SegmentDetails, TimeBank } from '../data'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { actingRanks, activities, bankAvailable, codeOptions, customers, locations, modifiers, timeBanks, units } from './options'
+import { readOnlySelect } from './readOnly'
 import classes from '../WorkforcePanel.module.css'
 
 /** Fields that differ across several selected cells (bulk): shown empty, with "Mixed" */
@@ -46,14 +47,14 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
           allowDeselect={false}
           comboboxProps={{ width: 260, position: 'bottom-start' }}
           renderOption={({ option }) => `${option.value} · ${shiftCodeMap[option.value]?.label ?? ''}`}
-          readOnly={readOnly}
+          {...readOnlySelect(readOnly)}
         />
-        <Select label="Activity" data={activityData} {...shown('activity', details.activity)} onChange={pick('activity')} allowDeselect={false} readOnly={readOnly} />
-        <Select label="Location" data={locations} {...shown('location', details.location, 'None')} onChange={pick('location')} clearable={!readOnly} readOnly={readOnly} />
-        <Select label="Customer" data={customers} {...shown('customer', details.customer)} onChange={pick('customer')} allowDeselect={false} readOnly={readOnly} />
+        <Select label="Activity" data={activityData} {...shown('activity', details.activity)} onChange={pick('activity')} allowDeselect={false} {...readOnlySelect(readOnly)} />
+        <Select label="Location" data={locations} {...shown('location', details.location, 'None')} onChange={pick('location')} clearable={!readOnly} {...readOnlySelect(readOnly)} />
+        <Select label="Customer" data={customers} {...shown('customer', details.customer)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
       <Group gap="sm" align="flex-end" wrap="nowrap">
-        <Select label="Hours modifier" data={modifiers} {...shown('modifier', details.modifier)} onChange={pick('modifier')} allowDeselect={false} className={classes.grow} readOnly={readOnly} />
+        <Select label="Hours modifier" data={modifiers} {...shown('modifier', details.modifier)} onChange={pick('modifier')} allowDeselect={false} className={classes.grow} {...readOnlySelect(readOnly)} />
         <Checkbox
           label="Bank this time"
           checked={!!details.bank && !isMixed('bank')}
@@ -74,8 +75,8 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
         />
       )}
       <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
-        <Select label="Unit" data={units} {...shown('unit', details.unit)} onChange={pick('unit')} allowDeselect={false} readOnly={readOnly} />
-        <Select label="Rank (acting)" data={actingRanks} {...shown('acting', details.acting)} onChange={pick('acting')} allowDeselect={false} readOnly={readOnly} />
+        <Select label="Unit" data={units} {...shown('unit', details.unit)} onChange={pick('unit')} allowDeselect={false} {...readOnlySelect(readOnly)} />
+        <Select label="Rank (acting)" data={actingRanks} {...shown('acting', details.acting)} onChange={pick('acting')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
     </Stack>
   )
@@ -99,7 +100,7 @@ function BankFields({ bank, onChange, readOnly, mixedType = false, mixedAmount =
         placeholder={mixedType ? MIXED : undefined}
         onChange={(value) => value && onChange({ bank: value as TimeBank, amount: Math.min(bank.amount, bankAvailable[value as TimeBank]) })}
         allowDeselect={false}
-        readOnly={readOnly}
+        {...readOnlySelect(readOnly)}
       />
       <NumberInput
         label={mixedType ? 'Amount (h)' : `Amount (h) · ${available} avail.`}

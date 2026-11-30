@@ -70,12 +70,14 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
   const [selectedId, setSelectedId] = useState<string | null>((blocks[item.line] ?? blocks[0])?.[0]?.id ?? null)
   const [note, setNote] = useState<{ id: string; text: string; undo: boolean } | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
+  /** A branch picked on an empty day, for the assignment Add segment or Assign creates next */
+  const [newBranch, setNewBranch] = useState<string | null>(null)
 
   const selected = items.find((entry) => entry.segment.id === selectedId)?.segment ?? items[0]?.segment ?? null
 
-  /** Regroup and save. Returns an error and saves nothing when segments clash. */
-  const save = (next: DaySegment[], focusId?: string): string | null => {
-    const result = regroupDay(item.blocks, next, focusId)
+  /** Regroup and save. Returns an error and saves nothing when segments clash. `fresh` is the template for a new block. */
+  const save = (next: DaySegment[], focusId?: string, fresh?: Chip): string | null => {
+    const result = regroupDay(fresh ? [...item.blocks, fresh] : item.blocks, next, focusId)
     if (result.error) return result.error
     const text = focusId ? moveNote(items, result.chips, next, focusId) : null
     setNote(text && focusId ? { id: focusId, text, undo: true } : null)
@@ -112,7 +114,8 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
       : other
         ? { id, code: watch.code, start: segmentHours(other.segment).end + 1, end: segmentHours(other.segment).end + 2 }
         : { id, code: watch.code, start: watch.start, end: watch.end }
-    const error = save([...items, { segment, from: last ? last.from : item.blocks.length }], id)
+    const fresh = newBranch ? { segments: [], branch: newBranch } : undefined
+    const error = save([...items, { segment, from: last ? last.from : item.blocks.length }], id, fresh)
     if (error) onPreview(`Add segment (${error})`)
     else setSelectedId(id)
   }
@@ -153,7 +156,8 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
 
   /** Branch belongs to the assignment: another branch makes it out of branch (muted, not counted in staffing) */
   const setBranch = (value: string | null) => {
-    if (!value || selectedBlock < 0) return
+    if (!value) return
+    if (selectedBlock < 0) return setNewBranch(value === HOME_BRANCH ? null : value)
     onEdit({
       days: [[key, item.blocks.map((chip, index) => {
         if (index !== selectedBlock) return chip
@@ -211,7 +215,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
   const startAssign = () => {
     const from = `${shortName(member)}, ${formatHeader(day)}`
     if (selectedChip) return onAssign({ chip: selectedChip, from })
-    const chip: Chip = { segments: [{ code: watch.code, start: watch.start, end: watch.end }] }
+    const chip: Chip = { segments: [{ code: watch.code, start: watch.start, end: watch.end }], ...(newBranch && { branch: newBranch }) }
     onEdit({ days: [[key, [chip]]] })
     onAssign({ chip, from })
   }
@@ -226,7 +230,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
     return (
       <>
         <TimesCard
-          key={`${selected.id}:${hours.start}:${hours.end}`}
+          key={selected.id}
           start={hours.start}
           end={hours.end}
           day={day}
@@ -255,7 +259,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
         onPreview={onPreview}
       />
       <WarningStack warnings={warnings} onSelectBlock={(index) => { if (blocks[index]?.[0]) setSelectedId(blocks[index][0].id) }} />
-      <BranchSelect value={selectedChip?.branch ?? HOME_BRANCH} onChange={setBranch} readOnly={readOnly || selectedBlock < 0} />
+      <BranchSelect value={(selectedChip ? selectedChip.branch : newBranch) ?? HOME_BRANCH} onChange={setBranch} readOnly={readOnly} />
       <Stack gap={4}>
         {blocks.length
           ? (

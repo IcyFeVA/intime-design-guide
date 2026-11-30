@@ -10,7 +10,7 @@ import classes from '../WorkforcePanel.module.css'
 
 /**
  * The selected segment's times: the scheduled day (moves its whole assignment), start, end and hours, and the
- * actual times once set. Times save when focus leaves the start/end pair, so changing both saves once.
+ * actual times once set. Each time saves when focus leaves its field (or on Enter).
  */
 export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMoveDay, actual, onActual, warnLong = true, readOnly = false }: {
   start: number
@@ -30,6 +30,15 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
   const [start, setStart] = useState(timeValue(savedStart))
   const [end, setEnd] = useState(endValue(savedStart, savedEnd))
   const [error, setError] = useState<string | null>(null)
+  // The card stays mounted while saving (so focus can move on to End); new saved times (a save or Undo) refill the fields
+  const savedKey = `${savedStart}|${savedEnd}`
+  const [synced, setSynced] = useState(savedKey)
+  if (synced !== savedKey) {
+    setSynced(savedKey)
+    setStart(timeValue(savedStart))
+    setEnd(endValue(savedStart, savedEnd))
+    setError(null)
+  }
 
   const from = parseTime(start)
   const to = parseTime(end)
@@ -48,7 +57,7 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
       <SimpleGrid
         cols={4}
         spacing={8}
-        onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit() }}
+        onBlur={(event) => { if ((event.target as HTMLElement).tagName === 'INPUT') commit() }}
         onKeyDown={(event) => { if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') commit() }}
       >
         <DatePickerInput
