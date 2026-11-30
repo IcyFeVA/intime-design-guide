@@ -359,10 +359,12 @@
 
 .banner {
   padding: 10px 12px;
+  background: var(--background-info-light);
 }
 
+.bannerIcon,
 .bannerMessage {
-  color: var(--text-default);
+  color: var(--text-info);
 }
 
 /* A locked assignment (e.g. a court date): label and value pairs */
@@ -421,7 +423,6 @@
 /* ---------- Warnings under the employee row ---------- */
 
 .warnings {
-  border: 1px solid var(--border-warning-default);
   border-radius: var(--mantine-radius-md);
   background: var(--background-warning-light);
   color: var(--text-default);
@@ -448,11 +449,6 @@
 
 .warningList .warningRow + .warningRow {
   border-top: 1px solid var(--border-warning-default);
-}
-
-button.warningRow:hover,
-.warningsToggle:hover {
-  background: var(--background-warning-light-hover);
 }
 
 .warningIcon {

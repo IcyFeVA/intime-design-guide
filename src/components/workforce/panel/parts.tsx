@@ -98,26 +98,17 @@ export function PanelTabs({ details, attachments, count, note }: {
  * precinct) and out of unit (another unit here): where it's worked; both stay editable.
  */
 export function AssignmentBanner({ chip }: { chip: Chip | null }) {
-  if (chip?.locked) {
-    return (
-      <Alert variant="light" color="gray" icon={<Lock size={18} aria-hidden="true" />} classNames={{ root: classes.banner, message: classes.bannerMessage }}>
-        Set by {chip.locked}. You can’t change it here.
-      </Alert>
-    )
-  }
-  if (chip?.branch) {
-    return (
-      <Alert variant="light" color="gray" icon={<ArrowUpRight size={18} aria-hidden="true" />} classNames={{ root: classes.banner, message: classes.bannerMessage }}>
-        Working out of branch
-      </Alert>
-    )
-  }
-  if (chip?.outOfUnit) {
-    return (
-      <Alert variant="light" color="intime" icon={<ArrowUpRight size={18} aria-hidden="true" />} classNames={{ root: classes.banner, message: classes.bannerMessage }}>
-        Working for {chip.unit ?? 'another unit'} (out of unit)
-      </Alert>
-    )
-  }
+  if (chip?.locked) return <Banner icon={Lock}>Set by {chip.locked}. You can’t change it here.</Banner>
+  if (chip?.branch) return <Banner icon={ArrowUpRight}>Working for {chip.branch} (out of branch)</Banner>
+  if (chip?.outOfUnit) return <Banner icon={ArrowUpRight}>Working for {chip.unit ?? 'another unit'} (out of unit)</Banner>
   return null
+}
+
+/** All assignment banners share one look: info light background, info icon and text */
+function Banner({ icon: Icon, children }: { icon: typeof Lock; children: ReactNode }) {
+  return (
+    <Alert variant="light" color="intime" icon={<Icon size={18} aria-hidden="true" />} classNames={{ root: classes.banner, icon: classes.bannerIcon, message: classes.bannerMessage }}>
+      {children}
+    </Alert>
+  )
 }
