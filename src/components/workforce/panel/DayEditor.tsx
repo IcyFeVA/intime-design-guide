@@ -230,7 +230,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
     return (
       <>
         <TimesCard
-          key={`${selected.id}:${hours.start}:${hours.end}`}
+          key={selected.id}
           start={hours.start}
           end={hours.end}
           day={day}

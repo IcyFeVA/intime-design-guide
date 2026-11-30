@@ -53,7 +53,7 @@ const keyboard: { keys: string[]; action: string }[] = [
 const modes: { mode: string; when: string; shows: string; footer: string }[] = [
   { mode: 'A person’s day', when: 'Any cell in a person’s row, on any of their lines', shows: 'The name and date, every segment of that day in one list (each assignment’s first segment as the root, touching segments indented), and one form for the selected segment: times, then its fields. An empty day says so and offers Add segment. Another unit’s or precinct’s assignment adds a banner; a locked one (e.g. a court date) is read-only.', footer: 'Assign, Leave, more (History, Delete assignment or leave)' },
   { mode: 'Open shift', when: 'An open or live shift in the top row', shows: '“Open shift · Swing Patrol” or “Live post · …”, no employee yet, and the shift as one block.', footer: 'Assign, more (History, Delete open shift)' },
-  { mode: 'Several cells', when: 'Two or more cells', shows: '“9 cells selected”, how many people and empty cells, a shift picker with “Assign to N”, and a “Change fields” section with the same fields as one cell. The grid shows which cells are selected, so the panel doesn’t list them.', footer: 'Assign, Leave, more (Load from template, Paste, History, Delete all)' },
+  { mode: 'Several cells', when: 'Two or more cells', shows: '“9 cells selected”, how many people and empty cells, Branch, a shift picker with “Assign to N”, and a “Change fields” section with the same fields as one cell. The grid shows which cells are selected, so the panel doesn’t list them.', footer: 'Assign, Leave, more (Load from template, Paste, History, Delete all)' },
   { mode: 'Nothing', when: 'The panel is opened from the toolbar with nothing selected', shows: 'A hint to select a cell, and how to select several.', footer: 'None' },
 ]
 
@@ -506,7 +506,7 @@ export default function WorkforceScheduling() {
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>Type over it.</strong> Clicking or tabbing into a time selects it, so you just type. Enter saves.</Text>
           <Text size="sm"><strong>Leaving the field tidies it</strong> to HH:MM: 830 becomes 08:30.</Text>
-          <Text size="sm"><strong>Start and end save together</strong> when focus leaves the pair, so changing both doesn’t save a half-finished time.</Text>
+          <Text size="sm"><strong>Each time saves</strong> when you leave its field (or press Enter), so a new start is saved before you move on to the end. A time that would clash isn’t saved and says why.</Text>
           <Text size="sm"><strong>An end before the start is the next day:</strong> 20:00 to 0400 is 8h and shows “+1”.</Text>
           <Text size="sm"><strong>Mistakes aren’t saved.</strong> Anything that isn’t a time stays as typed, and the card says “Type times like 0800, 830 or 17:30. Not saved.”</Text>
           <Text size="sm" c="dimmed">For developers: TimeField (src/components/workforce/panel/TimeField.tsx) is a plain text input with a numeric keyboard on touch screens. parseTime in panel/format.ts reads the formats above. Times are stored as hours; an end past 24 is the next day.</Text>
@@ -545,6 +545,7 @@ export default function WorkforceScheduling() {
 
       <Section id="bulk" title="Editing several cells" description="With several cells selected, the panel changes all of them at once. Each action is one save, so one Undo reverts all of it.">
         <Stack gap="xs">
+          <Text size="sm"><strong>Branch</strong> shows the selected cells’ shared branch, or “Mixed”. Picking one sets it on every selected assignment and open shift (locked cells stay), and Assign to N and Assign use it for the cells they fill.</Text>
           <Text size="sm"><strong>Assign to N</strong> gives every selected person-day the shift from the picker, with that code’s usual hours (PatD 07:00–17:00). It replaces what the selected cells hold, like assign mode. N counts the days that can take it: locked cells (e.g. a court date) and open shifts are skipped.</Text>
           <Text size="sm"><strong>Change fields</strong> (open at first) has the same fields as one cell: times, actual times, shift code, activity, location, customer, hours modifier, Bank this time, unit and acting rank. A field shows the shared value, or “Mixed” when the cells differ, and a change saves on every selected assignment. Typing only a start keeps each cell’s own end. Picking a scheduled date moves every selected cell to that day; a person whose cells would clash there keeps them where they are. Leave and locked cells stay as they are; open shifts take the value too. Times skip assignments split into several segments.</Text>
           <Text size="sm"><strong>Leave</strong> opens its own section and folds Change fields away, so the leave form is in view. It adds leave to every selected day, All day by default (it replaces the day’s assignments, as for one cell). Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.</Text>

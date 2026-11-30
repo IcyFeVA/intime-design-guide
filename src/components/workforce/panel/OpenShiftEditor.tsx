@@ -58,7 +58,6 @@ export function OpenShiftEditor({ item, onEdit, onPreview, assigning, onAssign }
       <BranchSelect value={shift.branch ?? HOME_BRANCH} onChange={(value) => value && save({ branch: value === HOME_BRANCH ? undefined : value })} />
       <SegmentList blocks={[[segment]]} selectedId="open" onSelect={() => {}} handlers={handlers} />
       <TimesCard
-        key={`${shift.start}:${shift.end}`}
         start={shift.start}
         end={shift.end}
         day={shift.day}

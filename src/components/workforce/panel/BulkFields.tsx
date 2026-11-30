@@ -89,13 +89,9 @@ export function BulkFields({ segments, onTimes, onMoveDay, onChange }: {
     }, `Bank amount set to ${bank.amount}h on`)
   }
 
-  const timesKey = segments.map((segment) => `${segment.start}-${segment.end}`).join()
-  const actualKey = segments.map((segment) => (segment.details.actual ? `${segment.details.actual.start}-${segment.details.actual.end}` : '')).join()
-
   return (
     <>
       <BulkTimesCard
-        key={`${timesKey}|${actualKey}`}
         segments={segments}
         onTimes={onTimes}
         onMoveDay={onMoveDay}
@@ -138,6 +134,7 @@ function typedTimes(typed: { start: string; end: string }, initial: { start: str
 /**
  * The times card for several cells: the scheduled date (picking one moves them all there), start and end, and actual times. A time the cells
  * share shows; others are empty ("Mixed"). Typing only a start keeps each cell's own end, and the other way round.
+ * Each time saves when focus leaves its field, so a new start saves before moving on to the end.
  */
 function BulkTimesCard({ segments, onTimes, onMoveDay, onActual }: {
   segments: BulkSegment[]
@@ -151,6 +148,15 @@ function BulkTimesCard({ segments, onTimes, onMoveDay, onActual }: {
   const [start, setStart] = useState(initial.start)
   const [end, setEnd] = useState(initial.end)
   const [error, setError] = useState<string | null>(null)
+  // The card stays mounted while saving (so focus can move on to End); new times from a save or Undo replace the fields
+  const initialKey = `${initial.start}|${initial.end}`
+  const [synced, setSynced] = useState(initialKey)
+  if (synced !== initialKey) {
+    setSynced(initialKey)
+    setStart(initial.start)
+    setEnd(initial.end)
+    setError(null)
+  }
 
   const from = parseTime(start)
   const to = parseTime(end)
@@ -168,6 +174,8 @@ function BulkTimesCard({ segments, onTimes, onMoveDay, onActual }: {
   }
 
   const actuals = segments.map((segment) => segment.details.actual)
+  // New actual times (a save or Undo) refill the actual fields
+  const actualKey = actuals.map((actual) => (actual ? `${actual.start}-${actual.end}` : '')).join()
   const allActual = actuals.every(Boolean)
 
   return (
@@ -175,7 +183,7 @@ function BulkTimesCard({ segments, onTimes, onMoveDay, onActual }: {
       <SimpleGrid
         cols={4}
         spacing={8}
-        onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit() }}
+        onBlur={(event) => { if ((event.target as HTMLElement).tagName === 'INPUT') commit() }}
         onKeyDown={(event) => { if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') commit() }}
       >
         <DatePickerInput
@@ -194,7 +202,7 @@ function BulkTimesCard({ segments, onTimes, onMoveDay, onActual }: {
       {error && <Text size="xs" mt={6} c="var(--text-error-default)" role="alert">{error}. Not saved.</Text>}
       {!error && warning && <Text size="xs" mt={6} c="var(--text-warning-default)">{warning}</Text>}
       {allActual
-        ? <BulkActualTimes segments={segments} onActual={onActual} />
+        ? <BulkActualTimes key={actualKey} segments={segments} onActual={onActual} />
         : (
           <Button
             variant="subtle"

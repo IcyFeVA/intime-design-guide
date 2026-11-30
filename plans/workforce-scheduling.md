@@ -421,7 +421,7 @@ Prototype screenshot: `public/figma/workforce-scheduling-panel-blocks.png` (J. A
 - [x] Editable data: `applyEdits(edits)` + `ScheduleEdits` / `OpenShiftEdit` / `SegmentDetails` / `WorkforceSegment` in `data.ts`; `openShifts(day, edits)`; `useScheduleEdits` (commit, undo, reset, 50 steps). The demo builds the grid from the edited watches; staffing and alerts follow.
 - [x] `groupBlocks` / `flattenDay` / `regroupDay` in `model.ts`. `PanelItem` is now `day` (all blocks + clicked `line` + that line's `chip`) or `open-shift`; the panel is keyed by person and day.
 - [x] Panel split into `workforce/panel/`: `DayEditor`, `OpenShiftEditor`, `BlockCard` (block header, rows, expanded segment), `SegmentFields`, `EmployeeRow`, `parts` (footer, tabs), `options`, `format`.
-- [x] Times are saved when focus leaves the start/end pair (or on Enter), so changing both doesn't save a half-edit.
+- [x] Times are saved when focus leaves the start/end pair (or on Enter), so changing both doesn't save a half-edit. Changed 2026-11-30: each time saves when focus leaves its own field (one cell and several), so a new start saves before moving on to End.
 - [x] Split/join note ("Doesn't touch …" / "Touches …, so it joins that line.") with Undo. Overlap and zero length aren't saved (field error); > 16h warns ("Longer than 16h. Is that right?").
 - [x] Block ⋯: Move to another day… (DatePicker popover; the block regroups with that day, an overlap refuses the move) and Delete block. Footer Delete deletes the open block.
 - [x] Toolbar Undo works (disabled when there's nothing to undo); Ctrl/⌘+Z outside inputs. Status line copy updated.

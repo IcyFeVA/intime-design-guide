@@ -7,7 +7,7 @@ import classes from '../WorkforcePanel.module.css'
 const byValue = new Map(branchOptions.map((option) => [option.value, option]))
 
 /** The panel's Branch field: every branch as an indented tree, like the unit picker. Parents show how many branches they hold. */
-export function BranchSelect({ value, onChange, readOnly }: { value: string | null; onChange: (value: string | null) => void; readOnly?: boolean }) {
+export function BranchSelect({ value, onChange, readOnly, placeholder }: { value: string | null; onChange: (value: string | null) => void; readOnly?: boolean; placeholder?: string }) {
   return (
     <Select
       label="Branch"
@@ -16,6 +16,7 @@ export function BranchSelect({ value, onChange, readOnly }: { value: string | nu
       onChange={onChange}
       allowDeselect={false}
       readOnly={readOnly}
+      placeholder={placeholder}
       withCheckIcon={false}
       maxDropdownHeight={320}
       renderOption={({ option, checked }) => {
