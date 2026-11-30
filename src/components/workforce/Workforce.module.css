@@ -1200,6 +1200,20 @@
   filter: brightness(1.12);
 }
 
+/* A small arrow inside the tip, 2px from its point, in the chip text color (white in dark, dark in light) */
+.overnightTip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  z-index: 1;
+  width: 4px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--schedule-chip-text);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overnightTip::after { transition: none; }
 }
