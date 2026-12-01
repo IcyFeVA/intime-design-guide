@@ -30,7 +30,6 @@ const sectors = ['Sector A', 'Sector B', 'Sector C', 'Sector D']
 export const modifiers = ['None', 'Overtime 1.5×', 'Overtime 2×', 'Holiday pay', 'Comp time']
 export const actingRanks = ['None', 'Corporal', 'Sergeant', 'Lieutenant']
 export const customers = ['City of New York', 'NYC Transit', 'Barclays Center']
-export const units = [...watches.map((watch) => watch.unit), 'Special Ops', 'K9 Unit', 'Training']
 /** A branch and the branches under it */
 export type BranchNode = { label: string; children?: BranchNode[] }
 

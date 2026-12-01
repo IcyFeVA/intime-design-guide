@@ -12,8 +12,10 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
-    summary: 'The panel’s Activity and Location fields are searchable trees, like a file explorer.',
+    summary: 'The panel’s Activity, Location and Unit fields are searchable trees.',
     changes: [
+      'Unit uses the same list as the unit picker in the header: a search, then every unit, parents in bold with how many units they hold. There is no Recently used group. Any unit can be picked, parents included.',
+      'Searching the unit lists highlights the first unit that matches, not the parent shown above it, so Enter picks it. Opening them highlights the current unit.',
       'Activity lists the codes under group headings: Activities, Shifts (Administration, Court, Patrol shifts) and Leave. Each row shows the code, its name and its usual times (“PatS · Swing patrol 12:00–22:00”). Headings only open and close; the field still shows the code. Blank cells and several cells leave out the leave codes, which have their own entry.',
       'Locations are grouped into sites, areas and posts (Patrol › South Patrol › Sector D). Folders open and close with their chevron, or with the Right and Left arrow keys. Any location can be picked, folders included.',
       'The list opens on the current location, with its folders open. Searching shows every match with the folders above it, dimmed, for context.',

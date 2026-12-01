@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Checkbox, Group, NumberInput, Select, SimpleGrid, Stack } from '@mantine/core'
 import type { SegmentDetails, TimeBank } from '../data'
-import { actingRanks, activityTree, bankAvailable, customers, locationTree, modifiers, timeBanks, units } from './options'
+import { actingRanks, activityTree, bankAvailable, customers, locationTree, modifiers, timeBanks } from './options'
 import { readOnlySelect } from './readOnly'
 import { TreeSelect, type TreeNode } from './TreeSelect'
+import { UnitSelect } from './UnitSelect'
 import classes from '../WorkforcePanel.module.css'
 
 /** Fields that differ across several selected cells (bulk): shown empty, with "Mixed" */
@@ -80,7 +81,7 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
         />
       )}
       <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
-        <Select label="Unit" data={units} {...shown('unit', details.unit, CHOOSE)} onChange={pick('unit')} allowDeselect={false} {...readOnlySelect(readOnly)} />
+        <UnitSelect {...shown('unit', details.unit, CHOOSE)} onChange={pick('unit')} readOnly={readOnly} />
         <Select label="Rank (acting)" data={actingRanks} {...shown('acting', details.acting, CHOOSE)} onChange={pick('acting')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
     </Stack>

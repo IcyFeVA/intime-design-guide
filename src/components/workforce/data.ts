@@ -513,6 +513,15 @@ export const findUnit = (key: string, nodes: UnitNode[] = unitTree): UnitNode | 
   return undefined
 }
 
+export const findUnitByLabel = (label: string | null, nodes: UnitNode[] = unitTree): UnitNode | undefined => {
+  for (const node of nodes) {
+    if (node.label === label) return node
+    const found = node.children && findUnitByLabel(label, node.children)
+    if (found) return found
+  }
+  return undefined
+}
+
 /** Units whose name matches, with their parents for context. A matching parent keeps all its children. */
 export const filterUnits = (query: string, nodes: UnitNode[] = unitTree): UnitNode[] => {
   const q = query.trim().toLowerCase()
