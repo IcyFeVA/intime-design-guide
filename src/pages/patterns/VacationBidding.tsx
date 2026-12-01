@@ -72,8 +72,8 @@ export default function VacationBidding() {
           <Text size="sm">Vacation Bids is a tab of Sign-Ups. The bids are on the left, one for each state; the open bid is on the right with its period and the time left.</Text>
           <Text size="sm">Click <strong>Add Request</strong>, pick the date range, start and end time and leave type (the time banks show the hours left), and add an optional note. Add as many as you like, rank them, then <strong>Submit</strong>.</Text>
           <Text size="sm">Rank your requests, open a row to see its days, then Submit to see the Pending state. Edit there changes the ranking.</Text>
-          <Text size="sm"><strong>View Team Bids</strong> opens a calendar of the leave other employees bid for, awarded and pending.</Text>
-          <Text size="sm"><strong>All at once</strong>: select shifts from the list under the card, rank them and submit. In both modes, the Winter, Fall and Holiday bids show Closed (with Awarded and Denied), Expired and Taken Down.</Text>
+          <Text size="sm"><strong>View Team Bids</strong> opens a calendar of the leave other employees bid for, approved and pending.</Text>
+          <Text size="sm"><strong>All at once</strong>: select shifts from the list under the card, rank them and submit. In both modes, the Winter, Fall and Holiday bids show Closed (with Approved and Rejected), Missed and Taken Down.</Text>
           <Text size="sm">Open the Spring Vacation Bid to see the queue. “Next employee done” in the demo bar moves it along until it is your turn.</Text>
         </Stack>
       </Section>
@@ -115,7 +115,7 @@ export default function VacationBidding() {
           <Text size="sm"><strong>Submit</strong> stays disabled until there is at least one request. It asks for confirmation first, because no requests can be added afterwards. After submitting, the bid is Pending and the selection is locked in.</Text>
           <Text size="sm"><strong>Pending</strong> bids are read-only until Edit, which shows the arrows and Delete (then Save ranking or Cancel). New requests can’t be added, so the last request can’t be deleted.</Text>
           <Text size="sm"><strong>Withdraw</strong>, on the left of a Pending bid’s footer, asks first, then starts the bid over: back to Your Turn (Open when all at once) with every request removed.</Text>
-          <Text size="sm">After the window closes each ranked request is <strong>Awarded</strong> or <strong>Denied</strong>. Who wins depends on the agency’s rules; usually seniority.</Text>
+          <Text size="sm">After the window closes each ranked request is <strong>Approved</strong> or <strong>Rejected</strong>. Approved leave goes on the schedule. Who wins depends on the agency’s rules; usually seniority.</Text>
           <Text size="sm">The <strong>Live</strong> badge says the bid window is open. The time left counts down to when the window closes.</Text>
         </Stack>
       </Section>
@@ -158,7 +158,7 @@ export default function VacationBidding() {
         </Stack>
       </Section>
 
-      <Section id="team-bids" title="Team Bids" description="View Team Bids shows who else is off, so employees can pick days that are still likely to be awarded.">
+      <Section id="team-bids" title="Team Bids" description="View Team Bids shows who else is off, so employees can pick days that are still likely to be approved.">
         <Table.ScrollContainer minWidth={560} className="doc-table">
           <Table verticalSpacing="sm" horizontalSpacing="md">
             <Table.Thead><Table.Tr><Table.Th>Status</Table.Th><Table.Th>Meaning</Table.Th></Table.Tr></Table.Thead>
@@ -171,8 +171,8 @@ export default function VacationBidding() {
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
           <Text size="sm">It opens on the first month of the bid. Month shows up to three names a day; “+N” lists everyone on that day. Week shows all of them.</Text>
-          <Text size="sm">Awarded names come first, then pending, each in alphabetical order.</Text>
-          <Text size="sm">All-at-once bids open <strong>View Sign-Ups</strong> instead: everyone who signed up, in the List Organizer’s order, with their rank. Nobody knows who is awarded until the bid closes, so everyone shows Pending until then, and Awarded after. The button shows how many signed up: “View Team Bids (12)”.</Text>
+          <Text size="sm">Approved names come first, then pending, each in alphabetical order.</Text>
+          <Text size="sm">All-at-once bids open <strong>View Sign-Ups</strong> instead: everyone who signed up, in the List Organizer’s order, with their rank. Nobody knows who is approved until the bid closes, so everyone shows Pending until then, and Approved after. The button shows how many signed up: “View Team Bids (12)”.</Text>
         </Stack>
       </Section>
 
@@ -196,8 +196,8 @@ export default function VacationBidding() {
           { prop: 'RequestCalendar', type: '{ request }', description: 'The weeks around a request with its days marked.' },
           { prop: 'RequestFormModal', type: '{ opened, bid, request?, onClose, onSave }', description: 'Add Leave Request (or edit): date range, start and end time, leave type with time banks, optional note.' },
           { prop: 'OfferedShifts', type: '{ state }', description: 'All at once: the shifts on offer with Select Shift or “Nth Choice”, notes and calendars.' },
-          { prop: 'TeamBidsModal', type: '{ bid, opened, onClose }', description: 'Turn-based Team Bids: a month or week calendar of awarded and pending leave (teamBidsFor in data.ts). TeamBidsCalendar renders it without the dialog.' },
-          { prop: 'ViewSignUpsModal', type: '{ bid, opened, onClose }', description: 'All at once: who signed up, in the List Organizer’s order, with rank and Awarded once closed (signUpsFor in data.ts).' },
+          { prop: 'TeamBidsModal', type: '{ bid, opened, onClose }', description: 'Turn-based Team Bids: a month or week calendar of approved and pending leave (teamBidsFor in data.ts). TeamBidsCalendar renders it without the dialog.' },
+          { prop: 'ViewSignUpsModal', type: '{ bid, opened, onClose }', description: 'All at once: who signed up, in the List Organizer’s order, with rank and Approved once closed (signUpsFor in data.ts).' },
           { prop: 'SubmitBidModal / LeaveBidModal / DeleteRequestModal', type: '{ opened | request, onClose, onConfirm }', description: 'Warning dialogs before submitting, leaving with unsubmitted requests and deleting. Built on ConfirmDialog.' },
         ]} />
         <Text size="sm" c="dimmed" mt="sm">Mock bids and date helpers are in src/components/vacation-bidding/data.ts. Modes, states, leave types and the --bidding-* variables are in src/tokens/bidding.ts. Status badges reuse RequestStatusBadge.</Text>

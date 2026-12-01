@@ -65,7 +65,6 @@ const differences: [string, string, string][] = [
   ['Turn-based', 'Add Request opens the leave request form.', 'Select Shift on the shifts that are still open. Full ones can’t be selected.'],
   ['All at once', 'Select Shift on blocks of leave on offer.', 'Select Shift on every shift: places only fill when the bid closes. Each shift shows who signed up.'],
   ['Who else bid', 'View Team Bids: a calendar of everyone’s leave (turn-based) or the sign-ups for the bid (all at once).', '“N Sign-Ups” on each shift lists who signed up for that shift.'],
-  ['Closed before you submitted', 'Expired', 'Missed'],
 ]
 
 export default function ShiftBidding() {
@@ -79,7 +78,7 @@ export default function ShiftBidding() {
           <Text size="sm">Shift Bids is a tab of Sign-Ups. The bids are on the left, one for each state; the open bid is on the right with its period and the time left.</Text>
           <Text size="sm">Click <strong>Select Shift</strong> on the shifts you want. They move into the ranked list in the card, where you set their priority. Then <strong>Submit</strong>.</Text>
           <Text size="sm">Open a shift with its chevron to add a note and see the days it covers. Open a ranked shift to see the same.</Text>
-          <Text size="sm">Open Spring Coverage 2027 to see the queue. “Next employee done” in the demo bar moves it along until it is your turn. The other bids show Closed (with Awarded and Denied), Missed and Taken Down.</Text>
+          <Text size="sm">Open Spring Coverage 2027 to see the queue. “Next employee done” in the demo bar moves it along until it is your turn. The other bids show Closed (with Approved and Rejected), Missed and Taken Down.</Text>
         </Stack>
       </Section>
 
@@ -138,7 +137,7 @@ export default function ShiftBidding() {
           <Text size="sm"><strong>Submit</strong> stays disabled until you select a shift, and asks for confirmation first.</Text>
           <Text size="sm"><strong>Turn-based, Pending</strong>: the selection is locked in and the rows are read-only. Edit shows the arrows and Delete, then Save ranking or Cancel. Select Shift is gone, so the last shift can’t be removed.</Text>
           <Text size="sm"><strong>All at once, Pending</strong>: you can still select shifts. Edit changes the ranking and removes shifts until the window closes.</Text>
-          <Text size="sm"><strong>Missed</strong> means the window closed before you submitted. Shift bids use it where vacation bids say Expired.</Text>
+          <Text size="sm"><strong>Missed</strong> means the window closed before you submitted.</Text>
         </Stack>
       </Section>
 
@@ -152,7 +151,7 @@ export default function ShiftBidding() {
         </Stack>
       </Section>
 
-      <Section id="ranking" title="Ranking shifts" description="Your first choice is rank 1. Shifts are awarded in this order, as far as places and seniority allow.">
+      <Section id="ranking" title="Ranking shifts" description="Your first choice is rank 1. Shifts are approved in this order, as far as places and seniority allow.">
         <Stack gap="xs">
           <Text size="sm"><strong>Drag</strong> a row by its handle, or use the up and down arrows. With the handle focused, the arrow keys move the row too.</Text>
           <Text size="sm">Ranked shifts have no pencil. To change one, remove it and select another. Delete always asks first.</Text>
@@ -163,7 +162,7 @@ export default function ShiftBidding() {
       <Section id="sign-ups" title="Sign-ups" description="“N Sign-Ups” on a shift lists everyone who signed up for it, so employees can judge their chances.">
         <Stack gap="xs">
           <Text size="sm">The list is in the List Organizer’s order, with each person’s rank. You appear once your submitted bid includes the shift.</Text>
-          <Text size="sm">Awarded matches the places filled. Turn-based, it shows the employees who bid before you and took a place. All at once, nobody is awarded until the bid closes. Everyone not decided yet shows Pending. A closed bid still lists its shifts, without Select Shift, so the sign-ups and who was awarded stay visible. Shifts with places left show Closed instead of Available.</Text>
+          <Text size="sm">Approved matches the places filled. Turn-based, it shows the employees who bid before you and took a place. All at once, nobody is approved until the bid closes. Everyone not decided yet shows Pending. A closed bid still lists its shifts, without Select Shift, so the sign-ups and who was approved stay visible. Shifts with places left show Closed instead of Available.</Text>
         </Stack>
       </Section>
 
@@ -191,7 +190,7 @@ export default function ShiftBidding() {
             'Offer Select Shift on a full shift.',
             'Show places filled in an open all-at-once bid. Nothing is filled until it closes.',
             'Let people add shifts after submitting a turn-based bid. They can only re-rank or remove them.',
-            'Show selected shifts as awarded. Keep them dashed until the bid closes.',
+            'Show selected shifts as approved. Keep them dashed until the bid closes.',
             'Offer an Add Request form. Shift bids only have the shifts on offer.',
           ]}
         />

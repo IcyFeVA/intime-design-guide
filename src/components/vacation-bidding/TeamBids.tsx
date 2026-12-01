@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Group, Modal, Popover, Stack, Table, Text, UnstyledButton, VisuallyHidden } from '@mantine/core'
-import { Award } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
 import { CalendarStepper } from '../calendar/CalendarToolbar'
 import { formatShortDate, formatWeekdayLong, sameMonth, viewDays } from '../calendar/events'
 import { PickerMenu } from '../schedule/ScheduleChrome'
@@ -19,12 +19,12 @@ const MAX_NAMES = 3
 
 const statusLabel = (status: TeamBidStatus) => teamBidStatuses.find((item) => item.key === status)!.label
 
-/** One name: awarded is solid with an award icon, pending is striped with a dashed outline and a dot. */
+/** One name: approved is solid with a check icon, pending is striped with a dashed outline and a dot. */
 function TeamBidChip({ entry }: { entry: TeamBid }) {
   return (
     <li className={classes.teamChip} data-status={entry.status}>
-      {entry.status === 'awarded'
-        ? <Award size={16} strokeWidth={1.75} aria-hidden="true" className={classes.awardIcon} />
+      {entry.status === 'approved'
+        ? <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" className={classes.approvedIcon} />
         : <span className={classes.pendingDot} aria-hidden="true" />}
       <span className={classes.teamName}>{entry.name}</span>
       <VisuallyHidden>, {statusLabel(entry.status)}</VisuallyHidden>
@@ -58,8 +58,8 @@ function DayNames({ day, entries, limit }: { day: number; entries: TeamBid[]; li
   )
 }
 
-/** Awarded first, then pending, each by name. */
-const order = (a: TeamBid, b: TeamBid) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'awarded' ? -1 : 1)
+/** Approved first, then pending, each by name. */
+const order = (a: TeamBid, b: TeamBid) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'approved' ? -1 : 1)
 
 /** Month (or week) of everyone's leave in the bid, opened from View Team Bids. */
 export function TeamBidsCalendar({ bid }: { bid: Bid }) {
@@ -102,7 +102,7 @@ export function TeamBidsCalendar({ bid }: { bid: Bid }) {
           {teamBidStatuses.map((status) => (
             <span key={status.key} className={classes.teamLegendItem}>
               <span className={classes.teamSwatch} data-status={status.key} aria-hidden="true">
-                {status.key === 'awarded' && <Award size={16} strokeWidth={1.75} className={classes.awardIcon} />}
+                {status.key === 'approved' && <CircleCheck size={16} strokeWidth={1.75} className={classes.approvedIcon} />}
               </span>
               {status.label}
             </span>
@@ -121,9 +121,9 @@ export function TeamBidsModal({ bid, opened, onClose }: { bid: Bid; opened: bool
   )
 }
 
-const AWARDED_WHEN_CLOSED = 'Pending sign-ups are decided when the bid closes.'
+const DECIDED_WHEN_CLOSED = 'Pending sign-ups are decided when the bid closes.'
 
-/** Sign-ups in the List Organizer's order with rank and status: Awarded, Pending (not decided yet) or none (not awarded). */
+/** Sign-ups in the List Organizer's order with rank and status: Approved, Pending (not decided yet) or none (not approved). */
 function SignUpsDialog({ title, intro, signUps, footnote, opened, onClose }: {
   title: string
   intro?: string
@@ -146,7 +146,7 @@ function SignUpsDialog({ title, intro, signUps, footnote, opened, onClose }: {
               <Table.Tr key={signUp.name} data-you={signUp.you || undefined}>
                 <Table.Td>{signUp.name}{signUp.you && <Text span c="dimmed" inherit> (you)</Text>}</Table.Td>
                 <Table.Td>{signUp.rank}</Table.Td>
-                <Table.Td>{signUp.awarded ? <RequestStatusBadge stateKey="awarded" size="lg" /> : signUp.awarded === undefined && <RequestStatusBadge stateKey="pending" size="lg" />}</Table.Td>
+                <Table.Td>{signUp.approved ? <RequestStatusBadge stateKey="approved" size="lg" /> : signUp.approved === undefined && <RequestStatusBadge stateKey="pending" size="lg" />}</Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -163,11 +163,11 @@ function SignUpsDialog({ title, intro, signUps, footnote, opened, onClose }: {
 }
 
 /**
- * All at once: who signed up, in the List Organizer's order, with their rank. Nobody knows who is awarded
+ * All at once: who signed up, in the List Organizer's order, with their rank. Nobody knows who is approved
  * until the bid closes, so Status stays empty until then.
  */
 export function ViewSignUpsModal({ bid, opened, onClose }: { bid: Bid; opened: boolean; onClose: () => void }) {
-  return <SignUpsDialog title="View Sign-Ups" signUps={signUpsFor(bid)} footnote={bid.state === 'closed' ? undefined : AWARDED_WHEN_CLOSED} opened={opened} onClose={onClose} />
+  return <SignUpsDialog title="View Sign-Ups" signUps={signUpsFor(bid)} footnote={bid.state === 'closed' ? undefined : DECIDED_WHEN_CLOSED} opened={opened} onClose={onClose} />
 }
 
 /** Shift bids: who signed up for one shift, opened from its “N Sign-Ups” link. */
@@ -181,7 +181,7 @@ export function ShiftSignUpsModal({ bid, shift, onClose }: { bid: Bid; shift: Of
       title="View Sign-Ups"
       intro={shown ? `${shown.title} · ${formatSpan(shown.start, shown.end)}` : undefined}
       signUps={shown ? shiftSignUpsFor(bid, shown) : []}
-      footnote={bid.state === 'closed' ? undefined : bid.mode === 'turn-based' ? 'Awarded places were taken by employees who bid before you. Pending sign-ups are decided as the bid goes on.' : AWARDED_WHEN_CLOSED}
+      footnote={bid.state === 'closed' ? undefined : bid.mode === 'turn-based' ? 'Approved places were taken by employees who bid before you. Pending sign-ups are decided as the bid goes on.' : DECIDED_WHEN_CLOSED}
       opened={!!shift}
       onClose={onClose}
     />

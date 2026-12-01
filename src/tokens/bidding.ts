@@ -9,7 +9,7 @@ export type BidMode = 'turn-based' | 'all-at-once'
 
 export const bidModes: { key: BidMode; label: string; meaning: string; status: TokenStatus }[] = [
   { key: 'turn-based', label: 'Turn-based', meaning: 'Employees bid one after another, usually by seniority. You wait in a queue, then rank your requests while it is your turn.', status: 'confirmed' },
-  { key: 'all-at-once', label: 'All at once', meaning: 'Everyone bids during the same window, shown as a countdown. You pick from the shifts on offer, rank them and submit, and can still change them until the window closes. Then the agency awards the leave by its rules, usually seniority.', status: 'confirmed' },
+  { key: 'all-at-once', label: 'All at once', meaning: 'Everyone bids during the same window, shown as a countdown. You pick from the shifts on offer, rank them and submit, and can still change them until the window closes. Then the agency approves the leave by its rules, usually seniority.', status: 'confirmed' },
 ]
 
 /** What employees bid for: their own leave requests (vacation) or shifts the agency offers. */
@@ -18,7 +18,7 @@ export type BidKind = 'vacation' | 'shift'
 /** Shift bids: shifts are always offered, in both modes. */
 export const shiftBidModes: typeof bidModes = [
   { key: 'turn-based', label: 'Turn-based', meaning: 'Employees bid one after another, usually by seniority. You wait in a queue; when it is your turn you select shifts from the ones still open, rank them and submit. Shifts that filled up before your turn can’t be selected.', status: 'confirmed' },
-  { key: 'all-at-once', label: 'All at once', meaning: 'Everyone bids during the same window, shown as a countdown. You select shifts, rank them and submit, and can still change them until the window closes. Then the agency awards the shifts by its rules, usually seniority.', status: 'confirmed' },
+  { key: 'all-at-once', label: 'All at once', meaning: 'Everyone bids during the same window, shown as a countdown. You select shifts, rank them and submit, and can still change them until the window closes. Then the agency approves the shifts by its rules, usually seniority.', status: 'confirmed' },
 ]
 
 /* ------------------------------------------------------------------ */
@@ -26,7 +26,7 @@ export const shiftBidModes: typeof bidModes = [
 /* ------------------------------------------------------------------ */
 
 /** Where you are in a bid. Each maps to a request status badge (`requestStates` in status.ts). */
-export type BidState = 'queued' | 'your-turn' | 'open' | 'pending' | 'closed' | 'expired' | 'taken-down'
+export type BidState = 'queued' | 'your-turn' | 'open' | 'pending' | 'closed' | 'missed' | 'taken-down'
 
 export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: string; panel: string; list: string; status: TokenStatus }[] = [
   {
@@ -41,7 +41,7 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'open', badge: 'open', modes: ['all-at-once'], when: 'The bid window is open for everyone',
-    panel: 'View Team Bids with the number awarded, your ranked shifts (or an empty box), and the shifts on offer with Select Shift. Submit at the bottom.',
+    panel: 'View Team Bids with the number signed up, your ranked shifts (or an empty box), and the shifts on offer with Select Shift. Submit at the bottom.',
     list: 'Open badge, the time left, and “Requests: N” once you select shifts.', status: 'confirmed',
   },
   {
@@ -51,13 +51,13 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted',
-    panel: 'How many requests you were awarded, and each ranked request with Awarded or Denied.',
-    list: 'Closed badge and “Awarded: N”.', status: 'confirmed',
+    panel: 'How many requests were approved, and each ranked request with Approved or Rejected.',
+    list: 'Closed badge and “Approved: N”.', status: 'confirmed',
   },
   {
-    key: 'expired', badge: 'expired', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',
+    key: 'missed', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',
     panel: 'Nothing was sent. Requests that weren’t submitted are dropped.',
-    list: 'Expired badge.', status: 'confirmed',
+    list: 'Missed badge.', status: 'confirmed',
   },
   {
     key: 'taken-down', badge: 'taken-down', modes: ['turn-based', 'all-at-once'], when: 'A scheduler withdrew the bid',
@@ -66,7 +66,7 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
 ]
 
-/** Shift bids: the same states, worded for shifts. A bid that closed before you submitted is Missed. */
+/** Shift bids: the same states, worded for shifts. */
 export const shiftBidStates: typeof bidStates = [
   {
     key: 'queued', badge: 'queued', modes: ['turn-based'], when: 'Other employees bid before you',
@@ -90,11 +90,11 @@ export const shiftBidStates: typeof bidStates = [
   },
   {
     key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted',
-    panel: 'How many shifts you were awarded, each ranked shift with Awarded or Denied, and the shifts that were on offer, read-only, with their sign-ups.',
-    list: 'Closed badge and “Awarded: N”.', status: 'confirmed',
+    panel: 'How many shifts were approved, each ranked shift with Approved or Rejected, and the shifts that were on offer, read-only, with their sign-ups.',
+    list: 'Closed badge and “Approved: N”.', status: 'confirmed',
   },
   {
-    key: 'expired', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',
+    key: 'missed', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',
     panel: 'Nothing was sent. Shifts that weren’t submitted are dropped.',
     list: 'Missed badge.', status: 'confirmed',
   },
@@ -131,10 +131,10 @@ export const leaveTypes: { key: LeaveTypeKey; label: string; meaning: string }[]
   { key: 'personal', label: 'Personal Day', meaning: 'A single personal day.' },
 ]
 
-/** Team Bids: leave other employees bid for. Awarded is approved; pending waits for a scheduler. */
-export type TeamBidStatus = 'awarded' | 'pending'
+/** Team Bids: leave other employees bid for. Approved is placed on the schedule; pending waits for a scheduler. */
+export type TeamBidStatus = 'approved' | 'pending'
 export const teamBidStatuses: { key: TeamBidStatus; label: string; meaning: string }[] = [
-  { key: 'awarded', label: 'Awarded', meaning: 'A scheduler approved the leave. Solid green with an award icon.' },
+  { key: 'approved', label: 'Approved', meaning: 'A scheduler approved the leave. Solid green with a check icon.' },
   { key: 'pending', label: 'Pending', meaning: 'Submitted and waiting for a scheduler. Striped with a dashed outline and a dot.' },
 ]
 
@@ -166,8 +166,8 @@ export const biddingTokens: BiddingToken[] = [
   t('--bidding-request-border', 'var(--border-border-info)', 'color', 'Dashed outline of the requested days. Dashed, because they are not approved yet.'),
   t('--bidding-request-text', 'var(--text-info)', 'color', 'Label on the requested days.'),
   t('--bidding-picked-text', 'var(--text-success-default)', 'color', 'Selected and Signed up for, in the bid list.'),
-  t('--bidding-awarded-bg', 'var(--background-success-light)', 'color', 'Awarded leave in Team Bids.'),
-  t('--bidding-awarded-icon', 'var(--text-success-default)', 'color', 'Award icon on awarded leave.'),
+  t('--bidding-approved-bg', 'var(--background-success-light)', 'color', 'Approved leave in Team Bids.'),
+  t('--bidding-approved-icon', 'var(--text-success-default)', 'color', 'Check icon on approved leave.'),
   t('--bidding-pending-bg', 'var(--calendar-pending-bg)', 'color', 'Pending leave in Team Bids, under the stripes. Same as a pending calendar event.'),
   t('--bidding-pending-stripe', 'var(--calendar-pending-stripe)', 'color', 'Stripes on pending leave.'),
   t('--bidding-pending-border', 'var(--calendar-pending-border)', 'color', 'Dashed outline of pending leave.'),

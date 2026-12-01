@@ -183,9 +183,9 @@
   font-size: var(--mantine-font-size-sm);
 }
 
-.teamChip[data-status='awarded'],
-.teamSwatch[data-status='awarded'] {
-  background: var(--bidding-awarded-bg);
+.teamChip[data-status='approved'],
+.teamSwatch[data-status='approved'] {
+  background: var(--bidding-approved-bg);
 }
 
 .teamChip[data-status='pending'],
@@ -204,9 +204,9 @@
   text-overflow: ellipsis;
 }
 
-.awardIcon {
+.approvedIcon {
   flex: none;
-  color: var(--bidding-awarded-icon);
+  color: var(--bidding-approved-icon);
 }
 
 .pendingDot {

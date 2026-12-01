@@ -20,7 +20,7 @@ export interface BidRequest {
   shiftId?: string
   title?: string
   /** After an all-at-once bid closes */
-  outcome?: 'awarded' | 'denied'
+  outcome?: 'approved' | 'rejected'
 }
 
 export const FULL_DAY = { start: '00:00', end: '24:00' }
@@ -64,7 +64,7 @@ export interface OfferedShift {
   end: number
   startTime?: string
   endTime?: string
-  /** Mock: someone with more seniority wants it too, so it is denied when the bid closes */
+  /** Mock: someone with more seniority wants it too, so it is rejected when the bid closes */
   contested?: boolean
   /** Shift bids: the days worked between start and end (all days when not set) */
   days?: number[]
@@ -98,11 +98,11 @@ const shiftOffersFor = (bid: Bid): OfferedShift[] =>
     if (start > bid.period[1] || !days.length) return []
     /*
      * Once closed, everyone who signed up got a place, up to the places there are. Contested shifts went to people
-     * with more seniority, so they are full. Your awarded place counts too.
+     * with more seniority, so they are full. Your approved place counts too.
      */
     const id = `${bid.id}-offer-${index}`
-    const youAwarded = bid.requests.some((request) => request.shiftId === id && request.outcome === 'awarded')
-    const taken = bid.state !== 'closed' ? filled : contested ? slots : Math.min(slots, signUps + (youAwarded ? 1 : 0))
+    const youApproved = bid.requests.some((request) => request.shiftId === id && request.outcome === 'approved')
+    const taken = bid.state !== 'closed' ? filled : contested ? slots : Math.min(slots, signUps + (youApproved ? 1 : 0))
     return [{ id, title, start: days[0], end: days[days.length - 1], startTime: times[0], endTime: times[1], days, slots, filled: taken, signUps, contested }]
   })
 
@@ -191,23 +191,23 @@ const turnBasedBids = (): Bid[] => [
   { ...spring, mode: 'turn-based', state: 'queued' },
   {
     ...winter, mode: 'turn-based', state: 'closed', requests: [
-      { id: 'winter-1', type: 'vacation', start: dayOf(2026, 10, 12), end: dayOf(2026, 10, 16), note: 'Family visit', outcome: 'awarded' },
-      { id: 'winter-2', type: 'banked-ot', start: dayOf(2026, 11, 23), end: dayOf(2026, 11, 25), outcome: 'denied' },
-      { id: 'winter-3', type: 'comp-time', start: dayOf(2026, 12, 28), end: dayOf(2026, 12, 28), outcome: 'awarded' },
+      { id: 'winter-1', type: 'vacation', start: dayOf(2026, 10, 12), end: dayOf(2026, 10, 16), note: 'Family visit', outcome: 'approved' },
+      { id: 'winter-2', type: 'banked-ot', start: dayOf(2026, 11, 23), end: dayOf(2026, 11, 25), outcome: 'rejected' },
+      { id: 'winter-3', type: 'comp-time', start: dayOf(2026, 12, 28), end: dayOf(2026, 12, 28), outcome: 'approved' },
     ],
   },
-  { ...fall, mode: 'turn-based', state: 'expired' },
+  { ...fall, mode: 'turn-based', state: 'missed' },
   { ...holiday, mode: 'turn-based', state: 'taken-down' },
 ]
 
 const allAtOnceBids = (): Bid[] => {
   const closed: Bid = { ...winter, mode: 'all-at-once', state: 'closed', requests: [] }
   const offers = offeredShiftsFor(closed)
-  closed.requests = [offers[0], offers[2], offers[3]].map((shift) => ({ ...requestForShift(shift), outcome: shift.contested ? 'denied' : 'awarded' }))
+  closed.requests = [offers[0], offers[2], offers[3]].map((shift) => ({ ...requestForShift(shift), outcome: shift.contested ? 'rejected' : 'approved' }))
   return [
     { ...summer, mode: 'all-at-once', state: 'open' },
     closed,
-    { ...fall, mode: 'all-at-once', state: 'expired' },
+    { ...fall, mode: 'all-at-once', state: 'missed' },
     { ...holiday, mode: 'all-at-once', state: 'taken-down' },
   ]
 }
@@ -220,11 +220,11 @@ const fallCoverage = { id: 'fall-coverage', title: 'Fall Coverage 2026', kind: '
 const spring2026 = { id: 'spring-2026', title: 'Spring 2026', kind: 'shift' as const, period: [dayOf(2026, 3, 1), dayOf(2026, 6, 30)] as [number, number], remaining: '', requests: [], ahead: 0 }
 const summerCoverage = { id: 'summer-coverage', title: 'Summer Coverage 2026', kind: 'shift' as const, period: [dayOf(2026, 6, 1), dayOf(2026, 8, 31)] as [number, number], remaining: '', requests: [], ahead: 0, submittedOn: dayOf(2026, 5, 20) }
 
-/** A closed shift bid: three ranked shifts, the contested ones denied. */
+/** A closed shift bid: three ranked shifts, the contested ones rejected. */
 const closedShiftBid = (mode: BidMode): Bid => {
   const closed: Bid = { ...fallCoverage, mode, state: 'closed', requests: [] }
   const offers = offeredShiftsFor(closed)
-  closed.requests = [offers[1], offers[0], offers[4]].filter(Boolean).map((shift) => ({ ...requestForShift(shift), outcome: shift.contested ? 'denied' : 'awarded' }))
+  closed.requests = [offers[1], offers[0], offers[4]].filter(Boolean).map((shift) => ({ ...requestForShift(shift), outcome: shift.contested ? 'rejected' : 'approved' }))
   return closed
 }
 
@@ -233,7 +233,7 @@ const shiftBids = (mode: BidMode): Bid[] => [
   { ...winterCoverage, mode, state: mode === 'turn-based' ? 'your-turn' : 'open' },
   ...(mode === 'turn-based' ? [{ ...springCoverage, mode, state: 'queued' as const }] : []),
   closedShiftBid(mode),
-  { ...spring2026, mode, state: 'expired' },
+  { ...spring2026, mode, state: 'missed' },
   { ...summerCoverage, mode, state: 'taken-down' },
 ]
 
@@ -252,14 +252,14 @@ export interface TeamBid {
 
 /** Name, status, first day (days after the bid period starts) and length. Laid out for the Summer bid (Jun 1). */
 const teamPlan: [string, TeamBidStatus, number, number][] = [
-  ['Alvarez', 'awarded', 6, 5], ['Brennan', 'awarded', 13, 5], ['Chen', 'pending', 14, 5], ['Delgado', 'pending', 20, 5],
-  ['Okafor', 'awarded', 27, 5], ['Kowalski', 'pending', 28, 5], ['Haas', 'pending', 29, 3], ['Quinn', 'awarded', 30, 2], ['Nakamura', 'pending', 30, 1],
-  ['Sullivan', 'awarded', 41, 5], ['Torres', 'pending', 48, 5], ['Murphy', 'pending', 48, 1], ['Fisher', 'awarded', 55, 5],
-  ['Reyes', 'awarded', 62, 5], ['Kent', 'pending', 64, 1], ['Jackson', 'pending', 69, 5],
-  ['Taylor', 'awarded', 76, 5], ['Parker', 'pending', 76, 2], ['Jordan', 'pending', 76, 1], ['Adams', 'pending', 77, 1], ['Vance', 'awarded', 83, 5],
+  ['Alvarez', 'approved', 6, 5], ['Brennan', 'approved', 13, 5], ['Chen', 'pending', 14, 5], ['Delgado', 'pending', 20, 5],
+  ['Okafor', 'approved', 27, 5], ['Kowalski', 'pending', 28, 5], ['Haas', 'pending', 29, 3], ['Quinn', 'approved', 30, 2], ['Nakamura', 'pending', 30, 1],
+  ['Sullivan', 'approved', 41, 5], ['Torres', 'pending', 48, 5], ['Murphy', 'pending', 48, 1], ['Fisher', 'approved', 55, 5],
+  ['Reyes', 'approved', 62, 5], ['Kent', 'pending', 64, 1], ['Jackson', 'pending', 69, 5],
+  ['Taylor', 'approved', 76, 5], ['Parker', 'pending', 76, 2], ['Jordan', 'pending', 76, 1], ['Adams', 'pending', 77, 1], ['Vance', 'approved', 83, 5],
 ]
 
-/** Everyone else's leave in a bid (mock): awarded and pending, inside the bid period. */
+/** Everyone else's leave in a bid (mock): approved and pending, inside the bid period. */
 export const teamBidsFor = (bid: Bid): TeamBid[] =>
   teamPlan
     .map(([name, status, offset, length], index) => ({ id: `${bid.id}-team-${index}`, name, status, start: bid.period[0] + offset, end: Math.min(bid.period[1], bid.period[0] + offset + length - 1) }))
@@ -270,12 +270,12 @@ export const teamBidsFor = (bid: Bid): TeamBid[] =>
 export interface SignUp {
   name: string
   rank: 'Lieutenant' | 'Sergeant' | 'Police Officer'
-  /** True when awarded, false when not (closed); not set while still pending */
-  awarded?: boolean
+  /** True when approved, false when not (closed); not set while still pending */
+  approved?: boolean
   you?: boolean
 }
 
-/** Everyone else who signed up, in the List Organizer's order (mock). `awarded` is what they get when the bid closes. */
+/** Everyone else who signed up, in the List Organizer's order (mock). `approved` is what they get when the bid closes. */
 const otherSignUps: [string, SignUp['rank'], boolean][] = [
   ['Mei Delgado', 'Lieutenant', true], ['Bram Abbas', 'Lieutenant', false], ['Ida Brandt', 'Sergeant', false], ['Gabriel Haddad', 'Sergeant', false],
   ['Carlos Marino', 'Sergeant', true], ['Rafael Bianchi', 'Sergeant', false], ['Antoine Mensah', 'Sergeant', true], ['Mateo Fujimoto', 'Sergeant', false],
@@ -286,38 +286,38 @@ const otherSignUps: [string, SignUp['rank'], boolean][] = [
 const YOUR_PLACE = 4
 
 /**
- * Sign-ups for an all-at-once bid. You appear once you submit. Nobody knows who is awarded until the bid closes,
- * so `awarded` is only set on a closed bid.
+ * Sign-ups for an all-at-once bid. You appear once you submit. Nobody knows who is approved until the bid closes,
+ * so `approved` is only set on a closed bid.
  */
 export function signUpsFor(bid: Bid): SignUp[] {
   const closed = bid.state === 'closed'
-  const list: SignUp[] = otherSignUps.map(([name, rank, awarded]) => ({ name, rank, awarded: closed ? awarded : undefined }))
-  if (bid.submittedOn !== undefined && bid.state !== 'expired') {
-    const youAwarded = bid.requests.some((request) => request.outcome === 'awarded')
-    list.splice(YOUR_PLACE, 0, { name: 'John B. McLane', rank: 'Sergeant', you: true, awarded: closed ? youAwarded : undefined })
+  const list: SignUp[] = otherSignUps.map(([name, rank, approved]) => ({ name, rank, approved: closed ? approved : undefined }))
+  if (bid.submittedOn !== undefined && bid.state !== 'missed') {
+    const youApproved = bid.requests.some((request) => request.outcome === 'approved')
+    list.splice(YOUR_PLACE, 0, { name: 'John B. McLane', rank: 'Sergeant', you: true, approved: closed ? youApproved : undefined })
   }
   return list
 }
 
 /**
  * Shift bids: who signed up for one shift, in the List Organizer's order. You appear once your bid is submitted
- * with the shift in it. Awarded matches the places filled: turn-based, the employees who bid before you took them;
- * all at once, nobody is awarded until the bid closes.
+ * with the shift in it. Approved matches the places filled: turn-based, the employees who bid before you took them;
+ * all at once, nobody is approved until the bid closes.
  */
 export function shiftSignUpsFor(bid: Bid, shift: OfferedShift): SignUp[] {
   const index = Number(shift.id.split('-').pop()) || 0
   const count = shift.signUps ?? 0
   const closed = bid.state === 'closed'
-  const mine = bid.submittedOn !== undefined && bid.state !== 'expired' ? bid.requests.find((request) => request.shiftId === shift.id) : undefined
-  /* Your awarded place counts toward the places filled */
-  const othersAwarded = (shift.filled ?? 0) - (mine?.outcome === 'awarded' ? 1 : 0)
+  const mine = bid.submittedOn !== undefined && bid.state !== 'missed' ? bid.requests.find((request) => request.shiftId === shift.id) : undefined
+  /* Your approved place counts toward the places filled */
+  const othersApproved = (shift.filled ?? 0) - (mine?.outcome === 'approved' ? 1 : 0)
   const others = Array.from({ length: count }, (_, i) => otherSignUps[(index * 3 + i) % otherSignUps.length])
   const known = closed || bid.mode === 'turn-based'
-  /* Not awarded yet while the bid is live: undefined, shown as Pending */
-  const list: SignUp[] = others.map(([name, rank], i) => ({ name, rank, awarded: known && i < othersAwarded ? true : closed ? false : undefined }))
+  /* Not approved yet while the bid is live: undefined, shown as Pending */
+  const list: SignUp[] = others.map(([name, rank], i) => ({ name, rank, approved: known && i < othersApproved ? true : closed ? false : undefined }))
   if (mine) {
-    /* Right after the employees who were awarded a place, once that is known */
-    list.splice(Math.min(known ? othersAwarded : YOUR_PLACE, list.length), 0, { name: 'John B. McLane', rank: 'Sergeant', you: true, awarded: closed ? mine.outcome === 'awarded' : undefined })
+    /* Right after the employees who were approved a place, once that is known */
+    list.splice(Math.min(known ? othersApproved : YOUR_PLACE, list.length), 0, { name: 'John B. McLane', rank: 'Sergeant', you: true, approved: closed ? mine.outcome === 'approved' : undefined })
   }
   return list
 }

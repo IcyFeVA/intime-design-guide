@@ -21,15 +21,15 @@ import classes from './VacationBidding.module.css'
 
 const kindOf = (bid: Bid): BidKind => bid.kind ?? 'vacation'
 const badgeFor = (bid: Bid) => bidStatesFor(kindOf(bid)).find((item) => item.key === bid.state)!.badge
-/** The window has closed: closed, expired or taken down */
-const isOver = (bid: Bid) => bid.state === 'closed' || bid.state === 'expired' || bid.state === 'taken-down'
+/** The window has closed: closed, missed or taken down */
+const isOver = (bid: Bid) => bid.state === 'closed' || bid.state === 'missed' || bid.state === 'taken-down'
 const remainingLabel = (bid: Bid) => (isOver(bid) ? 'Window closed' : `${bid.remaining} remaining`)
 const requestName = (request: BidRequest) => request.title ?? leaveTypeLabel(request.type)
 
 /** What the count in the bid list says, by state */
 const pickedLabels: Record<BidKind, Partial<Record<Bid['state'], string>>> = {
-  vacation: { 'your-turn': 'Selected', open: 'Requests', pending: 'Signed up for', closed: 'Awarded' },
-  shift: { 'your-turn': 'Selected', open: 'Selected', pending: 'Signed up for', closed: 'Awarded' },
+  vacation: { 'your-turn': 'Selected', open: 'Requests', pending: 'Signed up for', closed: 'Approved' },
+  shift: { 'your-turn': 'Selected', open: 'Selected', pending: 'Signed up for', closed: 'Approved' },
 }
 
 /* ------------------------------------------------------------------ */
@@ -58,12 +58,12 @@ const longDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric
 const formatLong = (day: number) => longDate.format(new Date(day * 86_400_000))
 
 /** The status filter lists the states of the current mode */
-const statusOptions = (mode: BidMode, kind: BidKind = 'vacation'): { key: BidStatusFilter; label: string }[] => [
+const statusOptions = (mode: BidMode): { key: BidStatusFilter; label: string }[] => [
   { key: 'all', label: 'All Statuses' },
   ...(mode === 'turn-based'
     ? [{ key: 'your-turn', label: 'Your Turn' }, { key: 'queued', label: 'Queued' }] as const
     : [{ key: 'open', label: 'Open' }] as const),
-  { key: 'pending', label: 'Pending' }, { key: 'closed', label: 'Closed' }, { key: 'expired', label: kind === 'shift' ? 'Missed' : 'Expired' }, { key: 'taken-down', label: 'Taken Down' },
+  { key: 'pending', label: 'Pending' }, { key: 'closed', label: 'Closed' }, { key: 'missed', label: 'Missed' }, { key: 'taken-down', label: 'Taken Down' },
 ]
 
 /** Search, date range, round and status. Search and status filter the demo; the others are preview only. */
@@ -90,7 +90,7 @@ export function BidFilters({ state }: { state: VacationBiddingState }) {
       />
       <PickerMenu label="Bid round" value={round} onChange={(value) => { setRound(value); state.setHint('Upcoming and closed bids are not part of this demo.') }}
         options={[{ key: 'live', label: 'Live' }, { key: 'upcoming', label: 'Upcoming' }, { key: 'closed', label: 'Closed' }]} />
-      <PickerMenu label="Status" value={state.status} onChange={state.setStatus} options={statusOptions(state.mode, state.kind)} />
+      <PickerMenu label="Status" value={state.status} onChange={state.setStatus} options={statusOptions(state.mode)} />
     </>
   )
 }
@@ -104,7 +104,7 @@ export const LiveBadge = () => <Badge variant="dot" color="intime" size="md" cla
 /** One bid in the list: title, period, time left and how many requests you picked. */
 export function BidListItem({ bid, active, onOpen }: { bid: Bid; active?: boolean; onOpen: (id: string) => void }) {
   const label = pickedLabels[kindOf(bid)][bid.state]
-  const picked = bid.state === 'closed' ? bid.requests.filter((request) => request.outcome === 'awarded').length : bid.requests.length
+  const picked = bid.state === 'closed' ? bid.requests.filter((request) => request.outcome === 'approved').length : bid.requests.length
   return (
     <UnstyledButton className={classes.bidItem} data-active={active || undefined} aria-current={active ? 'true' : undefined} onClick={() => onOpen(bid.id)}>
       <Stack gap={6} className={classes.bidMain}>
@@ -129,7 +129,7 @@ export function BidListItem({ bid, active, onOpen }: { bid: Bid; active?: boolea
 }
 
 export function BidList({ state }: { state: VacationBiddingState }) {
-  const label = statusOptions(state.mode, state.kind).find((option) => option.key === state.status)?.label ?? 'All Statuses'
+  const label = statusOptions(state.mode).find((option) => option.key === state.status)?.label ?? 'All Statuses'
   return (
     <nav className={classes.listPane} aria-label={state.kind === 'shift' ? 'Shift bids' : 'Vacation bids'}>
       <Text size="sm" fw={600} c="dimmed" tt="uppercase" lts="0.06em" className={classes.eyebrow}>{label}</Text>
@@ -757,7 +757,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
       {allAtOnce ? `View Team Bids (${signUpCount})` : 'View Team Bids'}
     </Button>
   )
-  const awarded = bid.requests.filter((request) => request.outcome === 'awarded').length
+  const approved = bid.requests.filter((request) => request.outcome === 'approved').length
   const showList = draft || pending || bid.state === 'closed'
 
   return (
@@ -802,13 +802,13 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           {bid.state === 'closed' && (
             <>
               <Text className={classes.lead}>
-                Bidding is closed. You were awarded <RankBadge rank={awarded} /> of {plural(count, 'shift')}.<br />
-                The agency awards {shiftBid ? 'shifts' : 'leave'} by its own rules, usually seniority.
+                Bidding is closed. <RankBadge rank={approved} /> of {plural(count, noun)} {approved === 1 ? 'was' : 'were'} approved.<br />
+                The agency approves {shiftBid ? 'shifts' : 'leave'} by its own rules, usually seniority.
               </Text>
               {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
             </>
           )}
-          {bid.state === 'expired' && (
+          {bid.state === 'missed' && (
             <>
               <Text className={classes.lead}>The bid closed before you submitted, so nothing was sent.</Text>
               {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}

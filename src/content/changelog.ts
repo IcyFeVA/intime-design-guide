@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    page: null,
+    summary: 'Vacation and Shift Bidding use the product’s status labels: Approved and Rejected instead of Awarded and Denied, and Missed instead of Expired.',
+    changes: [
+      'A closed bid lists each ranked request or shift as Approved or Rejected, and the bid list shows “Approved: N”.',
+      'Team Bids and View Sign-Ups show Approved, with a check icon. --bidding-awarded-bg and --bidding-awarded-icon are now --bidding-approved-bg and --bidding-approved-icon.',
+      'A vacation bid that closed before you submitted is Missed, as for shift bids. The status filter says Missed in both.',
+      'Status Badges: removed Awarded and Denied.',
+    ],
+  },
+  {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
     summary: 'The details panel can be resized.',
