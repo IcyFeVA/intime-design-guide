@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Combobox, Input, InputBase, ScrollArea, Text, useCombobox } from '@mantine/core'
-import { Check, ChevronRight, Search } from 'lucide-react'
+import { Check, ChevronRight, Plus, Search } from 'lucide-react'
 import { READ_ONLY_INPUT } from './readOnly'
 import classes from '../WorkforcePanel.module.css'
 
@@ -39,7 +39,14 @@ const findNode = (value: string | null, nodes: TreeNode[]): TreeNode | undefined
   return undefined
 }
 
-const matches = (node: TreeNode, query: string) => `${node.label} ${node.keywords ?? ''}`.toLowerCase().includes(query)
+/** Every typed word is in the label or the keywords, so "vehicle 44" finds "Car 4417" in the Vehicle folder */
+const matches = (node: TreeNode, query: string) => {
+  const text = `${node.label} ${node.keywords ?? ''}`.toLowerCase()
+  return query.split(/\s+/).every((word) => text.includes(word))
+}
+
+/** The value of the pinned action row (`action`) */
+const ACTION = '\u241ftree-action'
 
 /** Nodes that match, with their parents for context. A matching parent keeps all its children. */
 function filterTree(query: string, nodes: TreeNode[]): TreeNode[] {
@@ -63,9 +70,13 @@ function visibleRows(nodes: TreeNode[], isOpen: (value: string) => boolean, dept
  * can be picked too, unless they're `group` headings (bold), which only open and close. The list opens on the
  * current value. Arrow keys move, Right opens a folder (or steps into it), Left closes it (or steps out to its
  * parent), Enter picks (or opens a group). While searching, every folder is open and those that don't match are dimmed.
- * A tree without folders is a plain searchable list. Used by the panel's Activity, Location and Hours modifier fields.
+ * A tree without folders is a plain searchable list. `action` pins a row above the tree that always shows, also while
+ * searching (e.g. "Custom tag…"). Used by the panel's Activity, Location and Hours modifier fields, and to add tags
+ * and assets on the Attachments tab.
  */
-export function TreeSelect({ label, tree, value, onChange, placeholder, display, clearable = false, readOnly = false, noun, width = 280, className }: {
+export function TreeSelect({
+  label, tree, value, onChange, placeholder, display, clearable = false, readOnly = false, noun, width = 280, className, hideLabel = false, leftSection, action,
+}: {
   label: string
   tree: TreeNode[]
   value: string | null
@@ -77,9 +88,14 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
   readOnly?: boolean
   /** Plural, for the search box and its empty state: "locations" */
   noun: string
-  /** Dropdown width */
-  width?: number
+  /** Dropdown width, or 'target' for the field's width */
+  width?: number | 'target'
   className?: string
+  /** The label is for screen readers only (the field sits under its own heading) */
+  hideLabel?: boolean
+  leftSection?: ReactNode
+  /** A row pinned above the tree, also while searching: "Custom tag…", then "Custom tag “what was typed”". Picking it calls `onPick` with what was typed. */
+  action?: { label: string; onPick: (search: string) => void }
 }) {
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
@@ -100,13 +116,15 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
   // Once the rows are on screen: highlight the current value when the list opens, the first match that can be picked
   // while searching (not the folders above it, which are only there for context)
   const { dropdownOpened } = combobox
+  /** The pinned action row comes first: tree rows start after it */
+  const offset = action ? 1 : 0
   useEffect(() => {
     if (!dropdownOpened) return
     const frame = requestAnimationFrame(() => {
       const index = query
         ? rows.findIndex((row) => !row.node.group && matches(row.node, query))
         : rows.findIndex((row) => row.node.value === value)
-      combobox.selectOption(Math.max(0, index))
+      combobox.selectOption(index < 0 ? 0 : index + offset)
     })
     return () => cancelAnimationFrame(frame)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the list opens or the search changes
@@ -122,7 +140,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (query || (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')) return
     const index = combobox.getSelectedOptionIndex()
-    const row = rows[index]
+    const row = rows[index - offset]
     if (!row) return
     event.preventDefault()
     const isFolder = !!row.node.children?.length
@@ -130,7 +148,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
       if (isFolder && !row.open) toggle(row.node.value)
       else if (row.open) combobox.selectOption(index + 1)
     } else if (row.open) toggle(row.node.value)
-    else if (row.parent) combobox.selectOption(rows.findIndex((other) => other.node.value === row.parent))
+    else if (row.parent) combobox.selectOption(rows.findIndex((other) => other.node.value === row.parent) + offset)
   }
 
   const current = findNode(value, tree)
@@ -144,6 +162,11 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
       position="bottom-start"
       offset={4}
       onOptionSubmit={(picked) => {
+        if (picked === ACTION) {
+          action?.onPick(search.trim())
+          combobox.closeDropdown()
+          return
+        }
         const node = findNode(picked, tree)
         // A group heading only opens and closes
         if (node?.group) {
@@ -157,8 +180,10 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
     >
       <Combobox.Target targetType="button">
         <InputBase
-          label={label}
+          label={hideLabel ? undefined : label}
+          aria-label={hideLabel ? label : undefined}
           className={className}
+          leftSection={leftSection}
           component="button"
           type="button"
           pointer
@@ -182,6 +207,20 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
         />
         <Combobox.Options>
           <ScrollArea.Autosize mah={320} type="scroll">
+            {action && (
+              <Combobox.Option
+                value={ACTION}
+                className={classes.treeOption}
+                data-action
+                data-flat={flat || undefined}
+                onMouseEnter={() => combobox.selectOption(0)}
+              >
+                <span className={classes.treeToggle} aria-hidden="true"><Plus size={14} strokeWidth={2} /></span>
+                <Text size="sm" span truncate>
+                  {action.label}{query ? <span className={classes.treeDetail}>&ensp;“{search.trim()}”</span> : '…'}
+                </Text>
+              </Combobox.Option>
+            )}
             {rows.length === 0 && <Combobox.Empty>No {noun} match “{search.trim()}”</Combobox.Empty>}
             {rows.map((row, index) => {
               const { value: optionValue, label: optionLabel, children, group, detail } = row.node
@@ -196,7 +235,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
                   className={classes.treeOption}
                   data-flat={flat || undefined}
                   style={{ '--tree-depth': row.depth } as CSSProperties}
-                  onMouseEnter={() => combobox.selectOption(index)}
+                  onMouseEnter={() => combobox.selectOption(index + offset)}
                 >
                   {children?.length ? (
                     <span

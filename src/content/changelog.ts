@@ -12,6 +12,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
+    summary: 'Tags and assets are picked from folders, like Activity.',
+    changes: [
+      'The tag and asset pickers on the Attachments tab show each category as a folder that opens and closes, instead of one long list.',
+      'Custom tag sits at the top of the tag list and stays there while you search. It starts a custom tag with what you typed.',
+      'Searching matches every word you type, so “vehicle car” finds the cars in the Vehicle folder.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
     summary: 'Hours opens on hover, and a click opens the full Hours summary.',
     changes: [
       'Pointing at Hours shows this period and the next: scheduled, actual, regular, leave, overtime and differential hours, then time bank balances at each period’s end and the weekly cap.',

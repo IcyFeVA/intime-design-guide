@@ -613,6 +613,26 @@
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
+/* A row pinned above the tree (e.g. Custom tag…), set off from it by a line */
+.treeOption[data-action] {
+  position: relative;
+  margin-bottom: 5px;
+  color: var(--text-primary-default);
+}
+
+.treeOption[data-action]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -3px;
+  border-bottom: 1px solid var(--border-default);
+  pointer-events: none;
+}
+
+.treeOption[data-action] .treeToggle {
+  color: inherit;
+}
+
 /* Times after an activity's name */
 .treeDetail {
   color: var(--text-dimmed);
