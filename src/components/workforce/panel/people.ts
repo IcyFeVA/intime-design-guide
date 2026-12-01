@@ -22,6 +22,8 @@ export interface PanelPeople {
   onFindFill?: (shift: OpenShift) => void
   /** An assignment moved to another day or person (already saved): select its new cell and say so in the status line */
   onMoved?: (to: MovedTo, status: string) => void
+  /** Opens the person's schedule in Employee View. Missing: preview only. */
+  onViewSchedule?: (id: string) => void
   /** The panel selected another assignment of the day: select its line in the grid. Missing: the grid doesn't follow. */
   onSelectLine?: (member: string, day: number, line: number) => void
 }

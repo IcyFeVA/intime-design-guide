@@ -1,0 +1,293 @@
+/* Employee View: one person's schedule as a calendar, weeks as rows. Selection colors match the Schedule grid. */
+
+.root {
+  --employee-month-width: 80px;
+  --employee-hours-width: 64px;
+  --employee-header-height: 36px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* "J. Anderson · Police officer · Jun: 21 of 30 days scheduled · 187h" for the month on top */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--text-dimmed);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.summary strong {
+  font-weight: 600;
+  color: var(--text-default);
+}
+
+.summary > * + *::before {
+  content: '·';
+  margin-inline: 6px;
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  /* The demo keeps the view steady itself when months load above */
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scroll-padding-top: var(--employee-header-height);
+  background: var(--mantine-color-body);
+}
+
+.grid {
+  user-select: none;
+}
+
+/* ---------- Weekday header ---------- */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: var(--employee-month-width) repeat(7, minmax(0, 1fr)) var(--employee-hours-width);
+  height: var(--employee-header-height);
+  background: var(--mantine-color-body);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.corner {
+  border-inline-end: 1px solid var(--border-default);
+}
+
+.weekday {
+  display: flex;
+  align-items: center;
+  padding-inline: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dimmed);
+}
+
+.hoursHead {
+  justify-content: flex-end;
+}
+
+/* ---------- Months ---------- */
+
+.month {
+  display: grid;
+  grid-template-columns: var(--employee-month-width) minmax(0, 1fr);
+}
+
+.monthColumn {
+  border-inline-end: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* Sticks below the weekdays while its month is on screen; the next month's label pushes it away */
+.monthLabel {
+  position: sticky;
+  top: var(--employee-header-height);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  line-height: 1.25;
+  background: var(--mantine-color-body);
+}
+
+.monthName {
+  font-weight: 600;
+  color: var(--text-default);
+}
+
+.monthYear {
+  font-size: 13px;
+  color: var(--text-dimmed);
+}
+
+/* ---------- Weeks and days ---------- */
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) var(--employee-hours-width);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 4px 6px;
+}
+
+.day + .day {
+  border-inline-start: 1px solid color-mix(in srgb, var(--border-default) 60%, transparent);
+}
+
+.dayHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 22px;
+  padding-inline: 4px;
+  font-size: 13px;
+}
+
+.date {
+  flex: none;
+  padding: 1px 4px;
+  margin-inline-start: -4px;
+  border-radius: var(--mantine-radius-xs);
+  color: var(--text-default);
+}
+
+.date[data-first] {
+  font-weight: 600;
+}
+
+.date[data-today] {
+  font-weight: 600;
+  color: var(--schedule-today-text);
+  background: var(--schedule-today-bg);
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* One block, or a day's empty space */
+.slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--schedule-chip-height);
+  border-radius: var(--mantine-radius-sm);
+  cursor: cell;
+}
+
+.slot[data-empty] {
+  justify-content: center;
+}
+
+.slot[data-selected] {
+  background: var(--workforce-selected-bg);
+  box-shadow: 0 0 0 2px var(--workforce-selected-border);
+}
+
+/* The slot the keyboard and the panel work on, inside a larger selection */
+.slot[data-active]::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid var(--workforce-active-outline);
+  border-radius: var(--mantine-radius-xs);
+}
+
+.add {
+  color: var(--workforce-add-icon);
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.slot:hover .add,
+.slot[data-selected] .add {
+  opacity: 1;
+}
+
+.grid[data-dragging] .slot:not([data-selected]) .add {
+  opacity: 0;
+}
+
+.slot:focus {
+  outline: none;
+}
+
+.slot:focus-visible:not([data-selected]) {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+/* Copy mode: a slot takes the copy on click; a dashed outline shows where it will go */
+.scroller[data-assigning] .slot {
+  cursor: copy;
+}
+
+.scroller[data-assigning] .slot:hover::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px dashed var(--workforce-selected-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* ---------- Hours ---------- */
+
+.hours {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-default);
+  border-inline-start: 1px solid color-mix(in srgb, var(--border-default) 60%, transparent);
+}
+
+.over {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: var(--mantine-radius-xs);
+  color: var(--text-warning-default);
+  background: var(--background-warning-light);
+}
+
+/* ---------- Load earlier / Load more ---------- */
+
+.load {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add {
+    transition: none;
+  }
+}
+
+/* Chips here are one line (28px): OT, OU and lock tags sit centered at the right instead of above the code */
+.slot [data-tagged][data-density] > span:not([aria-hidden]) {
+  padding-top: 0;
+}
+
+.slot [data-tagged][data-density] > span[data-last] {
+  padding-inline-end: 28px;
+}
+
+.slot [data-tagged][data-density] > span[aria-hidden] {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* The warning mark sits on the block's corner, clear of its code */
+.slot > svg:first-child {
+  top: -6px;
+  left: -6px;
+}

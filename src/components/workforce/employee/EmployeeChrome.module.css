@@ -1,0 +1,17 @@
+/* The employee picker's trigger: wide enough for a name, label on the left */
+.picker {
+  min-width: 200px;
+  font-weight: 600;
+}
+
+/* Keeps names lined up whether or not a row has the check */
+.check {
+  display: flex;
+  flex: none;
+  width: 14px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}

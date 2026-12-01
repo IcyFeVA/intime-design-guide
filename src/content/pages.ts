@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import {
   Accessibility, BookOpen, Box, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Code, Download, Eye, FileClock, FormInput, Keyboard, Layers,
-  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3,
+  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound,
 } from 'lucide-react'
 import type { PageDef, PageGroup } from './types'
 import { isHiddenSection } from './flags'
@@ -130,7 +130,14 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/LocationView')),
   },
   {
-    path: '/patterns/workforce-scheduling', title: 'Work Scheduling', group: 'Work in Progress', icon: Grid3x3, status: 'confirmed', updated: '2026-11-30',
+    path: '/patterns/employee-view', title: 'Employee View', group: 'Patterns', icon: UserRound, status: 'confirmed', updated: '2026-12-01',
+    description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. Edits work as in Work Scheduling.',
+    keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'jump to month', 'weekly hours', 'hours cap', 'understaffed', 'coverage alerts', 'employee picker'],
+    sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['understaffed', 'Understaffed follows the scroll'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
+    component: lazy(() => import('../pages/patterns/EmployeeView')),
+  },
+  {
+    path: '/patterns/workforce-scheduling', title: 'Work Scheduling', group: 'Work in Progress', icon: Grid3x3, status: 'confirmed', updated: '2026-12-01',
     description: 'The scheduler’s grid: open shifts, watches with their staffing, and people’s shifts. Select cells like in a spreadsheet and edit them in a panel beside the grid.',
     keywords: ['work scheduling', 'workforce scheduling', 'workforce', 'scheduling', 'scheduler', 'grid', 'select', 'multi-select', 'range', 'drag', 'spreadsheet', 'excel', 'bulk edit', 'several cells', 'assign to all', 'change fields', 'delete all', 'assign', 'assign mode', 'copy shift', 'fill open shift', 'fill', 'auto fill', 'find list', 'candidates', 'copy', 'paste', 'clipboard', 'reassign', 'move assignment', 'warning', 'hours cap', 'overtime cap', 'minimum rest', 'qualification', 'certification', 'double booked', 'open shift', 'live shift', 'watch', 'day', 'swing', 'night', 'staffing', 'supervisors', 'details panel', 'editing', 'new activity', 'segment', 'assignment', 'autosave', 'undo', 'typing times', 'time entry', '24-hour', 'time format', 'actual times', 'bank time', 'leave', 'partial leave', 'sick', 'all day', 'out of unit', 'out of branch', 'another precinct', 'read-only', 'locked', 'court date', 'employee search', 'attachments', 'tags', 'assets', 'vehicle', 'radio', 'body camera', 'tasks', 'note', 'density', 'detailed', 'compact', 'stacked', 'day view', 'responsive', 'screen size', 'resolution', 'mini', 'column width', 'fit to width', 'horizontal scroll'],
     sections: s(

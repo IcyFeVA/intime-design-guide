@@ -11,6 +11,23 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    page: '/patterns/employee-view',
+    summary: 'Employee View is confirmed.',
+  },
+  {
+    date: '2026-12-01',
+    page: '/patterns/employee-view',
+    summary: 'New page: Employee View, one person’s schedule as a calendar.',
+    changes: [
+      'A week per row, Monday to Sunday, with each week’s hours and a mark when they go over the weekly cap. A day with several assignments shows one block each.',
+      'Months load as you scroll, up to 6 months each way, then Load earlier or Load more. The month on top stays labeled on the left.',
+      'The toolbar has a month stepper, Jump to month and an employee picker.',
+      'Selecting, the details panel, copy and paste and Undo work as in Work Scheduling.',
+      'Understaffed counts the person’s watch for the months on screen, so it changes as you scroll.',
+    ],
+  },
+  {
+    date: '2026-12-01',
     page: null,
     summary: 'Vacation and Shift Bidding use the product’s status labels: Approved and Rejected instead of Awarded and Denied, and Missed instead of Expired.',
     changes: [

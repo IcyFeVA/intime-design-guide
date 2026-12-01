@@ -4,7 +4,7 @@ import {
   ArrowUpDown, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Inbox, Megaphone, PanelRightClose, PanelRightOpen, Rows3, Search, Undo2, UserRoundPlus,
 } from 'lucide-react'
 import { PickerMenu, RangeStepper, ToolbarDivider } from '../schedule/ScheduleChrome'
-import { viewDensities, workforceRanges, type ViewDensity, type WorkforceRange } from '../../tokens/workforce'
+import { DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type ViewDensity, type WorkforceRange } from '../../tokens/workforce'
 import { findUnit, savedFilters } from './data'
 import type { UnderAlert } from './model'
 import CoverageAlerts from './CoverageAlerts'
@@ -88,19 +88,11 @@ const Count = ({ value, color = 'gray' }: { value: number; color?: string }) => 
   <Badge size="sm" circle variant={color === 'red' ? 'filled' : 'light'} color={color} className="tabular">{value}</Badge>
 )
 
-/** Filters and status buttons: the frame's toolbar row. */
-export function WorkforceToolbar({
-  range, onRange, days, anchor, onAnchorChange, team, onTeam, underAlerts, approvals, onApprovals, approvalsRef, onPreview,
-}: {
-  range: WorkforceRange
-  onRange: (range: WorkforceRange) => void
-  days: number[]
-  anchor: number
-  onAnchorChange: Dispatch<SetStateAction<number>>
-  team: string
-  onTeam: (team: string) => void
+interface StatusButtonsProps {
   /** Watch-days below target in the range */
   underAlerts: UnderAlert[]
+  /** The unit, for the coverage alerts */
+  unit: string
   /** Requests waiting for a decision, shown on the Approvals button */
   approvals: number
   /** Opens Approvals on top of the schedule */
@@ -109,7 +101,10 @@ export function WorkforceToolbar({
   approvalsRef?: Ref<HTMLButtonElement>
   /** A control that is not built yet was used */
   onPreview: (action: string) => void
-}) {
+}
+
+/** Understaffed, Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
+export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -126,32 +121,53 @@ export function WorkforceToolbar({
     </Button>
   )
   return (
+    <>
+      <div className={classes.spacer} />
+      <CoverageAlerts alerts={underAlerts} unit={unit} onPreview={onPreview} />
+      {labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)}
+      {labelled('Posts', Megaphone, <Count value={2} />)}
+      {labelled('Mandate', UserRoundPlus)}
+    </>
+  )
+}
+
+/** Filters and status buttons: the frame's toolbar row in Work Scheduling. */
+export function WorkforceToolbar({
+  range, onRange, days, anchor, onAnchorChange, team, onTeam, ...status
+}: Omit<StatusButtonsProps, 'unit'> & {
+  range: WorkforceRange
+  onRange: (range: WorkforceRange) => void
+  days: number[]
+  anchor: number
+  onAnchorChange: Dispatch<SetStateAction<number>>
+  team: string
+  onTeam: (team: string) => void
+}) {
+  return (
     <div className={classes.toolbar}>
       <RangeStepper range={range} days={days} anchor={anchor} onAnchorChange={onAnchorChange} />
       <PickerMenu label="Range" value={range} options={workforceRanges.map(({ key, label }) => ({ key, label }))} onChange={onRange} />
       <ToolbarDivider />
       <UnitPicker value={team} onChange={onTeam} />
-      <SavedFiltersMenu onPreview={onPreview} />
-      <div className={classes.spacer} />
-      <CoverageAlerts alerts={underAlerts} unit={findUnit(team)?.label ?? ''} onPreview={onPreview} />
-      {labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)}
-      {labelled('Posts', Megaphone, <Count value={2} />)}
-      {labelled('Mandate', UserRoundPlus)}
+      <SavedFiltersMenu onPreview={status.onPreview} />
+      <StatusButtons {...status} unit={findUnit(team)?.label ?? ''} />
     </div>
   )
 }
 
 /** Sort, collapse/expand all, density, undo, legend and the panel toggle: the right side of the title row. */
-export function WorkforceViewActions({ density, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed, onCollapseAll, onUndo }: {
-  density: ViewDensity
-  onDensity: (density: ViewDensity) => void
+export function WorkforceViewActions({ density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo }: {
+  /** Missing (with `onDensity`): no density menu, e.g. on Employees, which has one layout */
+  density?: ViewDensity
+  onDensity?: (density: ViewDensity) => void
   panelOpen: boolean
   onTogglePanel: () => void
-  onSort: () => void
+  /** Missing: no Sort button */
+  onSort?: () => void
   /** Every watch is collapsed: the toggle offers Expand all */
-  allCollapsed: boolean
-  /** true collapses every watch and its staffing rows, false expands them all */
-  onCollapseAll: (collapse: boolean) => void
+  allCollapsed?: boolean
+  /** true collapses every watch and its staffing rows, false expands them all. Missing: no Collapse all button. */
+  onCollapseAll?: (collapse: boolean) => void
   /** Reverts the last saved change. Missing: nothing to undo, the button is disabled. */
   onUndo?: () => void
 }) {
@@ -162,11 +178,11 @@ export function WorkforceViewActions({ density, onDensity, panelOpen, onTogglePa
   )
   return (
     <Group gap={8} wrap="nowrap">
-      {icon('Sort', ArrowUpDown, onSort)}
-      {allCollapsed
+      {onSort && icon('Sort', ArrowUpDown, onSort)}
+      {onCollapseAll && (allCollapsed
         ? icon('Expand all', ChevronsUpDown, () => onCollapseAll(false))
-        : icon('Collapse all', ChevronsDownUp, () => onCollapseAll(true))}
-      <DensityMenu value={density} onChange={onDensity} />
+        : icon('Collapse all', ChevronsDownUp, () => onCollapseAll(true)))}
+      {onDensity && <DensityMenu value={density} onChange={onDensity} />}
       {icon(onUndo ? 'Undo' : 'Nothing to undo', Undo2, () => onUndo?.(), !onUndo)}
       <WorkforceLegend view={density} />
       <ActionIcon variant={panelOpen ? 'light' : 'default'} color={panelOpen ? 'intime' : undefined} size={36} aria-label="Details panel" aria-pressed={panelOpen} onClick={onTogglePanel}>

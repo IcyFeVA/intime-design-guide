@@ -109,7 +109,7 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
             Call<Text span size="xs" c="dimmed" ml={8} className="tabular">{contact?.mobile}</Text>
           </Menu.Item>
           <Menu.Item leftSection={<UserRound size={16} aria-hidden="true" />} onClick={() => setProfile(contact)}>View profile</Menu.Item>
-          <Menu.Item leftSection={<CalendarDays size={16} aria-hidden="true" />} onClick={() => onPreview(`View schedule for ${name}`)}>View schedule</Menu.Item>
+          <Menu.Item leftSection={<CalendarDays size={16} aria-hidden="true" />} onClick={() => person && people.onViewSchedule ? people.onViewSchedule(person.id) : onPreview(`View schedule for ${name}`)}>View schedule</Menu.Item>
         </Menu.Dropdown>
       </Menu>
       <EmployeeDetailsModal profile={profile} onClose={() => setProfile(null)} contained />
