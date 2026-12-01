@@ -19,7 +19,7 @@ import { segmentDetails } from './options'
 import { BranchSelect } from './BranchSelect'
 import { formatSpan } from './format'
 import { DraftForm } from './DraftForm'
-import { draftChips, draftLabel, newDraft, type Draft } from './draft'
+import { blankDetails, draftChips, draftLabel, newDraft, type Draft } from './draft'
 import { AttachmentsTab, NoAttachments } from './AttachmentsTab'
 import { attachmentCount, attachmentsOf, type Attachments } from '../attachments'
 import classes from '../WorkforcePanel.module.css'
@@ -175,18 +175,26 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
     if (to && selectedBlock >= 0) moveBlock(selectedBlock, day, to)
   }
 
-  /** Branch belongs to the assignment: another branch makes it out of branch (muted, not counted in staffing) */
+  /**
+   * Branch belongs to the assignment: another branch makes it out of branch (muted, not counted in staffing).
+   * Changing it resets the assignment's fields as on a blank cell: Location from the Activity, the rest empty.
+   * Activities, times and attachments stay.
+   */
   const setBranch = (value: string | null) => {
-    if (!value || selectedBlock < 0) return
+    if (!value || selectedBlock < 0 || !selectedChip) return
+    const branch = value === HOME_BRANCH ? undefined : value
+    if (selectedChip.branch === branch) return
+    const seed = `${key}:${branch ?? HOME_BRANCH}`
     onEdit({
       days: [[key, item.blocks.map((chip, index) => {
         if (index !== selectedBlock) return chip
-        const next = { ...chip }
-        if (value === HOME_BRANCH) delete next.branch
-        else next.branch = value
+        const next = { ...chip, segments: chip.segments.map((segment: WorkforceSegment) => ({ ...segment, details: blankDetails(segment.code, seed) })) }
+        if (branch) next.branch = branch
+        else delete next.branch
         return next
       })]],
     })
+    setNote({ id: blocks[selectedBlock][0].id, text: 'New branch, so its fields start over.', undo: true })
   }
 
   const blockOf = (id: string | undefined) => blocks.findIndex((segments) => segments.some((segment) => segment.id === id))
