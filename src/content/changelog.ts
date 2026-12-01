@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    page: null,
+    summary: 'The Patterns group is now called MVP. Page links are unchanged.',
+  },
+  {
+    date: '2026-12-01',
+    page: null,
+    summary: 'Work in Progress moved above Resources in the navigation, and Employee View moved into it after Work Scheduling.',
+  },
+  {
+    date: '2026-12-01',
     page: '/patterns/employee-view',
     summary: 'Employee View is confirmed.',
   },

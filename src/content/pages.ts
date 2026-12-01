@@ -6,7 +6,7 @@ import {
 import type { PageDef, PageGroup } from './types'
 import { isHiddenSection } from './flags'
 
-export const pageGroups: PageGroup[] = ['Getting started', 'Foundations', 'Components', 'Patterns', 'Resources', 'Work in Progress']
+export const pageGroups: PageGroup[] = ['Getting started', 'Foundations', 'Components', 'MVP', 'Work in Progress', 'Resources']
 
 /** Sections in page order. A third item `'group'` marks a group heading; the sections after it belong to it. */
 const s = (...items: ([string, string] | [string, string, 'group'])[]) =>
@@ -107,34 +107,27 @@ export const pages: PageDef[] = [
     sections: s(['alerts', 'Alerts'], ['notifications', 'Notifications'], ['modals', 'Modals & confirmation'], ['tooltips', 'Tooltips'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/components/Feedback')),
   },
-  // Patterns
+  // MVP
   {
-    path: '/patterns/navigation', title: 'Navigation', group: 'Patterns', icon: PanelLeft, status: 'confirmed', updated: '2026-11-13',
+    path: '/patterns/navigation', title: 'Navigation', group: 'MVP', icon: PanelLeft, status: 'confirmed', updated: '2026-11-13',
     description: 'The main navigation: four role-based variants, a collapsed rail, and pinned or overlay behavior.',
     keywords: ['sidebar', 'menu', 'nav', 'rail', 'collapse', 'pin', 'overlay', 'role', 'acting as', 'switcher', 'permissions', 'tooltip', 'badge'],
     sections: s(['variants', 'Variants'], ['switchers', 'Role and unit switchers'], ['collapsed', 'Collapsed rail'], ['pinning', 'Pinned and overlay'], ['component', 'Using the component'], ['tokens', 'CSS variables'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/Navigation')),
   },
   {
-    path: '/patterns/team-view', title: 'Team View', group: 'Patterns', icon: Users, status: 'confirmed', updated: '2026-11-24',
+    path: '/patterns/team-view', title: 'Team View', group: 'MVP', icon: Users, status: 'confirmed', updated: '2026-11-24',
     description: 'The team schedule by unit: members down the side, days across, with coverage under each team. One to four weeks on desktop, a day or a week on mobile.',
     keywords: ['schedule', 'roster', 'grid', 'unit', 'week', 'month', 'two weeks', 'three weeks', 'day view', 'mobile', 'coverage', 'bodies', 'hours', 'time of day', 'overtime', 'OT', 'out of unit', 'OU', 'sick', 'PTO', 'leave', 'cancelled', 'shift code', 'co-worker search', 'drawer', 'bottom sheet', 'employee details', 'profile', 'contact', 'required', 'scheduled', 'hourly', 'extra row', 'overflow', 'additional assignment', 'outside block', 'block', 'expired', 'expiry', 'inactive', 'terminated', 'contract end', 'left agency', 'hatch', 'stripes', 'pattern', 'diagonal', 'split', 'copy css'],
     sections: s(['desktop', 'Desktop'], ['ranges', 'Date ranges'], ['cells', 'Shift cells'], ['extra-rows', 'Extra rows'], ['expired', 'Inactive employees'], ['coverage', 'Coverage'], ['coverage-drawer', 'Coverage drawer'], ['details', 'Employee details'], ['mobile', 'Mobile'], ['component', 'Using the components'], ['tokens', 'CSS variables'], ['patterns', 'Cell patterns'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/TeamView')),
   },
   {
-    path: '/patterns/location-view', title: 'Location View', group: 'Patterns', icon: MapPin, status: 'confirmed', updated: '2026-11-20',
+    path: '/patterns/location-view', title: 'Location View', group: 'MVP', icon: MapPin, status: 'confirmed', updated: '2026-11-20',
     description: 'The schedule by location: posts down the side with one line per position, people in the cells, and coverage above each location.',
     keywords: ['location', 'site', 'post', 'position', 'open position', 'breadcrumb', 'paid duty', 'event', 'coverage alert', 'shortfall', 'notification', 'toast', 'day view', 'mobile', 'schedule'],
     sections: s(['desktop', 'Desktop'], ['posts', 'Posts and positions'], ['locations', 'Location headers'], ['coverage', 'Coverage'], ['coverage-drawer', 'Coverage drawer'], ['mobile', 'Mobile'], ['coverage-alert', 'Coverage alert'], ['component', 'Using the components'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/LocationView')),
-  },
-  {
-    path: '/patterns/employee-view', title: 'Employee View', group: 'Patterns', icon: UserRound, status: 'confirmed', updated: '2026-12-01',
-    description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. Edits work as in Work Scheduling.',
-    keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'jump to month', 'weekly hours', 'hours cap', 'understaffed', 'coverage alerts', 'employee picker'],
-    sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['understaffed', 'Understaffed follows the scroll'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
-    component: lazy(() => import('../pages/patterns/EmployeeView')),
   },
   {
     path: '/patterns/workforce-scheduling', title: 'Work Scheduling', group: 'Work in Progress', icon: Grid3x3, status: 'confirmed', updated: '2026-12-01',
@@ -149,56 +142,63 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/WorkforceScheduling')),
   },
   {
-    path: '/patterns/calendar', title: 'Calendar', group: 'Patterns', icon: CalendarDays, status: 'confirmed', updated: '2026-11-24',
+    path: '/patterns/employee-view', title: 'Employee View', group: 'Work in Progress', icon: UserRound, status: 'confirmed', updated: '2026-12-01',
+    description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. Edits work as in Work Scheduling.',
+    keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'jump to month', 'weekly hours', 'hours cap', 'understaffed', 'coverage alerts', 'employee picker'],
+    sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['understaffed', 'Understaffed follows the scroll'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
+    component: lazy(() => import('../pages/patterns/EmployeeView')),
+  },
+  {
+    path: '/patterns/calendar', title: 'Calendar', group: 'MVP', icon: CalendarDays, status: 'confirmed', updated: '2026-11-24',
     description: 'An employee’s own calendar in month, week, day and agenda views, with event details, sign-ups and adding tasks.',
     keywords: ['calendar', 'month', 'week', 'day', 'agenda', 'event', 'task', 'reminder', 'leave', 'vacation', 'pending', 'overtime', 'holiday', 'sign-ups', 'all-day', 'current time', 'legend', 'add task', 'mobile'],
     sections: s(['desktop', 'Desktop'], ['views', 'Views'], ['events', 'Event types'], ['details', 'Event details'], ['add-task', 'Adding a task'], ['mobile', 'Mobile'], ['component', 'Using the components'], ['tokens', 'CSS variables'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/Calendar')),
   },
   {
-    path: '/patterns/day-details', title: 'Day Details', group: 'Patterns', icon: CalendarClock, status: 'confirmed', updated: '2026-11-13',
+    path: '/patterns/day-details', title: 'Day Details', group: 'MVP', icon: CalendarClock, status: 'confirmed', updated: '2026-11-13',
     description: 'One person’s day on a timeline, opened from a shift cell, and how leave takes precedence over the activities it overlaps.',
     keywords: ['day view', 'day details', 'modal', 'timeline', 'leave', 'vacation', 'overlap', 'overlapping activity', 'precedence', 'all-day leave', 'on leave', 'replaces', 'shift cell', 'mobile', 'full screen'],
     sections: s(['back-to-back', 'Back-to-back activities'], ['partial-leave', 'Leave on one activity'], ['all-day-leave', 'All-day leave'], ['rules', 'Precedence rules'], ['component', 'Using the component'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/DayDetails')),
   },
   {
-    path: '/patterns/approvals', title: 'Approvals', group: 'Patterns', icon: ListCheck, status: 'confirmed', updated: '2026-11-23',
+    path: '/patterns/approvals', title: 'Approvals', group: 'MVP', icon: ListCheck, status: 'confirmed', updated: '2026-11-23',
     description: 'How schedulers approve timesheets, leave, trades and activity: a list, the open request and a resizable action panel, with multi-select and a phone layout.',
     keywords: ['approvals', 'approve', 'reject', 'clear status', 'timesheet', 'unsubmitted', 'submit', 'leave', 'trade', 'activity', 'hold over', 'overtime', 'multi-select', 'bulk', 'select all', 'required approvals', 'approval level', 'scheduler note', 'alerts', 'prevent', 'warnings', 'payout', 'comp time', 'visibility', 'sort', 'splitter', 'resize', 'panel', 'bottom sheet', 'mobile'],
     sections: s(['desktop', 'Desktop'], ['types', 'Request types'], ['statuses', 'Statuses and actions'], ['required-approvals', 'Required approvals'], ['visibility', 'Visibility and sort'], ['mobile', 'Mobile'], ['component', 'Using the components'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/Approvals')),
   },
   {
-    path: '/patterns/vacation-bidding', title: 'Vacation Bidding', group: 'Patterns', icon: TreePalm, status: 'confirmed', updated: '2026-11-26',
+    path: '/patterns/vacation-bidding', title: 'Vacation Bidding', group: 'MVP', icon: TreePalm, status: 'confirmed', updated: '2026-11-26',
     description: 'How employees bid for time off: wait for their turn, add leave requests, rank them and submit.',
     keywords: ['vacation', 'bid', 'bidding', 'vacation bid', 'turn-based', 'turn', 'your turn', 'queue', 'queued', 'pending', 'sign-ups', 'sign ups', 'leave', 'time off', 'request', 'rank', 'ranking', 'priority', 'drag and drop', 'reorder', 'submit', 'banked ot', 'comp time', 'seniority', 'all at once', 'team bids', 'approved', 'rejected', 'missed', 'team calendar', 'open', 'select shift', 'choice', 'closed', 'expired', 'taken down', 'denied'],
     sections: s(['desktop', 'Vacation bidding'], ['modes', 'Bid modes'], ['states', 'Your place in the bid'], ['ranking', 'Ranking requests'], ['add-request', 'Adding a request'], ['all-at-once', 'Shifts on offer'], ['team-bids', 'Team Bids'], ['component', 'Using the components'], ['tokens', 'CSS variables'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/VacationBidding')),
   },
   {
-    path: '/patterns/shift-bidding', title: 'Shift Bidding', group: 'Patterns', icon: CalendarCheck, status: 'confirmed', updated: '2026-11-27',
+    path: '/patterns/shift-bidding', title: 'Shift Bidding', group: 'MVP', icon: CalendarCheck, status: 'confirmed', updated: '2026-11-27',
     description: 'How employees bid for shifts: wait for their turn, select shifts on offer, rank them and submit.',
     keywords: ['shift bid', 'shift bids', 'shift bidding', 'bid', 'bidding', 'turn-based', 'your turn', 'queue', 'queued', 'pending', 'sign-ups', 'sign ups', 'select shift', 'choice', 'rank', 'ranking', 'priority', 'drag and drop', 'submit', 'seniority', 'all at once', 'available', 'full', 'filled', 'places', 'missed', 'approved', 'rejected', 'declined', 'taken down', 'coverage'],
     sections: s(['desktop', 'Shift bidding'], ['differences', 'Shift and vacation bids'], ['modes', 'Bid modes'], ['states', 'Your place in the bid'], ['selecting', 'Selecting shifts'], ['ranking', 'Ranking shifts'], ['sign-ups', 'Sign-ups'], ['component', 'Using the components'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/ShiftBidding')),
   },
   {
-    path: '/patterns/keyboard-shortcuts', title: 'Keyboard Shortcuts', group: 'Patterns', icon: Keyboard, status: 'confirmed', updated: '2026-11-23',
+    path: '/patterns/keyboard-shortcuts', title: 'Keyboard Shortcuts', group: 'MVP', icon: Keyboard, status: 'confirmed', updated: '2026-11-23',
     description: 'How power users discover, change and turn off keyboard shortcuts, from a quick panel and a modal in Preferences.',
     keywords: ['keyboard', 'shortcut', 'shortcuts', 'hotkey', 'keybinding', 'remap', 'rebind', 'key', 'kbd', 'preferences', 'settings', 'power user', 'wcag 2.1.4', 'character key', 'aria-keyshortcuts', 'cheat sheet', 'quick reference', 'panel', 'help', 'touch', 'ctrl', 'cmd', 'command'],
     sections: s(['modal', 'Shortcuts modal and panel'], ['changing', 'Changing a shortcut'], ['allowed-keys', 'Allowed keys'], ['entry-points', 'Where to find it'], ['revealing', 'Showing shortcuts'], ['defaults', 'Default shortcuts'], ['component', 'Using the components'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/KeyboardShortcuts')),
   },
   {
-    path: '/patterns/schedule-views', title: 'Schedule Views', group: 'Patterns', icon: Clock, status: 'draft', updated: '2026-11-12', hidden: true,
+    path: '/patterns/schedule-views', title: 'Schedule Views', group: 'MVP', icon: Clock, status: 'draft', updated: '2026-11-12', hidden: true,
     description: 'Day, week and month schedule layouts and shift swap requests.',
     keywords: ['day view', 'week view', 'month view', 'calendar', 'swap', 'trade', 'roster'],
     sections: s(['day', 'Day view'], ['week', 'Week view'], ['month', 'Month view'], ['swap-request', 'Shift swap request'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/ScheduleViews')),
   },
   {
-    path: '/patterns/states', title: 'Empty & Loading States', group: 'Patterns', icon: Box, status: 'confirmed', updated: '2026-11-12',
+    path: '/patterns/states', title: 'Empty & Loading States', group: 'MVP', icon: Box, status: 'confirmed', updated: '2026-11-12',
     description: 'Empty, loading, error and no-permission states.',
     keywords: ['empty', 'skeleton', 'loader', 'error', 'permission', 'zero state'],
     sections: s(['empty', 'Empty'], ['loading', 'Loading'], ['error', 'Error'], ['permission', 'No permission']),
