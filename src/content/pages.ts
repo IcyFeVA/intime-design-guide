@@ -197,8 +197,9 @@ export const pages: PageDef[] = [
     sections: s(['day', 'Day view'], ['week', 'Week view'], ['month', 'Month view'], ['swap-request', 'Shift swap request'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/ScheduleViews')),
   },
+  // Hidden for now (2026-12-01): out of the nav, search and prev/next; the URL still works. Bring it back later by removing `hidden: true`.
   {
-    path: '/patterns/states', title: 'Empty & Loading States', group: 'MVP', icon: Box, status: 'confirmed', updated: '2026-11-12',
+    path: '/patterns/states', title: 'Empty & Loading States', group: 'MVP', icon: Box, status: 'confirmed', updated: '2026-11-12', hidden: true,
     description: 'Empty, loading, error and no-permission states.',
     keywords: ['empty', 'skeleton', 'loader', 'error', 'permission', 'zero state'],
     sections: s(['empty', 'Empty'], ['loading', 'Loading'], ['error', 'Error'], ['permission', 'No permission']),

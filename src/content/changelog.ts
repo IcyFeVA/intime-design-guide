@@ -12,6 +12,11 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
     page: null,
+    summary: 'Empty & Loading States is hidden from the navigation and search for now.',
+  },
+  {
+    date: '2026-12-01',
+    page: null,
     summary: 'The Patterns group is now called MVP. Page links are unchanged.',
   },
   {
