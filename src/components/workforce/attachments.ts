@@ -5,7 +5,7 @@ import type { CalendarEvent } from '../calendar/events'
 /* Attachments: tags, assets, tasks and a note on one assignment (block) */
 /* ------------------------------------------------------------------ */
 
-/** A tag or an asset: a value picked from a category ("Vehicle" › "Car 4417"). Custom tags have the category `Custom`. */
+/** A tag or an asset: a value from a category ("Vehicle" › "Car 4417"). A custom tag keeps its category and holds what the scheduler typed. */
 export interface AttachmentPick {
   id: string
   category: string
@@ -83,14 +83,18 @@ export function withDayAttachments(chips: Chip[], day: Attachments): Chip[] {
   return chips.map((chip, index) => (index === target ? { ...chip, attachments: mergeAttachments([attachmentsOf(chip), day]) } : chip))
 }
 
-/** The category tags use for free text */
-export const CUSTOM_CATEGORY = 'Custom'
-
-/** Tag values by category. Tags label the assignment; "Custom…" adds free text. */
+/** Tag values by category. Tags label the assignment; each category's "Custom …" row adds free text to it. */
 export const tagCategories: Record<string, string[]> = {
   Vehicle: ['Lambo 05', 'Car 4417', 'Marked car', 'Unmarked car', 'Motorcycle'],
   Radio: ['Channel 3 - Dispatch', 'Channel 5 - Precinct', 'Channel 7 - Tactical'],
   'Court file': ['#PKXD393', '#PKXD402', '#QRTB118', '#QRTB131'],
+}
+
+/** The custom tag field's placeholder per category */
+export const customTagExamples: Record<string, string> = {
+  Vehicle: 'e.g. Car 4452',
+  Radio: 'e.g. Channel 9 - Events',
+  'Court file': 'e.g. #PKXD517',
 }
 
 /** Asset inventory by category. Assets come from the inventory only (no free text). */

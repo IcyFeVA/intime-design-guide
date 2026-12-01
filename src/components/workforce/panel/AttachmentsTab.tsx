@@ -5,7 +5,7 @@ import { formatHeader } from '../../schedule/data'
 import { formatTime } from '../../calendar/events'
 import { TaskFormModal } from '../../calendar/CalendarModals'
 import {
-  ALL_KINDS, assetCategories, CUSTOM_CATEGORY, tagCategories, type AttachedTask, type AttachmentKind, type AttachmentPick, type Attachments,
+  ALL_KINDS, assetCategories, customTagExamples, tagCategories, type AttachedTask, type AttachmentKind, type AttachmentPick, type Attachments,
 } from '../attachments'
 import { TreeSelect, type TreeNode } from './TreeSelect'
 import classes from '../WorkforcePanel.module.css'
@@ -13,17 +13,22 @@ import classes from '../WorkforcePanel.module.css'
 const newId = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 8)}`
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-/** "Vehicle · Car 4417", or just the text of a custom tag */
-const pickLabel = (item: AttachmentPick) => (item.category === CUSTOM_CATEGORY ? item.value : `${item.category} · ${item.value}`)
+/** "Vehicle · Car 4417", custom tags too */
+const pickLabel = (item: AttachmentPick) => `${item.category} · ${item.value}`
 
 const SEPARATOR = '␟'
+const CUSTOM = 'custom:'
 
-/** Categories as folders (headings that only open and close), values inside. Added values drop out. */
-function pickTree(categories: Record<string, string[]>, taken: Set<string>): TreeNode[] {
+/**
+ * Categories as folders (headings that only open and close), values inside. Added values drop out. `custom`: each
+ * folder starts with a "Custom vehicle…" row, so the folder stays even when every value is taken.
+ */
+function pickTree(categories: Record<string, string[]>, taken: Set<string>, custom: boolean): TreeNode[] {
   return Object.entries(categories).flatMap(([category, values]) => {
     const children = values
       .filter((value) => !taken.has(`${category}${SEPARATOR}${value}`))
       .map((value): TreeNode => ({ value: `${category}${SEPARATOR}${value}`, label: value, keywords: category }))
+    if (custom) children.unshift({ value: `${CUSTOM}${category}`, label: `Custom ${category.toLowerCase()}`, keywords: category, action: true })
     return children.length ? [{ value: `group:${category}`, label: category, group: true, children }] : []
   })
 }
@@ -139,9 +144,9 @@ function Picks({ items, readOnly, onRemove }: { items: AttachmentPick[]; readOnl
 }
 
 /**
- * One searchable picker with categories as folders, like the Activity field. Picking a value adds it at once. Tags
- * start with "Custom tag…", which turns the field into a text input (what was typed carries over). Assets come from
- * the inventory only.
+ * One searchable picker with categories as folders, like the Activity field. Picking a value adds it at once. Each tag
+ * folder starts with "Custom vehicle…" (per category), which turns the field into a text input for that category (what
+ * was typed carries over); the tag is the category with the typed text. Assets come from the inventory only.
  */
 function PickField({ kind, categories, items, onAdd }: {
   kind: 'tag' | 'asset'
@@ -149,34 +154,38 @@ function PickField({ kind, categories, items, onAdd }: {
   items: AttachmentPick[]
   onAdd: (item: AttachmentPick) => void
 }) {
-  const [custom, setCustom] = useState<string | null>(null)
-  const tree = pickTree(categories, new Set(items.map((item) => `${item.category}${SEPARATOR}${item.value}`)))
+  /** A custom tag being typed: its category and the text so far */
+  const [custom, setCustom] = useState<{ category: string; text: string } | null>(null)
+  const taken = new Set(items.map((item) => `${item.category}${SEPARATOR}${item.value}`))
+  const tree = pickTree(categories, taken, kind === 'tag')
 
-  if (custom !== null) {
+  if (custom) {
+    const cancel = () => setCustom(null)
     const add = () => {
-      const text = custom.trim()
+      const text = custom.text.trim()
       if (!text) return
-      onAdd({ id: newId('t'), category: CUSTOM_CATEGORY, value: text })
+      // The same tag twice adds nothing
+      if (!taken.has(`${custom.category}${SEPARATOR}${text}`)) onAdd({ id: newId('t'), category: custom.category, value: text })
       setCustom(null)
     }
     return (
-      <Group gap={8} wrap="nowrap" align="flex-start">
+      <Group gap={8} wrap="nowrap" align="flex-end">
         <TextInput
           className={classes.grow}
-          aria-label="Custom tag"
-          placeholder="e.g. Police file #24-1187"
-          value={custom}
-          onChange={(event) => setCustom(event.currentTarget.value)}
+          label={`Custom ${custom.category.toLowerCase()}`}
+          placeholder={customTagExamples[custom.category]}
+          value={custom.text}
+          onChange={(event) => setCustom({ ...custom, text: event.currentTarget.value })}
           onKeyDown={(event) => {
             if (event.key === 'Enter') { event.preventDefault(); add() }
-            if (event.key === 'Escape') { event.stopPropagation(); setCustom(null) }
+            if (event.key === 'Escape') { event.stopPropagation(); cancel() }
           }}
           data-mantine-stop-propagation="true"
           autoFocus
         />
-        <Button variant="default" onClick={add} disabled={!custom.trim()}>Add</Button>
+        <Button variant="default" onClick={add} disabled={!custom.text.trim()}>Add</Button>
         <Tooltip label="Back to the list">
-          <ActionIcon variant="subtle" color="gray" size={36} aria-label="Cancel custom tag" onClick={() => setCustom(null)}><X size={16} /></ActionIcon>
+          <ActionIcon variant="subtle" color="gray" size={36} aria-label={`Cancel custom ${custom.category.toLowerCase()}`} onClick={cancel}><X size={16} /></ActionIcon>
         </Tooltip>
       </Group>
     )
@@ -192,7 +201,7 @@ function PickField({ kind, categories, items, onAdd }: {
       noun={kind === 'tag' ? 'tags' : 'assets'}
       value={null}
       width="target"
-      action={kind === 'tag' ? { label: 'Custom tag', onPick: setCustom } : undefined}
+      onAction={(picked, search) => setCustom({ category: picked.slice(CUSTOM.length), text: search })}
       onChange={(picked) => {
         if (!picked) return
         const [category, value] = picked.split(SEPARATOR)
