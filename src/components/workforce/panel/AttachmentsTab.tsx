@@ -1,7 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import {
-  ActionIcon, Button, Group, isOptionsGroup, Pill, Select, Text, Textarea, TextInput, Tooltip, UnstyledButton, type ComboboxParsedItem, type OptionsFilter,
-} from '@mantine/core'
+import { ActionIcon, Button, Group, Pill, Text, Textarea, TextInput, Tooltip, UnstyledButton } from '@mantine/core'
 import { Bell, ListChecks, Package, Paperclip, Plus, Repeat, StickyNote, Tag, X } from 'lucide-react'
 import { formatHeader } from '../../schedule/data'
 import { formatTime } from '../../calendar/events'
@@ -9,6 +7,7 @@ import { TaskFormModal } from '../../calendar/CalendarModals'
 import {
   assetCategories, CUSTOM_CATEGORY, tagCategories, type AttachedTask, type AttachmentPick, type Attachments,
 } from '../attachments'
+import { TreeSelect, type TreeNode } from './TreeSelect'
 import classes from '../WorkforcePanel.module.css'
 
 const newId = (prefix: string) => `${prefix}${Math.random().toString(36).slice(2, 8)}`
@@ -18,17 +17,14 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 const pickLabel = (item: AttachmentPick) => (item.category === CUSTOM_CATEGORY ? item.value : `${item.category} · ${item.value}`)
 
 const SEPARATOR = '␟'
-const CUSTOM = '__custom'
 
-/** Matches every typed word against the category or the value, so "vehicle 44" and "lambo" both find "Vehicle › …". Custom… always stays. */
-const groupedFilter: OptionsFilter = ({ options, search }) => {
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return options
-  return options.flatMap((entry): ComboboxParsedItem[] => {
-    if (!isOptionsGroup(entry)) return entry.value === CUSTOM || words.every((word) => entry.label.toLowerCase().includes(word)) ? [entry] : []
-    const group = String(entry.group).toLowerCase()
-    const items = entry.items.filter((item) => words.every((word) => group.includes(word) || item.label.toLowerCase().includes(word)))
-    return items.length ? [{ ...entry, items }] : []
+/** Categories as folders (headings that only open and close), values inside. Added values drop out. */
+function pickTree(categories: Record<string, string[]>, taken: Set<string>): TreeNode[] {
+  return Object.entries(categories).flatMap(([category, values]) => {
+    const children = values
+      .filter((value) => !taken.has(`${category}${SEPARATOR}${value}`))
+      .map((value): TreeNode => ({ value: `${category}${SEPARATOR}${value}`, label: value, keywords: category }))
+    return children.length ? [{ value: `group:${category}`, label: category, group: true, children }] : []
   })
 }
 
@@ -134,8 +130,9 @@ function Picks({ items, readOnly, onRemove }: { items: AttachmentPick[]; readOnl
 }
 
 /**
- * One grouped, searchable picker: values by category. Picking one adds it at once. Tags end with "Custom…", which
- * turns the field into a text input (what was typed carries over).
+ * One searchable picker with categories as folders, like the Activity field. Picking a value adds it at once. Tags
+ * start with "Custom tag…", which turns the field into a text input (what was typed carries over). Assets come from
+ * the inventory only.
  */
 function PickField({ kind, categories, items, onAdd }: {
   kind: 'tag' | 'asset'
@@ -143,16 +140,8 @@ function PickField({ kind, categories, items, onAdd }: {
   items: AttachmentPick[]
   onAdd: (item: AttachmentPick) => void
 }) {
-  const [search, setSearch] = useState('')
   const [custom, setCustom] = useState<string | null>(null)
-  const taken = new Set(items.map((item) => `${item.category}${SEPARATOR}${item.value}`))
-  const data = [
-    ...Object.entries(categories).map(([group, values]) => ({
-      group,
-      items: values.filter((value) => !taken.has(`${group}${SEPARATOR}${value}`)).map((value) => ({ value: `${group}${SEPARATOR}${value}`, label: value })),
-    })).filter((group) => group.items.length),
-    ...(kind === 'tag' ? [{ value: CUSTOM, label: 'Custom…' }] : []),
-  ]
+  const tree = pickTree(categories, new Set(items.map((item) => `${item.category}${SEPARATOR}${item.value}`)))
 
   if (custom !== null) {
     const add = () => {
@@ -185,26 +174,20 @@ function PickField({ kind, categories, items, onAdd }: {
   }
 
   return (
-    <Select
-      aria-label={kind === 'tag' ? 'Add a tag' : 'Add an asset'}
-      placeholder={kind === 'tag' ? 'Search tags…' : 'Search assets…'}
-      data={data}
-      value={null}
-      searchable
-      searchValue={search}
-      onSearchChange={setSearch}
-      filter={groupedFilter}
-      nothingFoundMessage={kind === 'asset' ? 'No asset matches. Assets come from the inventory.' : 'Nothing found'}
-      maxDropdownHeight={280}
+    <TreeSelect
+      label={kind === 'tag' ? 'Add a tag' : 'Add an asset'}
+      hideLabel
+      placeholder={kind === 'tag' ? 'Add a tag…' : 'Add an asset…'}
       leftSection={<Plus size={16} aria-hidden="true" />}
+      tree={tree}
+      noun={kind === 'tag' ? 'tags' : 'assets'}
+      value={null}
+      width="target"
+      action={kind === 'tag' ? { label: 'Custom tag', onPick: setCustom } : undefined}
       onChange={(picked) => {
         if (!picked) return
-        if (picked === CUSTOM) setCustom(search)
-        else {
-          const [category, value] = picked.split(SEPARATOR)
-          onAdd({ id: newId(kind === 'tag' ? 't' : 'a'), category, value })
-        }
-        setSearch('')
+        const [category, value] = picked.split(SEPARATOR)
+        onAdd({ id: newId(kind === 'tag' ? 't' : 'a'), category, value })
       }}
     />
   )

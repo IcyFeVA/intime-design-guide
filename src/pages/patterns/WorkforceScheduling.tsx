@@ -51,9 +51,10 @@ const keyboard: { keys: string[]; action: string }[] = [
 ]
 
 const modes: { mode: string; when: string; shows: string; footer: string }[] = [
-  { mode: 'A person’s day', when: 'Any cell in a person’s row, on any of their lines', shows: 'The name and date, every segment of that day in one list (each assignment’s first segment as the root, touching segments indented), and one form for the selected segment: times, then its fields. An empty day says so and offers Add segment. Another unit’s or precinct’s assignment adds a banner; a locked one (e.g. a court date) is read-only.', footer: 'Assign, Leave, more (History, Delete assignment or leave)' },
-  { mode: 'Open shift', when: 'An open or live shift in the top row', shows: '“Open shift · Swing Patrol” or “Live post · …”, no employee yet, and the shift as one block.', footer: 'Assign, more (History, Delete open shift)' },
-  { mode: 'Several cells', when: 'Two or more cells', shows: '“9 cells selected”, how many people and empty cells, Branch, a shift picker with “Assign to N”, and a “Change fields” section with the same fields as one cell. The grid shows which cells are selected, so the panel doesn’t list them.', footer: 'Assign, Leave, more (Load from template, Paste, History, Delete all)' },
+  { mode: 'A person’s day', when: 'Any cell in a person’s row, on any of their lines', shows: 'The name and date, every segment of that day in one list (each assignment’s first segment as the root, touching segments indented), and one form for the selected segment: times, then its fields. Another unit’s or precinct’s assignment adds a banner; a locked one (e.g. a court date) is read-only.', footer: 'Leave, Copy to other cells (not on a locked assignment), more (History, Delete assignment or leave)' },
+  { mode: 'A blank day', when: 'A cell in a person’s row with nothing on it', shows: 'The name and date, Branch, then the same segment list, times and fields as a filled day: one PatD 07:00–17:00 segment with its Location, the other fields empty (“Choose…”), and Add segment. Nothing is saved until Assign.', footer: 'Assign, Leave, more (History)' },
+  { mode: 'Open shift', when: 'An open or live shift in the top row', shows: '“Open shift · Swing Patrol” or “Live post · …”, no employee yet, and the shift as one block.', footer: 'Copy to other cells, more (Fill…, History, Delete open shift)' },
+  { mode: 'Several cells', when: 'Two or more cells', shows: '“9 cells selected”, how many people and empty cells, Branch and the same fields as one cell. When every selected cell is blank: Branch and the empty fields of a new assignment instead, as for one blank day. The grid shows which cells are selected, so the panel doesn’t list them.', footer: 'Assign to N (all blank, once a shift is picked), Leave, more (Load from template, Paste, History, Delete all)' },
   { mode: 'Nothing', when: 'The panel is opened from the toolbar with nothing selected', shows: 'A hint to select a cell, and how to select several.', footer: 'None' },
 ]
 
@@ -82,7 +83,7 @@ const elsewhereRows: [string, string, string, string][] = [
   ['Example', 'L. Garcia works PatD for Special Ops.', 'D. Patel works PatD at the 84th Precinct.', 'S. Kowalski is due in court, set by Kings County Court.'],
   ['In the grid', 'Striped, with an arrow where there is room.', 'Muted, with an arrow (“↗”).', 'Muted, with a lock.'],
   ['Banner', '“Working for Special Ops (out of unit)”', '“Working out of branch”', '“Set by Kings County Court. You can’t change it here.”'],
-  ['In the panel', 'Editable as usual. Unit shows Special Ops.', 'Editable as usual. Branch shows 84th Precinct.', 'Read-only: the values as plain text, no form. Assign and Delete are off, and assign mode skips it.'],
+  ['In the panel', 'Editable as usual. Unit shows Special Ops.', 'Editable as usual. Branch shows 84th Precinct.', 'Read-only: the values as plain text, no form. No Copy to other cells, Delete is off, and copying skips it.'],
   ['Staffing', 'Not counted: they are on the other unit’s street.', 'Not counted: they are at the other precinct.', 'Counted, like any assignment.'],
 ]
 
@@ -441,9 +442,10 @@ export default function WorkforceScheduling() {
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>It opens</strong> when a click or drag ends, or on Enter. Moving with the arrow keys doesn’t open it, but if it is open, it follows the active cell.</Text>
           <Text size="sm"><strong>It closes</strong> with its close button, Escape or the panel button in the toolbar. Focus goes back to the active cell.</Text>
-          <Text size="sm"><strong>The employee row</strong> comes first in Details. <strong>Hours</strong> shows the person’s scheduled, overtime and leave hours for the week and the schedule period, how close the week is to the weekly cap, and their time bank balances. <strong>Find in schedule</strong> (crosshair) scrolls the grid to their row and highlights it, opening their watch if it’s collapsed. The <strong>menu</strong> beside it has Message, Call, View profile (employee details) and View schedule.</Text>
+          <Text size="sm"><strong>The employee row</strong> comes first in Details. Pointing at <strong>Hours</strong> shows a summary for this period and the next: scheduled, actual, regular, leave, overtime and differential hours, time bank balances at each period’s end, and how close the week is to the weekly cap. Selecting it opens the full <strong>Hours summary</strong>, which adds the last period and every kind of hours (extra, banked, standby, unpaid), and the work group and schedule period. <strong>Find in schedule</strong> (crosshair) scrolls the grid to their row and highlights it, opening their watch if it’s collapsed. The <strong>menu</strong> beside it has Message, Call, View profile (employee details) and View schedule.</Text>
           <Text size="sm"><strong>Two tabs:</strong> Details and Attachments. Attachments holds the assignment’s tags, assets, tasks and note (see Attachments below); the note also shows at the end of Details.</Text>
-          <Text size="sm"><strong>Not built yet:</strong> Assign, History, Post as live, Find an employee, and Message, Call and View schedule in the employee menu say “Preview only” in the status line.</Text>
+          <Text size="sm"><strong>Only the actions that apply show</strong> in the footer: Assign on blank cells, Copy to other cells on one filled cell or open shift.</Text>
+          <Text size="sm"><strong>Not built yet:</strong> History, Post as live, Find an employee, and Message, Call and View schedule in the employee menu say “Preview only” in the status line.</Text>
         </Stack>
       </Section>
 
@@ -477,7 +479,7 @@ export default function WorkforceScheduling() {
 
       <Section id="editing" title="Editing and saving" description="Click a segment to select it, then edit it in the form below the list. Changes save as you go.">
         <Stack gap="xs">
-          <Text size="sm"><strong>One form for the selected segment.</strong> Its times come first (Scheduled, Start, End, Hours and actual times), then shift code, activity, location, customer, hours modifier, time bank, unit and acting rank. Every segment has its own values.</Text>
+          <Text size="sm"><strong>One form for the selected segment.</strong> Its times come first (Scheduled, Start, End, Hours and actual times), then activity (the shift code, e.g. PatD), location, customer, hours modifier, time bank, unit and acting rank. Every segment has its own values.</Text>
           <Text size="sm"><strong>Bank this time</strong> adds a time bank (Overtime, Comp Time or Holiday) and the hours to bank, with how many that bank can still take.</Text>
           <Text size="sm"><strong>The selected segment</strong> is outlined and shows its actions: Post as live and Find an employee. Every row’s ⋯ menu has History, Cancel segment (Restore once cancelled) and Delete segment.</Text>
           <Text size="sm"><strong>Moving an assignment.</strong> Pick another employee at the top to move the selected assignment to them on the same day, or use its ⋯ › Move to another day. It joins what’s there and never overlaps it: the panel says what’s in the way instead. Then the panel follows the assignment to its new cell, and the person’s row flashes. Undo moves it back.</Text>
@@ -522,14 +524,17 @@ export default function WorkforceScheduling() {
         </Stack>
       </Section>
 
-      <Section id="assigning" title="Assigning a shift" description="Assign copies the selected assignment, then each cell you click or drag across gets it. It’s the fastest way to give the same shift to several people or days.">
+      <Section id="assigning" title="Assigning a shift" description="Blank cells get a new assignment from the panel, saved with Assign. To give an existing assignment to more cells, copy it: each cell you then click or drag across gets it.">
         <Stack gap="xs">
-          <Text size="sm"><strong>Assign in the footer</strong> starts assign mode with the selected assignment, all its segments included. A bar over the grid says what you’re assigning and where it came from. On an empty day, Assign first gives that day the watch’s regular shift.</Text>
-          <Text size="sm"><strong>Click, drag or Enter.</strong> A click gives one cell the shift; a drag or Shift-click gives it to a range in one step, so one Undo reverts it. People’s cells show a copy cursor and a dashed outline on hover.</Text>
-          <Text size="sm"><strong>It replaces</strong> the clicked cell and anything else that day it would overlap. Days that already hold the shift are left as they are. A locked assignment (e.g. a court date) is never replaced: that day is skipped and the status line says why (L. Garcia, Fri).</Text>
-          <Text size="sm"><strong>Open shifts and live posts</strong> fill one place per person, on the shift’s own day. When nobody else is needed, the shift leaves the grid and assign mode stops.</Text>
-          <Text size="sm"><strong>Stopping.</strong> Escape, Done in the bar or Done assigning in the footer. Selecting other cells while assigning gives them the shift, so stop first to just look around.</Text>
-          <Text size="sm" c="dimmed">Try it: select B. Haddad on Fri, Jun 5, select Assign, then drag across empty days. Or select the night open shift on Tue, Jun 2 (2 needed) and give it to two people that day.</Text>
+          <Text size="sm"><strong>Assign</strong> shows only on blank cells. The new assignment starts as one PatD segment with its usual times (07:00–17:00) and Location; the other fields are empty (“Choose…”). Picking another Activity moves the times and Location along, unless you changed them yourself. Add segment adds more, as on a filled day; selecting a segment shows its times and fields. Change what you need, then select Assign. Until then nothing is saved and the grid doesn’t change; selecting another cell drops the new assignment. One Assign is one Undo step.</Text>
+          <Text size="sm"><strong>Filled cells have no Assign:</strong> they are assigned already, and every change saves as you make it (lists on pick, times and numbers when you leave the field).</Text>
+          <Text size="sm"><strong>Several blank cells</strong> get the same form. “Assign to N” gives all of them the new assignment in one step.</Text>
+          <Text size="sm"><strong>Copy to other cells</strong> (the copy button in the footer, with one filled cell or open shift selected) starts copy mode with the selected assignment, all its segments included. A bar over the grid says what you’re copying and where it came from.</Text>
+          <Text size="sm"><strong>Click, drag or Enter.</strong> A click gives one cell the assignment; a drag or Shift-click gives it to a range in one step, so one Undo reverts it. People’s cells show a copy cursor and a dashed outline on hover.</Text>
+          <Text size="sm"><strong>It replaces</strong> the clicked cell and anything else that day it would overlap. Days that already hold it are left as they are. A locked assignment (e.g. a court date) is never replaced: that day is skipped and the status line says why (L. Garcia, Fri).</Text>
+          <Text size="sm"><strong>Open shifts and live posts</strong> fill one place per person, on the shift’s own day. When nobody else is needed, the shift leaves the grid and copy mode stops.</Text>
+          <Text size="sm"><strong>Stopping.</strong> Escape, Done in the bar or the copy button again. Selecting other cells while copying gives them the assignment, so stop first to just look around.</Text>
+          <Text size="sm" c="dimmed">Try it: select B. Haddad on Sat, Jun 6, pick PatD and select Assign. Then copy his Friday shift and drag across empty days. Or copy the night open shift on Tue, Jun 2 (2 needed) and give it to two people that day.</Text>
         </Stack>
       </Section>
 
@@ -545,14 +550,14 @@ export default function WorkforceScheduling() {
 
       <Section id="bulk" title="Editing several cells" description="With several cells selected, the panel changes all of them at once. Each action is one save, so one Undo reverts all of it.">
         <Stack gap="xs">
-          <Text size="sm"><strong>Branch</strong> shows the selected cells’ shared branch, or “Mixed”. Picking one sets it on every selected assignment and open shift (locked cells stay), and Assign to N and Assign use it for the cells they fill.</Text>
-          <Text size="sm"><strong>Assign to N</strong> gives every selected person-day the shift from the picker, with that code’s usual hours (PatD 07:00–17:00). It replaces what the selected cells hold, like assign mode. N counts the days that can take it: locked cells (e.g. a court date) and open shifts are skipped.</Text>
-          <Text size="sm"><strong>Change fields</strong> (open at first) has the same fields as one cell: times, actual times, shift code, activity, location, customer, hours modifier, Bank this time, unit and acting rank. A field shows the shared value, or “Mixed” when the cells differ, and a change saves on every selected assignment. Typing only a start keeps each cell’s own end. Picking a scheduled date moves every selected cell to that day; a person whose cells would clash there keeps them where they are. Leave and locked cells stay as they are; open shifts take the value too. Times skip assignments split into several segments.</Text>
-          <Text size="sm"><strong>Leave</strong> opens its own section and folds Change fields away, so the leave form is in view. It adds leave to every selected day, All day by default (it replaces the day’s assignments, as for one cell). Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.</Text>
+          <Text size="sm"><strong>Branch</strong> shows the selected cells’ shared branch, or “Mixed”. Picking one sets it on every selected assignment and open shift (locked cells stay).</Text>
+          <Text size="sm"><strong>All blank:</strong> the panel shows Branch and a new assignment’s segments and fields instead, and “Assign to N” in the footer gives it to every selected day (see Assigning a shift).</Text>
+          <Text size="sm"><strong>Same segments:</strong> when every selected cell holds the same activities in the same order (all PatS, or all PatD then ExP), their segments show as one list, as for one cell. Times that differ read “Mixed”. Select a segment to change it on every cell; Add segment adds one after each cell’s last segment, and Delete or Cancel segment acts on all of them.</Text>
+          <Text size="sm"><strong>The fields</strong> are the same as for one cell, right under Branch (or the list): times, actual times, activity, location, customer, hours modifier, Bank this time, unit and acting rank. A field shows the shared value, or “Mixed” when the cells differ, and a change saves on every selected assignment. Typing only a start keeps each cell’s own end. Picking a scheduled date moves every selected cell to that day; a person whose cells would clash there keeps them where they are. Leave and locked cells stay as they are; open shifts take the value too. Times skip assignments split into several segments.</Text>
+          <Text size="sm"><strong>Leave</strong> takes the fields’ place, as for one cell, until the leave is added or cancelled. It adds leave to every selected day, All day by default (it replaces the day’s assignments, as for one cell). Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.</Text>
           <Text size="sm"><strong>More</strong> holds Load from template, Paste, History and Delete all. Delete all asks first, then removes every selected assignment, leave and open shift. Locked cells stay.</Text>
-          <Text size="sm"><strong>Assign in the footer</strong> starts assign mode with the picked shift, to give it to more cells by clicking them.</Text>
           <Text size="sm">After each action, the status line says how many cells changed and which were skipped, and why.</Text>
-          <Text size="sm" c="dimmed">Try it: drag from T. Nguyen on Mon, Jun 1 to R. Okafor on Wed, Jun 3. Two of those days hold a locked court date, so Assign to 7.</Text>
+          <Text size="sm" c="dimmed">Try it: drag from T. Nguyen on Mon, Jun 1 to R. Okafor on Wed, Jun 3 and change Location: the two locked court dates stay. Or Ctrl/⌘-click M. Alvarez on Sat and Sun and M. Williams on Sat, then pick an Activity and select Assign to 3.</Text>
         </Stack>
       </Section>
 
@@ -564,7 +569,7 @@ export default function WorkforceScheduling() {
               <Table.Tr><Table.Td>Double booked</Table.Td><Table.Td>Two assignments at the same time, e.g. one at another precinct.</Table.Td><Table.Td>A. Johnson, Wed, Jun 3</Table.Td></Table.Tr>
               <Table.Tr><Table.Td>Already on leave</Table.Td><Table.Td>Leave covers all of an assignment.</Table.Td><Table.Td>C. Lee, Fri, Jun 5</Table.Td></Table.Tr>
               <Table.Tr><Table.Td>Minimum rest</Table.Td><Table.Td>Less than {MIN_REST_HOURS}h between the last work on the two days before and the day’s first work.</Table.Td><Table.Td>Y. Cohen, Tue, Jun 2</Table.Td></Table.Tr>
-              <Table.Tr><Table.Td>Not certified</Table.Td><Table.Td>A segment’s activity needs a certification the person doesn’t have.</Table.Td><Table.Td>J. Anderson, Wed, Jun 3</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>Not certified</Table.Td><Table.Td>A segment’s activity needs a certification the person doesn’t have (e.g. Spe, special detail).</Table.Td><Table.Td>J. Anderson, Wed, Jun 3</Table.Td></Table.Tr>
               <Table.Tr><Table.Td>Over weekly hours cap</Table.Td><Table.Td>More than {WEEKLY_HOURS_CAP}h worked Monday to Sunday. It shows from the day the week goes over.</Table.Td><Table.Td>P. Fitzgerald, Sun, Jun 7</Table.Td></Table.Tr>
             </Table.Tbody>
           </Table>
@@ -573,7 +578,7 @@ export default function WorkforceScheduling() {
           <Text size="sm"><strong>In the panel</strong>, warnings sit under the employee row, most serious first. One shows as it is; several collapse to “2 warnings” (O. Petrov, Tue, Jun 2). Each names what it’s about, and selecting it selects that assignment.</Text>
           <Text size="sm"><strong>In the list</strong>, the assignment a warning is about gets a ⚠ after its times.</Text>
           <Text size="sm"><strong>In the grid</strong>, the cell gets a small ⚠ in its corner, in every view density. Its label reads the warning to screen readers.</Text>
-          <Text size="sm"><strong>They follow your changes.</strong> Assign B. Haddad’s Friday shift to Saturday and Sunday: Sunday goes over the hours cap and warns at once. Undo clears it.</Text>
+          <Text size="sm"><strong>They follow your changes.</strong> Copy B. Haddad’s Friday shift to Saturday and Sunday: Sunday goes over the hours cap and warns at once. Undo clears it.</Text>
           <Text size="sm" c="dimmed">For developers: dayWarnings(member, day) in src/components/workforce/warnings.ts returns each warning with the cells (blocks) it’s about. The grid model and the panel both use it. The cap and the rest minimum are mock rules ({WEEKLY_HOURS_CAP}h, {MIN_REST_HOURS}h).</Text>
         </Stack>
       </Section>

@@ -1,23 +1,29 @@
 import { useState } from 'react'
 import { Checkbox, Group, NumberInput, Select, SimpleGrid, Stack } from '@mantine/core'
 import type { SegmentDetails, TimeBank } from '../data'
-import { shiftCodeMap } from '../../../tokens/schedule'
-import { actingRanks, activities, bankAvailable, codeOptions, customers, locations, modifiers, timeBanks, units } from './options'
+import { actingRanks, activityTree, bankAvailable, customers, locationTree, modifierList, timeBanks } from './options'
 import { readOnlySelect } from './readOnly'
+import { TreeSelect, type TreeNode } from './TreeSelect'
+import { UnitSelect } from './UnitSelect'
 import classes from '../WorkforcePanel.module.css'
 
 /** Fields that differ across several selected cells (bulk): shown empty, with "Mixed" */
-export type MixedField = 'code' | 'activity' | 'location' | 'customer' | 'modifier' | 'unit' | 'acting' | 'bank' | 'bankType' | 'bankAmount'
+export type MixedField = 'code' | 'location' | 'customer' | 'modifier' | 'unit' | 'acting' | 'bank' | 'bankType' | 'bankAmount'
 
 const MIXED = 'Mixed'
+/** An empty field (a new assignment's Customer, Hours modifier, Unit and Rank) */
+const CHOOSE = 'Choose…'
 
 /**
  * The selected segment's fields, below its times. Each one saves as soon as it changes (selects, checkbox)
  * or when focus leaves it (numbers). The bulk panel shows the same fields for several cells: `mixed` lists the
- * ones whose values differ, and `codeData`/`activityData` narrow the lists.
+ * ones whose values differ, and `codeTree` narrows the Activity list. Activity is the shift code (PatD, C-AM…). A new
+ * assignment (`isNew`, `DraftForm`) starts with every field empty, reading "Choose…" (Location too, which otherwise
+ * reads "None").
  */
-export function SegmentFields({ code, onCode, details, scheduled, onChange, readOnly = false, mixed, codeData = codeOptions, activityData = activities }: {
-  code: string
+export function SegmentFields({ code, onCode, details, scheduled, onChange, readOnly = false, mixed, codeTree = activityTree, isNew = false }: {
+  /** The shift code, shown as Activity. Null: none picked yet (a new assignment). */
+  code: string | null
   onCode: (code: string) => void
   details: SegmentDetails
   /** The segment's scheduled times: the starting point for the bank amount */
@@ -25,36 +31,36 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
   onChange: (patch: Partial<SegmentDetails>) => void
   readOnly?: boolean
   mixed?: ReadonlySet<MixedField>
-  codeData?: typeof codeOptions
-  activityData?: string[]
+  /** The Activity tree (narrowed for blank and several cells) */
+  codeTree?: TreeNode[]
+  /** A new assignment: empty fields, Activity and Location included, read "Choose…" */
+  isNew?: boolean
 }) {
   const isMixed = (field: MixedField) => !!mixed?.has(field)
   /** A select's value and placeholder: "Mixed" (no value) when the cells differ */
   const shown = <T,>(field: MixedField, value: T, placeholder?: string) =>
     (isMixed(field) ? { value: null, placeholder: MIXED } : { value, placeholder })
-  const pick = (key: 'activity' | 'location' | 'modifier' | 'customer' | 'unit' | 'acting') => (value: string | null) => {
+  const pick = (key: 'location' | 'modifier' | 'customer' | 'unit' | 'acting') => (value: string | null) => {
     if (key === 'location' || value) onChange({ [key]: value })
   }
   return (
     <Stack gap="sm">
+      <TreeSelect
+        label="Activity"
+        tree={codeTree}
+        noun="activities"
+        {...shown('code', code, CHOOSE)}
+        display={(node) => node.value}
+        onChange={(value) => value && value !== code && onCode(value)}
+        width={320}
+        readOnly={readOnly}
+      />
       <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
-        <Select
-          label="Shift code"
-          data={codeData}
-          {...shown('code', code)}
-          onChange={(value) => value && value !== code && onCode(value)}
-          searchable
-          allowDeselect={false}
-          comboboxProps={{ width: 260, position: 'bottom-start' }}
-          renderOption={({ option }) => `${option.value} · ${shiftCodeMap[option.value]?.label ?? ''}`}
-          {...readOnlySelect(readOnly)}
-        />
-        <Select label="Activity" data={activityData} {...shown('activity', details.activity)} onChange={pick('activity')} allowDeselect={false} {...readOnlySelect(readOnly)} />
-        <Select label="Location" data={locations} {...shown('location', details.location, 'None')} onChange={pick('location')} clearable={!readOnly} {...readOnlySelect(readOnly)} />
-        <Select label="Customer" data={customers} {...shown('customer', details.customer)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
+        <TreeSelect label="Location" tree={locationTree} noun="locations" {...shown('location', details.location, isNew ? CHOOSE : 'None')} onChange={pick('location')} clearable readOnly={readOnly} />
+        <Select label="Customer" data={customers} {...shown('customer', details.customer, CHOOSE)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
       <Group gap="sm" align="flex-end" wrap="nowrap">
-        <Select label="Hours modifier" data={modifiers} {...shown('modifier', details.modifier)} onChange={pick('modifier')} allowDeselect={false} className={classes.grow} {...readOnlySelect(readOnly)} />
+        <TreeSelect label="Hours modifier" tree={modifierList} noun="modifiers" {...shown('modifier', details.modifier, CHOOSE)} onChange={pick('modifier')} className={classes.grow} width={260} readOnly={readOnly} />
         <Checkbox
           label="Bank this time"
           checked={!!details.bank && !isMixed('bank')}
@@ -75,8 +81,8 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
         />
       )}
       <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
-        <Select label="Unit" data={units} {...shown('unit', details.unit)} onChange={pick('unit')} allowDeselect={false} {...readOnlySelect(readOnly)} />
-        <Select label="Rank (acting)" data={actingRanks} {...shown('acting', details.acting)} onChange={pick('acting')} allowDeselect={false} {...readOnlySelect(readOnly)} />
+        <UnitSelect {...shown('unit', details.unit, CHOOSE)} onChange={pick('unit')} readOnly={readOnly} />
+        <Select label="Rank (acting)" data={actingRanks} {...shown('acting', details.acting, CHOOSE)} onChange={pick('acting')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
     </Stack>
   )

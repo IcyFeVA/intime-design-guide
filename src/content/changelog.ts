@@ -11,6 +11,66 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Tags and assets are picked from folders, like Activity.',
+    changes: [
+      'The tag and asset pickers on the Attachments tab show each category as a folder that opens and closes, instead of one long list.',
+      'Custom tag sits at the top of the tag list and stays there while you search. It starts a custom tag with what you typed.',
+      'Searching matches every word you type, so “vehicle car” finds the cars in the Vehicle folder.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Hours opens on hover, and a click opens the full Hours summary.',
+    changes: [
+      'Pointing at Hours shows this period and the next: scheduled, actual, regular, leave, overtime and differential hours, then time bank balances at each period’s end and the weekly cap.',
+      'Selecting Hours opens the Hours summary: the last period too, every kind of hours (extra, banked, standby and unpaid as well), the work group, the schedule period and the weekly cap.',
+      'Time banks now include the leave banks (Paid time off, Sick time, Vacation), which go down as leave is taken. A balance below zero is red.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'The panel’s Activity, Location, Unit and Hours modifier fields are searchable lists.',
+    changes: [
+      'Hours modifier is a searchable flat list with the agency’s modifiers: None, pay types such as FTO pay, On call and Travel time, and the overtime ones (“OT · Court”, “OT · Holdover”, “OT · Mandatory 1.5×”…). Searching “overtime” finds every OT modifier. An OT modifier still makes the segment overtime.',
+      'Unit uses the same list as the unit picker in the header: a search, then every unit, parents in bold with how many units they hold. There is no Recently used group. Any unit can be picked, parents included.',
+      'Searching the unit lists highlights the first unit that matches, not the parent shown above it, so Enter picks it. Opening them highlights the current unit.',
+      'Activity lists the codes under group headings: Activities, Shifts (Administration, Court, Patrol shifts) and Leave. Each row shows the code, its name and its usual times (“PatS · Swing patrol 12:00–22:00”). Headings only open and close; the field still shows the code. Blank cells and several cells leave out the leave codes, which have their own entry.',
+      'Locations are grouped into sites, areas and posts (Patrol › South Patrol › Sector D). Folders open and close with their chevron, or with the Right and Left arrow keys. Any location can be picked, folders included.',
+      'The list opens on the current location, with its folders open. Searching shows every match with the folders above it, dimmed, for context.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'One Activity field (the shift code), and blank cells show every field from the start.',
+    changes: [
+      'On a day with several assignments, the panel and the grid now select the same one: selecting another line in the grid selects its segment in the panel, and selecting a segment of another assignment in the panel selects its line in the grid.',
+      'Blank cells show the segment list too: one PatD segment to start, Add segment for more, and the selected segment’s times and fields below.',
+      'Several cells with the same segments (same activities in the same order) show them as one list. Times that differ read “Mixed”. Selecting a segment changes it on every cell, and Add, Delete and Cancel segment act on all of them.',
+      'Blank cells get + Set actual too. With several blank days there is no actual date field: each day’s actual times are on that day.',
+      'Several cells: the fields show directly under Branch, no longer in a collapsible “Change fields” card. Leave takes their place, as for one cell.',
+      'The old Activity field is gone, and Shift code is now labeled Activity, in the panel, the bulk fields and read-only cells. Certification warnings follow it.',
+      'Blank cells show Branch, times and all fields right away, in the same order as a filled cell. They start as PatD 07:00–17:00 with its Location, the other fields empty (“Choose…”), so Assign is ready at once. Picking another Activity moves the times and Location along unless you changed them.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Assign now saves a new assignment on blank cells. Copying an assignment to other cells has its own button.',
+    changes: [
+      'Blank cells (one, or several that are all blank) show Branch and Shift. Once a shift is picked, its times and fields appear, and Assign (or Assign to N) saves it. Nothing is saved before that.',
+      'A new assignment’s Customer, Hours modifier, Unit and Rank start empty and read “Choose…”. Its Shift field replaces Shift code.',
+      'Filled cells and open shifts have no Assign: their changes save as you make them.',
+      'Copy to other cells (the copy button in the footer) starts what was assign mode, for one filled cell or open shift. The bar over the grid now says “Copying”.',
+      'Several cells that aren’t all blank: Branch and Change fields only. The shift picker and its Assign to N are gone.',
+      'The footer only shows the actions that apply.',
+    ],
+  },
+  {
+    date: '2026-11-30',
     page: null,
     summary: 'Inputs, selects and date fields now look like default buttons, everywhere.',
     changes: [

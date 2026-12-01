@@ -18,13 +18,16 @@ import classes from '../WorkforcePanel.module.css'
 
 type OpenItem = Extract<PanelItem, { kind: 'open-shift' }>
 
-/** An open or live shift: one segment, no employee yet. Changes save at once; Assign gives it to someone. */
-export function OpenShiftEditor({ item, onEdit, onPreview, assigning, onAssign }: {
+/**
+ * An open or live shift: one segment, no employee yet. Changes save at once; picking an employee gives them a place,
+ * and Copy to other cells gives it to each person clicked on its day.
+ */
+export function OpenShiftEditor({ item, onEdit, onPreview, copying, onCopy }: {
   item: OpenItem
   onEdit: (commit: EditCommit) => void
   onPreview: (action: string) => void
-  assigning: boolean
-  onAssign: (source: AssignSource | null) => void
+  copying: boolean
+  onCopy: (source: AssignSource | null) => void
 }) {
   const { shift } = item
   const people = usePanelPeople()
@@ -79,8 +82,8 @@ export function OpenShiftEditor({ item, onEdit, onPreview, assigning, onAssign }
       />
       <PanelFooter
         onPreview={onPreview}
-        assigning={assigning}
-        onAssign={assigning ? () => onAssign(null) : () => onAssign({
+        copying={copying}
+        onCopy={copying ? () => onCopy(null) : () => onCopy({
           chip: { segments: [{ code: shift.code, start: shift.start, end: shift.end, details } as PanelSegment] },
           from: `${shift.status === 'live' ? 'Live post' : 'Open shift'}, ${formatHeader(shift.day)}`,
           openShift: { id: shift.id, day: shift.day },

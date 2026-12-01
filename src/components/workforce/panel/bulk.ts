@@ -1,7 +1,6 @@
 import { formatHeader, segmentHours, segmentKind, type Chip, type Segment } from '../../schedule/data'
-import { shiftCodeMap } from '../../../tokens/schedule'
 import { dayKey, findWatch, HOME_BRANCH, shortName, type OpenShiftEdit, type SegmentDetails, type Watch, type WorkforceMember, type WorkforceSegment } from '../data'
-import { assignDay, flattenDay, regroupDay, type PanelItem } from '../model'
+import { flattenDay, regroupDay, type DaySegment, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
 import type { LeaveRequest } from './LeaveEntry'
 import { segmentDetails } from './options'
@@ -66,41 +65,10 @@ export function bulkSelection(items: PanelItem[]): BulkSelection {
 export const deletableCount = (selection: BulkSelection) =>
   selection.days.reduce((sum, day) => sum + ownLines(day).length, 0) + selection.open.length
 
-/** Person-days "Assign to N" can give the shift: all but the days where only locked cells are selected */
-export const assignableDays = (selection: BulkSelection) => selection.days.filter((day) => !day.lines.length || ownLines(day).length)
-
 /** The selected cells that aren't locked */
 export const ownChips = (selection: BulkSelection) => selection.days.flatMap((day) => ownLines(day).map((line) => day.blocks[line]))
 
 export const lockedCount = (selection: BulkSelection) => selection.days.reduce((sum, day) => sum + lockedLines(day), 0)
-
-/**
- * "Assign to N": every selected person-day gets a shift with the code's default hours, in place of the selected cells.
- * `branch` other than the home branch makes them out of branch.
- */
-export function assignCode(selection: BulkSelection, code: string, branch?: string | null): BulkResult {
-  const definition = shiftCodeMap[code]
-  const chip: Chip = { segments: [{ code, start: definition.start, end: definition.end }], ...(branch && branch !== HOME_BRANCH && { branch }) }
-  const days: [string, Chip[]][] = []
-  const problems: string[] = []
-  let locked = 0
-  for (const day of selection.days) {
-    const own = ownLines(day)
-    if (day.lines.length && !own.length) {
-      locked += 1
-      continue
-    }
-    const result = assignDay(day.blocks, own, chip)
-    if (result.error) problems.push(`${shortName(day.member)}, ${formatHeader(day.day)} (${result.error})`)
-    else if (result.changed) days.push([day.key, result.chips])
-  }
-  const skipped = [
-    ...(locked ? [`${plural(locked, 'locked day')}`] : []),
-    ...(selection.open.length ? [`${plural(selection.open.length, 'open shift')} (assign those from the shift itself)`] : []),
-    ...problems,
-  ]
-  return { commit: { days }, changed: days.length, skipped }
-}
 
 /** A working segment the bulk form shows and edits: of a selected, unlocked cell, or a selected open shift */
 export interface BulkSegment {
@@ -115,13 +83,13 @@ const openDetails = (shift: OpenItem['shift']) =>
   segmentDetails({ code: shift.code, details: shift.details }, findWatch(shift.watch).unit, shift.id, shift.location)
 
 /** The working segments of the selected cells (leave and locked cells left out) and the selected open shifts */
-export function bulkSegments(selection: BulkSelection): BulkSegment[] {
+export function bulkSegments(selection: BulkSelection, pick?: SegmentPick): BulkSegment[] {
   const segments: BulkSegment[] = []
   for (const day of selection.days) {
     for (const line of ownLines(day)) {
       const chip = day.blocks[line]
       chip.segments.forEach((segment: WorkforceSegment, index) => {
-        if (isLeave(segment)) return
+        if (isLeave(segment) || (pick && !pick.has(segmentKey(day.key, line, index)))) return
         const details = segmentDetails(segment, unitOf(day, chip), `${day.key}:${segment.id ?? `s${line}.${index}`}`)
         segments.push({ day: day.day, code: segment.code, ...segmentHours(segment), details })
       })
@@ -136,8 +104,8 @@ export function bulkSegments(selection: BulkSelection): BulkSegment[] {
 /** The shared value of a field, or null when the cells differ (or there are none) */
 export const commonValue = <T,>(values: T[]): T | null => (values.length && values.every((value) => value === values[0]) ? values[0] : null)
 
-/** What a bulk change does to one segment: a new code and/or fields, or null to leave it */
-export type SegmentChange = (segment: BulkSegment) => { code?: string; details?: SegmentDetails } | null
+/** What a bulk change does to one segment: a new code, fields and/or cancelled, or null to leave it */
+export type SegmentChange = (segment: BulkSegment) => { code?: string; details?: SegmentDetails; cancelled?: boolean } | null
 
 /** Skipped cells, for the status line */
 function skippedCells(selection: BulkSelection, leaveOnly: number, extra: string[] = []) {
@@ -155,7 +123,7 @@ function skippedCells(selection: BulkSelection, leaveOnly: number, extra: string
  * Changes every working segment of the selected unlocked cells, and the selected open shifts. Leave segments and
  * locked cells stay. Segment ids are filled in as `s{block}.{index}`, as `flattenDay` does, so the mock defaults hold.
  */
-export function changeSegments(selection: BulkSelection, change: SegmentChange): BulkResult {
+export function changeSegments(selection: BulkSelection, change: SegmentChange, pick?: SegmentPick): BulkResult {
   const days: [string, Chip[]][] = []
   let changed = 0
   let leaveOnly = 0
@@ -170,13 +138,13 @@ export function changeSegments(selection: BulkSelection, change: SegmentChange):
       }
       let chipChanged = false
       const segments = chip.segments.map((segment: WorkforceSegment, index) => {
-        if (isLeave(segment)) return segment
+        if (isLeave(segment) || (pick && !pick.has(segmentKey(day.key, line, index)))) return segment
         const id = segment.id ?? `s${line}.${index}`
         const details = segmentDetails(segment, unitOf(day, chip), `${day.key}:${id}`)
         const next = change({ day: day.day, code: segment.code, ...segmentHours(segment), details })
         if (!next) return segment
         chipChanged = true
-        return { ...segment, id, details: next.details ?? details, code: next.code ?? segment.code }
+        return { ...segment, id, details: next.details ?? details, code: next.code ?? segment.code, ...(next.cancelled !== undefined && { cancelled: next.cancelled }) }
       })
       if (!chipChanged) return chip
       changed += 1
@@ -209,7 +177,7 @@ export function applyTimes(span: { start: number; end: number }, times: { start?
  * Scheduled times on every selected assignment with one working segment, and on open shifts. Assignments split into
  * several working segments are skipped (which one would get the times?), and so are days where the new times clash.
  */
-export function changeTimes(selection: BulkSelection, times: { start?: number; end?: number }): BulkResult {
+export function changeTimes(selection: BulkSelection, times: { start?: number; end?: number }, pick?: SegmentPick): BulkResult {
   const days: [string, Chip[]][] = []
   const problems: string[] = []
   let changed = 0
@@ -222,8 +190,10 @@ export function changeTimes(selection: BulkSelection, times: { start?: number; e
     let error = null as string | null
     const next = items.map((item) => {
       if (!own.includes(item.from)) return item
-      const working = items.filter((other) => other.from === item.from && !isLeave(other.segment))
-      if (isLeave(item.segment) || working.length !== 1) return item
+      const block = items.filter((other) => other.from === item.from)
+      if (pick) {
+        if (!pick.has(segmentKey(day.key, item.from, block.indexOf(item)))) return item
+      } else if (isLeave(item.segment) || block.filter((other) => !isLeave(other.segment)).length !== 1) return item
       const span = applyTimes(segmentHours(item.segment), times)
       if (!span) {
         error = 'starts and ends at the same time'
@@ -235,7 +205,7 @@ export function changeTimes(selection: BulkSelection, times: { start?: number; e
     for (const line of own) {
       const segments = day.blocks[line].segments
       if (segments.every(isLeave)) leaveOnly += 1
-      else if (segments.filter((segment) => !isLeave(segment)).length > 1) split += 1
+      else if (!pick && segments.filter((segment) => !isLeave(segment)).length > 1) split += 1
     }
     if (!count && !error) continue
     const result = error ? { chips: day.blocks, error } : regroupDay(day.blocks, next)
@@ -252,6 +222,94 @@ export function changeTimes(selection: BulkSelection, times: { start?: number; e
   }
   const extra = [...(split ? [`${plural(split, 'split assignment')} (set those one at a time)`] : []), ...problems]
   return { commit: { days, open }, changed: changed + open.length, skipped: skippedCells(selection, leaveOnly, extra) }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared segments: several cells that hold the same segments           */
+/* ------------------------------------------------------------------ */
+
+/** A segment of a selected cell: its day, line and index in the cell's segments */
+export const segmentKey = (day: string, line: number, index: number) => `${day}|${line}|${index}`
+/** The segments a bulk change is limited to (`segmentKey`s) */
+export type SegmentPick = ReadonlySet<string>
+
+/** One selected cell in the shared list: its segments' indexes in time order */
+export interface ShapeCell {
+  day: BulkDay
+  line: number
+  order: number[]
+}
+
+/** Several selected cells whose segments have the same activities in the same order. Row N is each cell's Nth segment. */
+export interface SegmentShape {
+  cells: ShapeCell[]
+  rows: number
+}
+
+/**
+ * The shared shape of the selected cells, or null: every selected cell holds an assignment (no blank, locked or open
+ * shift), and all have the same activities in the same order. Times may differ.
+ */
+export function segmentShape(selection: BulkSelection): SegmentShape | null {
+  if (selection.open.length) return null
+  const cells: ShapeCell[] = []
+  for (const day of selection.days) {
+    if (!day.lines.length) return null
+    for (const line of day.lines) {
+      const chip = day.blocks[line]
+      if (chip.locked) return null
+      const order = chip.segments.map((_, index) => index)
+        .sort((a, b) => segmentHours(chip.segments[a]).start - segmentHours(chip.segments[b]).start)
+      cells.push({ day, line, order })
+    }
+  }
+  const codes = (cell: ShapeCell) => cell.order.map((index) => cell.day.blocks[cell.line].segments[index].code).join('|')
+  if (cells.length < 2 || cells.some((cell) => codes(cell) !== codes(cells[0]))) return null
+  return { cells, rows: cells[0].order.length }
+}
+
+/** Each cell's segment on `row` */
+export const rowSegments = (shape: SegmentShape, row: number): WorkforceSegment[] =>
+  shape.cells.map((cell) => cell.day.blocks[cell.line].segments[cell.order[row]])
+
+export const rowPick = (shape: SegmentShape, row: number): SegmentPick =>
+  new Set(shape.cells.map((cell) => segmentKey(cell.day.key, cell.line, cell.order[row])))
+
+/** Rebuilds each touched day from its new segments; days that clash are skipped with the reason */
+function regroupDays(shape: SegmentShape, edit: (day: BulkDay, items: DaySegment[]) => DaySegment[]): BulkResult {
+  const days: [string, Chip[]][] = []
+  const problems: string[] = []
+  const seen = new Set<string>()
+  for (const { day } of shape.cells) {
+    if (seen.has(day.key)) continue
+    seen.add(day.key)
+    const result = regroupDay(day.blocks, edit(day, flattenDay(day.blocks)))
+    if (result.error) problems.push(`${shortName(day.member)}, ${formatHeader(day.day)} (${lowerFirst(result.error)})`)
+    else days.push([day.key, result.chips])
+  }
+  const changed = shape.cells.filter((cell) => days.some(([key]) => key === cell.day.key)).length
+  return { commit: { days }, changed, skipped: problems }
+}
+
+/** Add segment, on every cell: after its last segment, with that segment's activity, for an hour */
+export function addSegmentToCells(shape: SegmentShape): BulkResult {
+  return regroupDays(shape, (day, items) => {
+    const added = shape.cells.filter((cell) => cell.day.key === day.key).map((cell) => {
+      const last = cell.day.blocks[cell.line].segments[cell.order[cell.order.length - 1]]
+      const end = segmentHours(last).end
+      return { segment: { id: newId('n'), code: last.code, start: end, end: end + 1 }, from: cell.line }
+    })
+    return [...items, ...added]
+  })
+}
+
+/** Delete segment, on every cell: the segment on `row` */
+export function deleteRow(shape: SegmentShape, row: number): BulkResult {
+  const pick = rowPick(shape, row)
+  return regroupDays(shape, (day, items) => items.filter((item) => {
+    const block = items.filter((other) => other.from === item.from)
+    return !pick.has(segmentKey(day.key, item.from, block.indexOf(item)))
+  }))
 }
 
 /**

@@ -17,7 +17,7 @@ import {
   applyEdits, dayKey, findUnit, findWatch, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
 } from './data'
-import { HEADER_ROW, assignDay, buildGridModel, panelContent, type AssignSource } from './model'
+import { HEADER_ROW, assignDay, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
 import { useGridSelection, type CellRef, type GridActivation, type GridContextTarget } from './useGridSelection'
 import { useScheduleEdits } from './useScheduleEdits'
 import WorkforceGrid from './WorkforceGrid'
@@ -111,7 +111,7 @@ export default function WorkforceDemo() {
     [edited, days, collapsed, staffingCollapsed, sort, direction, schedule.edits.open],
   )
 
-  /** Assign mode: give every clicked person-day a copy of the source. One save, so one Undo reverts a whole drag. */
+  /** Copy mode (the panel's Copy to other cells): give every clicked person-day a copy of the source. One save, so one Undo reverts a whole drag. */
   const assignCells = (source: AssignSource, cells: CellRef[]) => {
     const byDay = new Map<string, { member: WorkforceMember; day: number; lines: number[] }>()
     for (const cell of cells) {
@@ -149,7 +149,7 @@ export default function WorkforceDemo() {
     }
     if (skipped.length) parts.push(`Skipped ${skipped.join('; ')}.`)
     if (shift && places <= 0 && saved.length) {
-      parts.push('The open shift is filled, so assigning stopped.')
+      parts.push('The open shift is filled, so copying stopped.')
       setAssign(null)
     }
     if (parts.length) setHint(parts.join(' '))
@@ -166,7 +166,7 @@ export default function WorkforceDemo() {
     setHint(null)
   }
 
-  // Escape ends assign mode wherever focus is, before the grid or panel use it, unless it is closing a field, dropdown, menu or dialog
+  // Escape ends copy mode wherever focus is, before the grid or panel use it, unless it is closing a field, dropdown, menu or dialog
   const assigning = !!assign
   useEffect(() => {
     if (!assigning) return
@@ -295,6 +295,7 @@ export default function WorkforceDemo() {
       setHint(status)
       revealCell({ member: to.member, day: to.day, match: (chip) => chip.segments.some((segment: WorkforceSegment) => segment.id === to.segment) })
     },
+    onSelectLine: (member, day, line) => selection.select({ row: memberRowKey(member, line), day }),
   }
 
   /* Copy and paste (the context menu, Ctrl/⌘ C and V in the grid, and the bulk panel's Paste) */
@@ -459,8 +460,8 @@ export default function WorkforceDemo() {
               onUndo={schedule.undo}
               onStatus={setHint}
               saves={schedule.saves}
-              assigning={!!assign}
-              onAssign={startAssign}
+              copying={!!assign}
+              onCopy={startAssign}
               onPaste={paste}
               onClose={closePanel}
               onPreview={preview}

@@ -58,7 +58,7 @@ function blockTotal(segments: WorkforceSegment[]) {
  * root; the segments that touch it are indented below. A block that doesn't touch starts a new root. Click a row
  * to edit it in the form below the list.
  */
-export function SegmentList({ blocks, selectedId, onSelect, handlers, note, blockActions, blockInfo = [] }: {
+export function SegmentList({ blocks, selectedId, onSelect, handlers, note, blockActions, blockInfo = [], mixedTimes }: {
   blocks: PanelSegment[][]
   selectedId: string | null
   onSelect: (id: string) => void
@@ -68,6 +68,8 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
   blockActions?: BlockActions
   /** Per block, in the same order */
   blockInfo?: BlockInfo[]
+  /** Segments whose times differ across the selected cells (several cells): their times read "Mixed" */
+  mixedTimes?: ReadonlySet<string>
 }) {
   return (
     <div className={classes.segmentList} role="list" aria-label="Segments">
@@ -79,7 +81,8 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
                 key={segment.id}
                 segment={segment}
                 root={index === 0}
-                total={index === 0 && segments.length > 1 ? blockTotal(segments) : null}
+                total={index === 0 && segments.length > 1 && !segments.some((item) => mixedTimes?.has(item.id)) ? blockTotal(segments) : null}
+                mixed={!!mixedTimes?.has(segment.id)}
                 selected={segment.id === selectedId}
                 onSelect={() => onSelect(segment.id)}
                 handlers={handlers}
@@ -113,9 +116,11 @@ function Times({ segment }: { segment: PanelSegment }) {
   )
 }
 
-function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly }: {
+function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false }: {
   segment: PanelSegment
   root: boolean
+  /** Times differ across the selected cells */
+  mixed?: boolean
   /** The block's total, on a root row with indented segments */
   total: string | null
   selected: boolean
@@ -129,6 +134,7 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
   const [moving, setMoving] = useState(false)
   const { start, end } = segmentHours(segment)
   const name = shiftCodeMap[segment.code]?.label ?? segment.code
+  const span = mixed ? 'mixed times' : formatSpan(start, end)
 
   const action = (label: string, icon: ReactNode, onClick = () => handlers.onPreview(label)) => (
     <Tooltip label={label}>
@@ -140,7 +146,7 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
     <Menu position="bottom-end">
       <Menu.Target>
         <Tooltip label="More actions">
-          <ActionIcon variant="subtle" color="gray" size={28} aria-label={`More actions for ${segment.code} ${formatSpan(start, end)}`}><Ellipsis size={16} /></ActionIcon>
+          <ActionIcon variant="subtle" color="gray" size={28} aria-label={`More actions for ${segment.code} ${span}`}><Ellipsis size={16} /></ActionIcon>
         </Tooltip>
       </Menu.Target>
       <Menu.Dropdown>
@@ -170,17 +176,17 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
         className={classes.rowMain}
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`${name}, ${formatSpan(start, end)}${segment.cancelled ? ', cancelled' : ''}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}`}
+        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}`}
       >
         {!root && <CornerDownRight size={14} className={classes.indentMark} aria-hidden="true" />}
         <span className={classes.code} style={codeFill(segment.code)}>{segment.code}</span>
         <span className={classes.rowText}>
-          <Times segment={segment} />
+          {mixed ? <span className={classes.time}>Mixed</span> : <Times segment={segment} />}
           {total && <span className={classes.total}>{total}</span>}
           {tag && <span className={classes.rowTag}>{readOnly ? <Lock size={12} strokeWidth={2} aria-hidden="true" /> : <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />}{tag}</span>}
         </span>
         {warning && <TriangleAlert size={14} strokeWidth={2} className={classes.rowWarn} aria-hidden="true" />}
-        <span className={classes.duration}>{formatDuration(end - start)}</span>
+        {!mixed && <span className={classes.duration}>{formatDuration(end - start)}</span>}
       </UnstyledButton>
       {selected && !readOnly && !isLeave(segment) && (
         <>

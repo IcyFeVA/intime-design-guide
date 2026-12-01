@@ -65,7 +65,7 @@ export interface OpenShift {
   /** People already given the shift (assign mode). It leaves the schedule when nobody is needed any more. */
   filled?: number
   location: string
-  /** Fields set in the details panel (activity, customer…); defaults apply when missing */
+  /** Fields set in the details panel (location, customer…); defaults apply when missing */
   details?: SegmentDetails
   /** Tags, assets, tasks and a note on the shift */
   attachments?: Attachments
@@ -81,14 +81,14 @@ export type TimeBank = 'Overtime' | 'Comp Time' | 'Holiday'
 
 /** A segment's fields in the details panel. Every segment of a block can have its own. */
 export interface SegmentDetails {
-  activity: string
   location: string | null
-  modifier: string
+  /** Empty (null) until picked: a new assignment starts without one ("Choose…") */
+  modifier: string | null
   /** "Bank this time": hours put into a time bank instead of paid */
   bank: { bank: TimeBank; amount: number } | null
-  customer: string
-  unit: string
-  acting: string
+  customer: string | null
+  unit: string | null
+  acting: string | null
   /**
    * Actual start and end (hours, end past 24 = next day), when they differ from the schedule. `day` is the actual
    * date when it was changed (day number); missing means the scheduled day.
@@ -190,7 +190,7 @@ const barclaysEvent: WorkforceSegment = {
   code: 'Spe',
   start: 6,
   end: 10,
-  details: { activity: 'Special event', location: 'Barclays Center', modifier: 'None', bank: null, customer: 'Barclays Center', unit: 'Swing Patrol', acting: 'None', actual: null },
+  details: { location: 'Barclays Center', modifier: 'None', bank: null, customer: 'Barclays Center', unit: 'Swing Patrol', acting: 'None', actual: null },
 }
 
 type Spec = [id: string, first: string, last: string, rank: WorkforceRank, offset: number, week?: Record<number, Chip[]>, lacks?: string[]]
@@ -225,11 +225,11 @@ const specs: Record<WatchId, Spec[]> = {
     ['russo', 'Vincent', 'Russo', 'PO', 5],
     ['thompson', 'Sarah', 'Thompson', 'Cpl', 6],
     ['fitzgerald', 'Patrick', 'Fitzgerald', 'Sgt', 0, { 1: [cell([c('Train', { start: 8, end: 11 }), c('C-PM'), ...holdover('PatS', { start: 16 })])] }],
-    // Two warnings on Tue: a 06:00 event at Barclays Center 7h after Monday's late swing, and not certified for special events
+    // Two warnings on Tue: a 06:00 event at Barclays Center 7h after Monday's late swing, and not certified for special details
     ['petrov', 'Oksana', 'Petrov', 'PO', 1, {
       0: [cell(holdover('PatS', { end: 23 }))],
       1: [cell([barclaysEvent]), cell([c('PatS')])],
-    }, ['Special event']],
+    }, ['Special detail']],
     ['abara', 'Nnamdi', 'Abara', 'PO', 2],
     ['williams', 'Monique', 'Williams', 'Sgt', 3],
     ['davis', 'Keith', 'Davis', 'PO', 4],
@@ -355,10 +355,10 @@ export const watches: Watch[] = [
 
 /** The watches with the panel's edits applied: changed days replace the mock cells, and coverage is counted again. */
 /** Hours modifiers that make a segment overtime */
-export const isOvertimeModifier = (modifier: string) => modifier.startsWith('Overtime')
+export const isOvertimeModifier = (modifier: string | null) => !!modifier?.startsWith('OT ·')
 
 /**
- * Once a segment has fields, its hours modifier decides overtime: an Overtime modifier makes the segment overtime
+ * Once a segment has fields, its hours modifier decides overtime: an OT modifier (“OT · …”) makes the segment overtime
  * (red, with the clock), any other clears it. Run on every saved day, so the grid follows the panel.
  */
 export function syncOvertime(chips: Chip[]): Chip[] {
@@ -508,6 +508,15 @@ export const findUnit = (key: string, nodes: UnitNode[] = unitTree): UnitNode | 
   for (const node of nodes) {
     if (node.key === key) return node
     const found = node.children && findUnit(key, node.children)
+    if (found) return found
+  }
+  return undefined
+}
+
+export const findUnitByLabel = (label: string | null, nodes: UnitNode[] = unitTree): UnitNode | undefined => {
+  for (const node of nodes) {
+    if (node.label === label) return node
+    const found = node.children && findUnitByLabel(label, node.children)
     if (found) return found
   }
   return undefined
