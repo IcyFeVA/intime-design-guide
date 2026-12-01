@@ -74,7 +74,7 @@ View densities, the Day view, attachments, notes and most toolbar actions come l
 
 ## Panel spec (from the panel screenshot)
 
-Width `--workforce-panel-width` (380px), full height of the workspace, left border `--border-default`. A shell with header, body and pinned footer slots. Content is keyed by the selection signature, so the form resets.
+Width `--workforce-panel-width` (380px) by default, resizable from `--workforce-panel-min-width` (380px) to `--workforce-panel-max-width` (720px) by dragging its left edge (Mantine `Splitter`, no grip; double-click resets), full height of the workspace, left border `--border-default`. A shell with header, body and pinned footer slots. Content is keyed by the selection signature, so the form resets.
 
 1. **Header**: "Editing: Tue, Jun 2, 2026 · Swing Patrol" (open shift) or "Editing: Fri, Jun 5, 2026 · B. Haddad" (assigned), with a dimmed subtitle ("Open shift · 1 of 1 still needed" / "Patrol · Swing watch"). Close `ActionIcon` (X, tooltip "Close panel").
 2. **Tabs** (Mantine `Tabs`): Details · Attachments (0) · Notes. Attachments and Notes show short empty states for now.
@@ -168,7 +168,7 @@ New folder `src/components/workforce/`. Don't extend `ScheduleGrid`: it is a sta
   - The active row and column headers get `--workforce-header-active-*`.
   - Transitions are 220ms `cubic-bezier(0.2, 0, 0, 1)`, turned off under `prefers-reduced-motion`.
 
-**Layout**: inside `DesktopDemoFrame`, a `.workspace` flex row (`min-height: 0`) holds `.gridArea` (`flex 1; min-width 0`) and `WorkforcePanel`, with a fixed width and no `Splitter`.
+**Layout**: inside `DesktopDemoFrame`, a `.workspace` flex row (`min-height: 0`) holds a Mantine `Splitter` (`withHandle={false}`, `lineSize={0}`) with two panes: `.gridArea` (flex `1`) and `WorkforcePanel` (controlled `${panelWidth}px`, `0px` once closed, so the handle hides). The handle is a 0px line with an 8px invisible hit strip and a primary line on hover, focus and drag. Mantine caches the drag handler from the first render, so `onSizeChange` reads no state.
 - Only the panel animates (Mantine `Transition`: opacity + `translateX(16px → 0)`, 0ms when `useReducedMotion()`).
 - After the panel opens, scroll the active cell into view on the next frame.
 - Overlays (`CoverageDrawer` called directly with a `CoverageSelection`, `EmployeeDetailsModal`, `SortModal`) render inside the workspace so they stay contained.

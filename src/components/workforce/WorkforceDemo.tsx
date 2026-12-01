@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Button, Switch, Text, Tooltip, Transition } from '@mantine/core'
+import { Badge, Button, Splitter, Switch, Text, Tooltip, Transition } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { CalendarClock } from 'lucide-react'
 import { DesktopDemoFrame, FramePage } from '../schedule/ScheduleChrome'
@@ -12,7 +12,7 @@ import { CoverageDrawer, type CoverageSelection } from '../schedule/ScheduleDeta
 import { SortModal, type SortField } from '../sort/SortModal'
 import type { SortDirection } from '../schedule/FilterSheet'
 import { MOCK_TODAY, formatHeader, rangeDays, segmentHours, type Chip } from '../schedule/data'
-import { DEFAULT_VIEW_DENSITY, TARGET_WIDTH, workforceRanges, type ViewDensity, type WorkforceRange } from '../../tokens/workforce'
+import { DEFAULT_VIEW_DENSITY, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, workforceRanges, type ViewDensity, type WorkforceRange } from '../../tokens/workforce'
 import {
   applyEdits, dayKey, findUnit, findWatch, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
@@ -77,6 +77,14 @@ export default function WorkforceDemo() {
   const [collapsed, setCollapsed] = useState<ReadonlySet<WatchId>>(new Set())
   const [staffingCollapsed, setStaffingCollapsed] = useState(DEFAULT_STAFFING)
   const [panelOpen, setPanelOpen] = useState(false)
+  // The panel keeps its space while it slides out, then its pane closes to 0
+  const [panelShown, setPanelShown] = useState(false)
+  const [panelWidth, setPanelWidth] = useState(PANEL_WIDTH)
+  if (panelOpen && !panelShown) setPanelShown(true)
+  const splitterRoot = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    splitterRoot.current?.querySelector('[role="separator"]')?.setAttribute('aria-label', 'Resize the details panel')
+  }, [])
   const [focusTick, setFocusTick] = useState(0)
   const [hint, setHint] = useState<string | null>(null)
   const [coverage, setCoverage] = useState<CoverageSelection | null>(null)
@@ -329,7 +337,7 @@ export default function WorkforceDemo() {
 
   const reset = () => {
     setRange('week'); setAnchor(MOCK_TODAY); setView(DEFAULT_VIEW_DENSITY); setSort('watch'); setDirection('asc')
-    setSortOpen(false); setCollapsed(new Set()); setStaffingCollapsed(DEFAULT_STAFFING); setPanelOpen(false); setFocusTick(0); setHint(null)
+    setSortOpen(false); setCollapsed(new Set()); setStaffingCollapsed(DEFAULT_STAFFING); setPanelOpen(false); setPanelWidth(PANEL_WIDTH); setFocusTick(0); setHint(null)
     setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
     setClipboard(null); setFillTarget(null); setReveal(null)
   }
@@ -420,56 +428,80 @@ export default function WorkforceDemo() {
           schedule.undo()
         }}
       >
-        <div className={classes.gridArea}>
-          {placeholder ? (
-            <div className={classes.placeholder}>
-              <CalendarClock size={32} strokeWidth={1.5} aria-hidden="true" />
-              <Text fw={600} c="var(--text-default)">Day view is coming</Text>
-              <Text size="sm" maw={420}>It will show each person’s shifts on an hour-by-hour timeline. Pick another range to keep scheduling.</Text>
-              <Button variant="default" size="sm" mt="xs" onClick={() => setRange('week')}>Show one week</Button>
+        <Splitter
+          ref={splitterRoot}
+          className={classes.splitter}
+          classNames={{ handle: classes.handle }}
+          mod={{ panel: panelShown }}
+          sizes={[1, `${panelShown ? panelWidth : 0}px`]}
+          // Mantine keeps the drag handler from the first render, so this reads no state
+          onSizeChange={(sizes) => {
+            const width = parseFloat(String(sizes[1]))
+            if (width > 0) setPanelWidth(width)
+          }}
+          // Double-clicking the edge restores the default width (Mantine's reset would split by ratio)
+          resetOnDoubleClick={false}
+          onDoubleClick={(event) => {
+            if ((event.target as HTMLElement).closest('[role="separator"]')?.parentElement === splitterRoot.current) setPanelWidth(PANEL_WIDTH)
+          }}
+          withHandle={false}
+          lineSize={0}
+        >
+          <Splitter.Pane defaultSize={1} className={classes.gridPane}>
+            <div className={classes.gridArea}>
+              {placeholder ? (
+                <div className={classes.placeholder}>
+                  <CalendarClock size={32} strokeWidth={1.5} aria-hidden="true" />
+                  <Text fw={600} c="var(--text-default)">Day view is coming</Text>
+                  <Text size="sm" maw={420}>It will show each person’s shifts on an hour-by-hour timeline. Pick another range to keep scheduling.</Text>
+                  <Button variant="default" size="sm" mt="xs" onClick={() => setRange('week')}>Show one week</Button>
+                </div>
+              ) : (
+                <WorkforceGrid
+                  model={model}
+                  selection={selection}
+                  view={view}
+                  today={MOCK_TODAY}
+                  onToggleGroup={(id) => setCollapsed((set) => toggle(set, id))}
+                  onToggleStaffing={(id) => setStaffingCollapsed((set) => toggle(set, id))}
+                  onCoverageClick={(watch: Watch, day: number) => setCoverage({ title: `${watch.title} watch`, day, coverage: watch.coverage(day) })}
+                  contextMenu={{
+                    title: menuTitle,
+                    onPreview: preview,
+                    onCopy: copy,
+                    onPaste: paste,
+                    onFill: selectedOpenShift ? () => setFillTarget({ id: selectedOpenShift.id, day: selectedOpenShift.day }) : undefined,
+                  }}
+                  assigning={!!assign}
+                  overnight={overnight}
+                  found={found}
+                />
+              )}
+              {assign && !placeholder && <AssignBar source={assign} onDone={() => startAssign(null)} />}
             </div>
-          ) : (
-            <WorkforceGrid
-              model={model}
-              selection={selection}
-              view={view}
-              today={MOCK_TODAY}
-              onToggleGroup={(id) => setCollapsed((set) => toggle(set, id))}
-              onToggleStaffing={(id) => setStaffingCollapsed((set) => toggle(set, id))}
-              onCoverageClick={(watch: Watch, day: number) => setCoverage({ title: `${watch.title} watch`, day, coverage: watch.coverage(day) })}
-              contextMenu={{
-                title: menuTitle,
-                onPreview: preview,
-                onCopy: copy,
-                onPaste: paste,
-                onFill: selectedOpenShift ? () => setFillTarget({ id: selectedOpenShift.id, day: selectedOpenShift.day }) : undefined,
-              }}
-              assigning={!!assign}
-              overnight={overnight}
-              found={found}
-            />
-          )}
-          {assign && !placeholder && <AssignBar source={assign} onDone={() => startAssign(null)} />}
-        </div>
-        <Transition mounted={panelOpen} transition={panelSlide} duration={reduceMotion ? 0 : 220} timingFunction="cubic-bezier(0.2, 0, 0, 1)">
-          {(style) => (
-            <WorkforcePanel
-              style={style}
-              content={content}
-              onEdit={schedule.commit}
-              onUndo={schedule.undo}
-              onStatus={setHint}
-              saves={schedule.saves}
-              copying={!!assign}
-              onCopy={startAssign}
-              onPaste={paste}
-              onClose={closePanel}
-              onPreview={preview}
-              people={people}
-              focusTick={focusTick}
-            />
-          )}
-        </Transition>
+          </Splitter.Pane>
+          <Splitter.Pane defaultSize={`${PANEL_WIDTH}px`} min={`${PANEL_MIN_WIDTH}px`} max={`${PANEL_MAX_WIDTH}px`} className={classes.panelPane}>
+            <Transition mounted={panelOpen} transition={panelSlide} onExited={() => setPanelShown(false)} duration={reduceMotion ? 0 : 220} timingFunction="cubic-bezier(0.2, 0, 0, 1)">
+              {(style) => (
+                <WorkforcePanel
+                  style={style}
+                  content={content}
+                  onEdit={schedule.commit}
+                  onUndo={schedule.undo}
+                  onStatus={setHint}
+                  saves={schedule.saves}
+                  copying={!!assign}
+                  onCopy={startAssign}
+                  onPaste={paste}
+                  onClose={closePanel}
+                  onPreview={preview}
+                  people={people}
+                  focusTick={focusTick}
+                />
+              )}
+            </Transition>
+          </Splitter.Pane>
+        </Splitter>
         <CoverageDrawer selection={coverage} onClose={() => setCoverage(null)} contained />
         <FillModal shift={fillShift} people={editedMembers} onFill={fill} onClose={() => setFillTarget(null)} contained />
         <SortModal

@@ -12,6 +12,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
+    summary: 'The details panel can be resized.',
+    changes: [
+      'Drag the panel’s left edge to make it wider, from 380px up to 720px. A line shows on the edge on hover; there is no grip.',
+      'Double-click the edge to go back to 380px. The edge also takes the arrow keys when focused.',
+      'The panel keeps its width when it closes and opens again. Reset demo restores it.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
     summary: 'Tags and assets are picked from folders, like Activity.',
     changes: [
       'The tag and asset pickers on the Attachments tab show each category as a folder that opens and closes, instead of one long list.',

@@ -1,4 +1,4 @@
-/* Grid and details panel side by side. The panel has a fixed width; the grid takes the rest. */
+/* Grid and details panel side by side. The panel can be resized (see Resizable panel); the grid takes the rest. */
 .workspace {
   position: relative;
   display: flex;
@@ -83,4 +83,68 @@
   border: 1px solid var(--border-primary-default);
   border-radius: 999px;
   background: var(--background-primary-light);
+}
+
+/* ---------- Resizable panel (Mantine Splitter) ---------- */
+
+.splitter {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gridPane,
+.panelPane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The panel fills its pane, whatever width it was dragged to */
+.panelPane > aside {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* No grip: the panel's left border is the handle. A wider invisible strip makes it easy to grab,
+   and a primary line shows on hover, focus and while dragging. */
+.handle {
+  z-index: 4;
+  overflow: visible;
+}
+
+.handle::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -4px;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -1px;
+  width: 2px;
+  background: var(--text-primary-default);
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.handle:hover::after,
+.handle:focus-visible::after,
+.handle:active::after {
+  opacity: 1;
+}
+
+.splitter:not([data-panel]) .handle {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::after {
+    transition: none;
+  }
 }

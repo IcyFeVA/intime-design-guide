@@ -127,7 +127,9 @@ export const workforceTokens: WorkforceToken[] = [
   t('--workforce-stacked-row-height', '28px', 'size', 'Row height in the Stacked view with one assignment: the bar plus 6px above and below.'),
   t('--workforce-day-max-width', '800px', 'size', 'Widest the grid gets for one day, names included. It is centered, as in the calendar’s day view.'),
   t('--workforce-header-height', '56px', 'size', 'Height of the date row, which stays pinned while the grid scrolls.'),
-  t('--workforce-panel-width', '380px', 'size', 'Width of the details panel on the right.'),
+  t('--workforce-panel-width', '380px', 'size', 'Default width of the details panel on the right. Drag its left edge to resize it; double-click the edge to reset.'),
+  t('--workforce-panel-min-width', '380px', 'size', 'Narrowest the details panel can be dragged: its default width, since the times row doesn’t fit in less.'),
+  t('--workforce-panel-max-width', '720px', 'size', 'Widest the details panel can be dragged.'),
   t('--workforce-selected-bg', 'var(--background-primary-light)', 'color', 'Background of a selected cell, around its shift.'),
   t('--workforce-selected-border', 'var(--text-primary-default)', 'color', 'Thick outline around a selected range of cells.'),
   t('--workforce-active-outline', 'var(--background-primary-filled)', 'color', 'Inner outline of the active cell within a larger range, the one the panel and the keyboard work on.'),
@@ -150,6 +152,8 @@ const tokenPx = (name: string) => parseFloat(workforceTokens.find((token) => tok
 export const LABEL_WIDTH = tokenPx('--workforce-label-width')
 export const LABEL_WIDTH_NARROW = tokenPx('--workforce-label-width-narrow')
 export const PANEL_WIDTH = tokenPx('--workforce-panel-width')
+export const PANEL_MIN_WIDTH = tokenPx('--workforce-panel-min-width')
+export const PANEL_MAX_WIDTH = tokenPx('--workforce-panel-max-width')
 export const DAY_MAX_WIDTH = tokenPx('--workforce-day-max-width')
 
 /**

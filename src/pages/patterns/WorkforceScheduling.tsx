@@ -377,7 +377,7 @@ export default function WorkforceScheduling() {
         </Table.ScrollContainer>
 
         <Text size="sm" fw={600} mb="xs" mt="lg">Examples</Text>
-        <Text size="sm" mb="sm">Day column width and layout for common screens, with the navigation collapsed. With the panel open, the grid is {PANEL_WIDTH}px narrower. 1512 × 982 is the target (a 14-inch MacBook).</Text>
+        <Text size="sm" mb="sm">Day column width and layout for common screens, with the navigation collapsed. With the panel open, the grid is {PANEL_WIDTH}px narrower, or more if the panel was widened. 1512 × 982 is the target (a 14-inch MacBook).</Text>
         <Table.ScrollContainer minWidth={720} className="doc-table">
           <Table verticalSpacing="sm" horizontalSpacing="md">
             <Table.Thead>
@@ -423,7 +423,7 @@ export default function WorkforceScheduling() {
         description="Everything about the panel beside the grid: what it shows, how a person’s day is made of segments, how editing and saving work, and how to type times."
       />
 
-      <Section id="panel" title="What it shows" description="The panel sits beside the grid, which gets narrower, so the schedule stays in view while you edit. It follows the selection.">
+      <Section id="panel" title="What it shows" description="The panel sits beside the grid, which gets narrower, so the schedule stays in view while you edit. It follows the selection. Drag its left edge to make it wider; double-click the edge to reset it.">
         <Table.ScrollContainer minWidth={640} className="doc-table">
           <Table verticalSpacing="sm" horizontalSpacing="md">
             <Table.Thead><Table.Tr><Table.Th w={130}>Shows</Table.Th><Table.Th>When you select</Table.Th><Table.Th>Content</Table.Th><Table.Th w={150}>Buttons</Table.Th></Table.Tr></Table.Thead>
