@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Select, Stack } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import { formatHeader, segmentHours, segmentKind, type Chip, type Segment } from '../../schedule/data'
@@ -73,6 +73,21 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
   const people = usePanelPeople()
 
   const [selectedId, setSelectedId] = useState<string | null>((blocks[item.line] ?? blocks[0])?.[0]?.id ?? null)
+  /*
+   * The panel and the grid select the same assignment. Selecting another line of this day in the grid selects its
+   * first segment here; selecting a segment of another assignment here (or adding one) selects its line in the grid.
+   */
+  const [gridLine, setGridLine] = useState(item.line)
+  if (gridLine !== item.line) {
+    setGridLine(item.line)
+    const segments = blocks[item.line]
+    if (segments && !segments.some((segment) => segment.id === selectedId)) setSelectedId(segments[0].id)
+  }
+  const follow = useRef(false)
+  const selectSegment = (id: string | null) => {
+    follow.current = true
+    setSelectedId(id)
+  }
   const [note, setNote] = useState<{ id: string; text: string; undo: boolean } | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
   /** A blank day's new assignment, until Assign saves it, and the branch picked for it (null: the home branch) */
@@ -123,7 +138,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
         : { id, code: watch.code, start: watch.start, end: watch.end }
     const error = save([...items, { segment, from: last ? last.from : item.blocks.length }], id)
     if (error) onPreview(`Add segment (${error})`)
-    else setSelectedId(id)
+    else selectSegment(id)
   }
 
   const deleteBlock = (index: number) => {
@@ -176,6 +191,13 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
 
   const blockOf = (id: string | undefined) => blocks.findIndex((segments) => segments.some((segment) => segment.id === id))
   const selectedBlock = blockOf(selected?.id)
+  // After the panel picked a segment, the grid selects the line that holds it
+  const { onSelectLine } = people
+  useEffect(() => {
+    if (!follow.current) return
+    follow.current = false
+    if (selectedBlock >= 0 && selectedBlock !== item.line) onSelectLine?.(member.id, day, selectedBlock)
+  }, [selectedBlock, item.line, member.id, day, onSelectLine])
   const selectedChip = item.blocks[selectedBlock] ?? null
   /** Set outside scheduling (e.g. a court date): shown, not edited */
   const readOnly = !!selectedChip?.locked
@@ -211,7 +233,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
       const error = save([...items, { segment: { id, code: leave.code, start: leave.start, end: leave.end }, from: item.blocks.length }])
       if (error) return error
     }
-    setSelectedId(id)
+    selectSegment(id)
     setLeaveOpen(false)
     return null
   }
@@ -267,7 +289,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
         hint={readOnly || selectedBlock < 0 ? undefined : 'Pick someone else to move this assignment to them'}
         onPreview={onPreview}
       />
-      <WarningStack warnings={warnings} onSelectBlock={(index) => { if (blocks[index]?.[0]) setSelectedId(blocks[index][0].id) }} />
+      <WarningStack warnings={warnings} onSelectBlock={(index) => { if (blocks[index]?.[0]) selectSegment(blocks[index][0].id) }} />
       {blank && !leaveOpen && (
         <DraftForm
           value={draft}
@@ -287,7 +309,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
             <SegmentList
               blocks={blocks}
               selectedId={selected?.id ?? null}
-              onSelect={setSelectedId}
+              onSelect={selectSegment}
               handlers={handlers}
               note={note && noteBlock >= 0 ? { block: noteBlock, text: note.text, onUndo: note.undo ? () => { setNote(null); onUndo() } : undefined } : null}
               blockActions={{ day, onMove: moveBlock, onDelete: deleteBlock }}
@@ -327,7 +349,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
                 description="Each assignment on this day has its own."
                 data={blocks.map((segments, index) => ({ value: String(index), label: `${segments[0].code} ${spanOf(segments)}` }))}
                 value={String(selectedBlock)}
-                onChange={(value) => { if (value !== null) setSelectedId(blocks[Number(value)][0].id) }}
+                onChange={(value) => { if (value !== null) selectSegment(blocks[Number(value)][0].id) }}
                 allowDeselect={false}
                 classNames={{ input: 'tabular' }}
               />

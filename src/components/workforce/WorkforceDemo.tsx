@@ -17,7 +17,7 @@ import {
   applyEdits, dayKey, findUnit, findWatch, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
 } from './data'
-import { HEADER_ROW, assignDay, buildGridModel, panelContent, type AssignSource } from './model'
+import { HEADER_ROW, assignDay, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
 import { useGridSelection, type CellRef, type GridActivation, type GridContextTarget } from './useGridSelection'
 import { useScheduleEdits } from './useScheduleEdits'
 import WorkforceGrid from './WorkforceGrid'
@@ -295,6 +295,7 @@ export default function WorkforceDemo() {
       setHint(status)
       revealCell({ member: to.member, day: to.day, match: (chip) => chip.segments.some((segment: WorkforceSegment) => segment.id === to.segment) })
     },
+    onSelectLine: (member, day, line) => selection.select({ row: memberRowKey(member, line), day }),
   }
 
   /* Copy and paste (the context menu, Ctrl/⌘ C and V in the grid, and the bulk panel's Paste) */

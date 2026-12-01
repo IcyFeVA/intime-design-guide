@@ -14,6 +14,7 @@ export const changelog: ChangelogEntry[] = [
     page: '/patterns/workforce-scheduling',
     summary: 'One Activity field (the shift code), and blank cells show every field from the start.',
     changes: [
+      'On a day with several assignments, the panel and the grid now select the same one: selecting another line in the grid selects its segment in the panel, and selecting a segment of another assignment in the panel selects its line in the grid.',
       'Blank cells show the segment list too: one PatD segment to start, Add segment for more, and the selected segment’s times and fields below.',
       'Several cells with the same segments (same activities in the same order) show them as one list. Times that differ read “Mixed”. Selecting a segment changes it on every cell, and Add, Delete and Cancel segment act on all of them.',
       'Blank cells get + Set actual too. With several blank days there is no actual date field: each day’s actual times are on that day.',
