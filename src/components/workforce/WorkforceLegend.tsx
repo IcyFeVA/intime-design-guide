@@ -8,6 +8,8 @@ import DetailedChip from './DetailedChip'
 import OpenShiftChip from './OpenShiftChip'
 import StackedChip from './StackedChip'
 import { WithAttachmentMark } from './AttachmentMark'
+import DayNoteChip from './DayNoteChip'
+import { noAttachments } from './attachments'
 import classes from './Workforce.module.css'
 
 const chips: Partial<Record<LegendKey, Chip>> = {
@@ -23,6 +25,8 @@ const chips: Partial<Record<LegendKey, Chip>> = {
   warning: { segments: [{ code: 'PatD' }] },
   attachments: { segments: [{ code: 'PatD' }] },
 }
+
+const dayNote = { ...noAttachments, note: 'Can be called in after 14:00' }
 
 const openShift = (status: OpenShift['status']): OpenShift => ({
   id: status, day: MOCK_TODAY, watch: 'swing', code: 'PatS', start: 12, end: 22, status, needed: 1, location: 'Sector B',
@@ -40,6 +44,9 @@ function Specimen({ item, view }: { item: LegendKey; view: ViewDensity }) {
         <TriangleAlert size={16} strokeWidth={2} className={classes.warnMark} aria-hidden="true" />
       </span>
     )
+  }
+  if (item === 'dayNote') {
+    return <DayNoteChip held={dayNote} cells={view === 'compact' ? 'codes' : view} density="comfortable" />
   }
   if (item === 'attachments') {
     return (

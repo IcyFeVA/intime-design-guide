@@ -613,20 +613,9 @@
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
-/* A row pinned above the tree (e.g. Custom tag…), set off from it by a line */
-.treeOption[data-action] {
-  position: relative;
-  margin-bottom: 5px;
+/* An action row in a folder (e.g. Custom vehicle…): primary color, a + in the chevron slot (highlighted: the usual colors) */
+.treeOption[data-action]:not([data-combobox-selected]) {
   color: var(--text-primary-default);
-}
-
-.treeOption[data-action]::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -3px;
-  border-bottom: 1px solid var(--border-default);
-  pointer-events: none;
 }
 
 .treeOption[data-action] .treeToggle {
@@ -677,6 +666,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.attachHint {
+  line-height: 1.4;
 }
 
 .attachHeading {

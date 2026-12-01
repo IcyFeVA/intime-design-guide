@@ -11,6 +11,26 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Custom tags belong to a category.',
+    changes: [
+      'Each tag category starts with its own custom row: Custom vehicle…, Custom radio… and Custom court file…. It replaces the single Custom tag row.',
+      'A custom tag keeps its category and shows as “Vehicle · Car 4452”, like a listed tag.',
+      'While you search, a category with matches keeps its custom row. When nothing matches, every category offers what you typed.',
+    ],
+  },
+  {
+    date: '2026-12-01',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Empty cells and several selected cells get the Attachments tab.',
+    changes: [
+      'An empty day holds tasks and a note. Tags and assets still need an assignment. When one is added, the day’s tasks and note move onto it.',
+      'With several cells selected, the Attachments tab shows what every cell has. Adding or removing saves on all of them; tags and assets go only on cells with an assignment.',
+      'Proposal: an empty day with attachments shows as a muted cell, like a court date, with the first task or the note instead of a code, and the folded corner. A new legend row explains it.',
+    ],
+  },
+  {
+    date: '2026-12-01',
     page: null,
     summary: 'Empty & Loading States is hidden from the navigation and search for now.',
   },

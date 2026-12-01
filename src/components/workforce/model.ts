@@ -4,7 +4,7 @@ import {
   type WorkforceSort,
 } from './data'
 import { dayWarnings } from './warnings'
-import { attachmentsOf, mergeAttachments, type WorkforceChip } from './attachments'
+import { attachmentCount, attachmentsOf, mergeAttachments, type Attachments, type WorkforceChip } from './attachments'
 
 /* ------------------------------------------------------------------ */
 /* Grid model: the rendered rows, worked out once per structure change */
@@ -36,6 +36,8 @@ export type GridRow =
   | { kind: 'staffing'; key: string; watch: Watch; metric: StaffingMetric }
   | {
     kind: 'member'; key: string; watch: Watch; member: WorkforceMember; line: number; overflow: boolean; cells: (Chip | null)[]
+    /** Per day: an empty day's tasks and note (first line only), or null when there are none */
+    held: (Attachments | null)[]
     /** Per day: the warnings about this line's cell (see `dayWarnings`), joined for its label, or null */
     warnings: (string | null)[]
   }
@@ -110,7 +112,12 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
           const titles = list.filter((warning) => warning.blocks.includes(line)).map((warning) => warning.title)
           return titles.length ? titles.join('; ') : null
         })
-        rows.push({ kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells: chipsByDay.map((chips) => chips[line] ?? null), warnings })
+        const held = days.map((day, index) => {
+          if (line > 0 || chipsByDay[index].length) return null
+          const attachments = member.dayAttachments(day)
+          return attachmentCount(attachments) ? attachments : null
+        })
+        rows.push({ kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells: chipsByDay.map((chips) => chips[line] ?? null), held, warnings })
       }
     }
   }
@@ -307,7 +314,9 @@ export function assignDay(chips: Chip[], lines: number[], source: Chip): { chips
 export type PanelItem =
   | { kind: 'open-shift'; key: string; day: number; shift: OpenShift }
   /** A person's day: every block, and the line that was selected (`chip` is that line's cell, or null when empty) */
-  | { kind: 'day'; key: string; day: number; member: WorkforceMember; watch: Watch; blocks: Chip[]; line: number; chip: Chip | null }
+  | { kind: 'day'; key: string; day: number; member: WorkforceMember; watch: Watch; blocks: Chip[]; line: number; chip: Chip | null
+    /** The day's own tasks and note, while it has no assignment */
+    held: Attachments }
 
 export type PanelContent =
   | { mode: 'none' }
@@ -325,7 +334,7 @@ export function panelItem(model: GridModel, row: string, day: number): PanelItem
   }
   if (gridRow.kind === 'member') {
     const { member, watch, line } = gridRow
-    return { kind: 'day', key, day, member, watch, blocks: member.chips(day), line, chip: gridRow.cells[index] }
+    return { kind: 'day', key, day, member, watch, blocks: member.chips(day), line, chip: gridRow.cells[index], held: member.dayAttachments(day) }
   }
   return null
 }

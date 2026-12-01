@@ -5,7 +5,7 @@ import type { CalendarEvent } from '../calendar/events'
 /* Attachments: tags, assets, tasks and a note on one assignment (block) */
 /* ------------------------------------------------------------------ */
 
-/** A tag or an asset: a value picked from a category ("Vehicle" › "Car 4417"). Custom tags have the category `Custom`. */
+/** A tag or an asset: a value from a category ("Vehicle" › "Car 4417"). A custom tag keeps its category and holds what the scheduler typed. */
 export interface AttachmentPick {
   id: string
   category: string
@@ -60,14 +60,41 @@ export function mergeAttachments(list: Attachments[]): Attachments | undefined {
   }
 }
 
-/** The category tags use for free text */
-export const CUSTOM_CATEGORY = 'Custom'
+/* ------------------------------------------------------------------ */
+/* An empty day (no assignment) holds tasks and a note only. Tags and  */
+/* assets describe an assignment, so they need one.                    */
+/* ------------------------------------------------------------------ */
 
-/** Tag values by category. Tags label the assignment; "Custom…" adds free text. */
+/** What each kind of cell can hold. Empty days: tasks and a note. */
+export type AttachmentKind = keyof Attachments
+export const EMPTY_DAY_KINDS: AttachmentKind[] = ['tasks', 'note']
+export const ALL_KINDS: AttachmentKind[] = ['tags', 'assets', 'tasks', 'note']
+
+/** Only what an empty day can hold */
+export const dayPart = (attachments: Attachments): Attachments => ({ ...noAttachments, tasks: attachments.tasks, note: attachments.note })
+
+/**
+ * An assignment lands on a day that held tasks or a note: they move onto it (its first block that isn't locked,
+ * else the first), so nothing is lost. The day's own attachments are then empty.
+ */
+export function withDayAttachments(chips: Chip[], day: Attachments): Chip[] {
+  if (!chips.length || !attachmentCount(day)) return chips
+  const target = Math.max(0, chips.findIndex((chip) => !chip.locked))
+  return chips.map((chip, index) => (index === target ? { ...chip, attachments: mergeAttachments([attachmentsOf(chip), day]) } : chip))
+}
+
+/** Tag values by category. Tags label the assignment; each category's "Custom …" row adds free text to it. */
 export const tagCategories: Record<string, string[]> = {
   Vehicle: ['Lambo 05', 'Car 4417', 'Marked car', 'Unmarked car', 'Motorcycle'],
   Radio: ['Channel 3 - Dispatch', 'Channel 5 - Precinct', 'Channel 7 - Tactical'],
   'Court file': ['#PKXD393', '#PKXD402', '#QRTB118', '#QRTB131'],
+}
+
+/** The custom tag field's placeholder per category */
+export const customTagExamples: Record<string, string> = {
+  Vehicle: 'e.g. Car 4452',
+  Radio: 'e.g. Channel 9 - Events',
+  'Court file': 'e.g. #PKXD517',
 }
 
 /** Asset inventory by category. Assets come from the inventory only (no free text). */
@@ -91,6 +118,22 @@ export const haddadFriday: Attachments = {
   tasks: [{ id: 'k1', day: dayOf(2026, 6, 5), title: 'Return radio to the desk', kind: 'task', start: 16, reminders: [{ when: 'Day of event' }] }],
   note: 'Covering Sector C until 10:00 while Patrol D4 is at the Barclays detail. Car 4417 is back from service: check the light bar before roll call.',
 }
+
+/**
+ * Empty days with tasks or a note (`memberId@day`, as `dayKey`). Kowalski, Mon Jun 1: the day before her grand jury.
+ * Haddad, Sat Jun 6: a day off he can be called in on.
+ */
+export const emptyDayAttachments: ReadonlyMap<string, Attachments> = new Map([
+  [`kowalski@${dayOf(2026, 6, 1)}`, {
+    ...noAttachments,
+    tasks: [{ id: 'k2', day: dayOf(2026, 6, 1), title: 'Pick up the subpoena at the DA’s office', kind: 'task', start: 10, reminders: [{ when: 'Day of event' }] }],
+    note: 'Grand jury tomorrow, room 512. ADA Ruiz will call to go over the arrest report.',
+  }],
+  [`haddad@${dayOf(2026, 6, 6)}`, {
+    ...noAttachments,
+    note: 'Off, but can be called in after 14:00 for the Barclays Center detail.',
+  }],
+])
 
 /** A court date's file and note, set by the court with the assignment */
 export const courtDate = (file: string, note: string): Attachments => ({

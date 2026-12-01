@@ -4,7 +4,7 @@ import {
   PARTIAL_OVERTIME_HOURS, coverageLevel, formatHour, dayOf, formatHeader, rand, segmentHours, segmentKind, weekdayIndex, type Chip, type DayCoverage, type Segment,
 } from '../schedule/data'
 import type { EmployeeProfile } from '../schedule/profiles'
-import { courtDate, haddadFriday, type Attachments, type WorkforceChip } from './attachments'
+import { courtDate, emptyDayAttachments, haddadFriday, noAttachments, type Attachments, type WorkforceChip } from './attachments'
 
 /* ------------------------------------------------------------------ */
 /* Workforce Scheduling mock data: one patrol unit in three watches.   */
@@ -33,6 +33,8 @@ export interface WorkforceMember {
   watch: WatchId
   /** Cells per day. A second cell on the same day goes to an extra row. */
   chips: (day: number) => Chip[]
+  /** Tasks and a note on a day without an assignment. They move onto the first assignment that lands on the day. */
+  dayAttachments: (day: number) => Attachments
 }
 
 export interface WatchCoverage extends DayCoverage {
@@ -106,9 +108,14 @@ export type OpenShiftEdit = Partial<Pick<OpenShift, 'code' | 'start' | 'end' | '
 export interface ScheduleEdits {
   days: ReadonlyMap<string, Chip[]>
   open: ReadonlyMap<string, OpenShiftEdit>
+  /** Empty days' tasks and note (`memberId@day`) */
+  dayAttachments: ReadonlyMap<string, Attachments>
 }
 
-export const noEdits: ScheduleEdits = { days: new Map(), open: new Map() }
+export const noEdits: ScheduleEdits = { days: new Map(), open: new Map(), dayAttachments: new Map() }
+
+/** An empty day's tasks and note, before edits */
+export const baseDayAttachments = (key: string): Attachments => emptyDayAttachments.get(key) ?? noAttachments
 export const dayKey = (memberId: string, day: number) => `${memberId}@${day}`
 
 /** The cell's last segment that ends after midnight (end past 24), if any: the shift runs into the next day */
@@ -267,6 +274,7 @@ const buildMembers = (watch: WatchId): WorkforceMember[] => specs[watch].map(([i
   lacks,
   watch,
   chips: week ? curated(watchSeeds[watch] + index, watch, offset, week) : rotation(watchSeeds[watch] + index, watch, offset),
+  dayAttachments: (day: number) => baseDayAttachments(`${id}@${day}`),
 }))
 
 /* ------------------------------------------------------------------ */
@@ -378,11 +386,12 @@ export function syncOvertime(chips: Chip[]): Chip[] {
 }
 
 export function applyEdits(edits: ScheduleEdits): Watch[] {
-  if (!edits.days.size) return watches
+  if (!edits.days.size && !edits.dayAttachments.size) return watches
   return watches.map((base) => {
     const members = base.members.map((member) => ({
       ...member,
       chips: (day: number) => edits.days.get(dayKey(member.id, day)) ?? member.chips(day),
+      dayAttachments: (day: number) => edits.dayAttachments.get(dayKey(member.id, day)) ?? member.dayAttachments(day),
     }))
     return { ...base, members, coverage: watchCoverage(members, base.id, base.start, base.end) }
   })

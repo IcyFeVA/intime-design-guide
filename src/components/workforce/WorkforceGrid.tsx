@@ -12,8 +12,9 @@ import GridContextMenu, { type GridMenuActions } from './GridContextMenu'
 import OpenShiftChip from './OpenShiftChip'
 import DetailedChip from './DetailedChip'
 import StackedChip from './StackedChip'
+import DayNoteChip from './DayNoteChip'
 import { describeOpenShift, overnightSegment, rankLabels, shortName, type OpenShift, type Watch, type WatchId } from './data'
-import { attachmentSummary, attachmentsOf } from './attachments'
+import { attachmentSummary, attachmentsOf, type Attachments } from './attachments'
 import { AttachmentMark, WithAttachmentMark } from './AttachmentMark'
 import { HEADER_ROW, staffingMetrics, type GridModel, type GridRow, type StaffingMetric } from './model'
 import type { GridSelection } from './useGridSelection'
@@ -132,8 +133,10 @@ function OvernightChip({ chip, lastDay, attached, children }: { chip: Chip; last
   )
 }
 
-const MemberCell = memo(function MemberCell({ chip, name, overflow, warning, cells, overnight, lastDay, found, ...state }: CellState & {
+const MemberCell = memo(function MemberCell({ chip, held, name, overflow, warning, cells, overnight, lastDay, found, ...state }: CellState & {
   chip: Chip | null
+  /** No assignment, but tasks or a note on the day */
+  held: Attachments | null
   name: string
   overflow: boolean
   warning: string | null
@@ -145,7 +148,7 @@ const MemberCell = memo(function MemberCell({ chip, name, overflow, warning, cel
 }) {
   const context = `${name}, ${formatHeader(state.day)}`
   const late = chip && overnight ? overnightSegment(chip) : undefined
-  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : null
+  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : attachmentSummary(held ?? undefined)
   const content = chip && (
     cells === 'detailed' ? <DetailedChip chip={chip} />
       : cells === 'stacked' ? <StackedChip chip={chip} />
@@ -164,6 +167,8 @@ const MemberCell = memo(function MemberCell({ chip, name, overflow, warning, cel
         late
           ? <OvernightChip chip={chip} lastDay={lastDay} attached={!!attached}>{content}</OvernightChip>
           : <WithAttachmentMark attached={!!attached}>{content}</WithAttachmentMark>
+      ) : held ? (
+        <DayNoteChip held={held} cells={cells} density={state.density} />
       ) : state.selectable && (
         <Plus size={18} strokeWidth={1.75} className={classes.add} aria-hidden="true" />
       )}
@@ -435,6 +440,7 @@ export default function WorkforceGrid({
               <MemberCell
                 key={days[index]}
                 chip={chip}
+                held={row.held[index]}
                 name={name}
                 overflow={row.overflow}
                 warning={row.warnings[index]}

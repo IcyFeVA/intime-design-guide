@@ -4,7 +4,8 @@ import { ClipboardPaste, LayoutTemplate, Plus } from 'lucide-react'
 import { formatHeader, formatHour, segmentHours } from '../../schedule/data'
 import type { PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
-import { PanelFooter } from './parts'
+import { PanelFooter, PanelTabs } from './parts'
+import { BulkAttachments } from './BulkAttachments'
 import { LeaveEntry, type LeaveRequest } from './LeaveEntry'
 import { BulkFields } from './BulkFields'
 import { BranchSelect } from './BranchSelect'
@@ -13,7 +14,7 @@ import { draftChips, draftLabel, newDraft, type Draft } from './draft'
 import { HOME_BRANCH } from '../data'
 import { SegmentList, type PanelSegment, type SegmentHandlers } from './SegmentList'
 import {
-  addLeave, addSegmentToCells, bulkBranches, bulkSegments, changeBranch, bulkSelection, changeSegments, changeTimes, moveCells, commonValue, deletableCount, deleteAll, deleteRow, ownChips, plural, rowPick, rowSegments, segmentShape,
+  addLeave, addSegmentToCells, bulkAttachmentCount, bulkBranches, bulkSegments, changeBranch, bulkSelection, changeSegments, changeTimes, moveCells, commonValue, deletableCount, deleteAll, deleteRow, ownChips, plural, rowPick, rowSegments, segmentShape,
   type BulkResult, type SegmentChange, type SegmentShape,
 } from './bulk'
 import classes from '../WorkforcePanel.module.css'
@@ -111,7 +112,10 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
 
   return (
     <>
-      <div className={classes.scroll}>
+      <PanelTabs
+        count={bulkAttachmentCount(selection)}
+        attachments={<BulkAttachments selection={selection} onEdit={onEdit} onStatus={onStatus} day={items[0]?.day ?? selection.days[0]?.day} />}
+        details={(
         <div className={classes.body}>
           {blank && mode !== 'leave' && (
             <DraftForm
@@ -148,7 +152,8 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
             />
           )}
         </div>
-      </div>
+        )}
+      />
       <PanelFooter
         onPreview={onPreview}
         onAssign={blank && mode !== 'leave' ? assignAll : undefined}
