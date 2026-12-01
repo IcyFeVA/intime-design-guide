@@ -10,7 +10,7 @@ import { formatSpan } from './panel/format'
 /* Fill: give an open shift to people, picked from a list of candidates */
 /* ------------------------------------------------------------------ */
 
-/** What a person gets when they fill the shift: its segment with its fields (location, activity…), and its branch */
+/** What a person gets when they fill the shift: its segment with its fields (location, customer…), and its branch */
 export function openShiftChip(shift: OpenShift): Chip {
   const segment: WorkforceSegment = { code: shift.code, start: shift.start, end: shift.end, details: shift.details }
   const chip: Chip = { segments: [{ ...segment, details: segmentDetails(segment, findWatch(shift.watch).unit, shift.id, shift.location) } as WorkforceSegment] }

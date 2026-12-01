@@ -21,19 +21,19 @@ type Preview = (action: string) => void
  * Docked panel beside the grid. One cell: tabs with the day's details. Several cells: one shift or field for all of
  * them. Nothing: a hint. Every change saves at once and the grid follows.
  */
-export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, saves, assigning = false, onAssign, onPaste, placement = 'docked', onPlacementChange, onClose, onPreview, people, focusTick = 0, style }: {
+export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, saves, copying = false, onCopy, onPaste, placement = 'docked', onPlacementChange, onClose, onPreview, people, focusTick = 0, style }: {
   content: PanelContent
   /** Save a change (autosave). The grid updates from the edited schedule. */
   onEdit: (commit: EditCommit) => void
   onUndo: () => void
-  /** Says what a bulk action did, in the demo's status line */
+  /** Says what an action did (bulk actions, Assign), in the demo's status line */
   onStatus: (text: string) => void
   /** Counts saves and undos: the panel says "Saved" after one */
   saves: number
-  /** Assign mode is on: the footer's Assign button ends it */
-  assigning?: boolean
-  /** Starts assign mode with a copy of an assignment, or ends it (null) */
-  onAssign: (source: AssignSource | null) => void
+  /** Copy mode is on: the footer's Copy button shows pressed and ends it */
+  copying?: boolean
+  /** Starts copy mode with a copy of an assignment, or ends it (null) */
+  onCopy: (source: AssignSource | null) => void
   /** Pastes copied cells into the selection (the bulk panel's ⋯ › Paste). Missing: nothing is copied. */
   onPaste?: () => void
   /** `docked`: beside the grid, which gets narrower. `drawer`: over the grid's right edge, which keeps its width. */
@@ -60,11 +60,11 @@ export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, save
 
   const editors = (
     <>
-      {content.mode === 'single' && content.kind === 'day' && <DayEditor item={content} onEdit={onEdit} onUndo={onUndo} onPreview={onPreview} assigning={assigning} onAssign={onAssign} key={contentKey} />}
-      {content.mode === 'single' && content.kind === 'open-shift' && <OpenShiftEditor item={content} onEdit={onEdit} onPreview={onPreview} assigning={assigning} onAssign={onAssign} key={contentKey} />}
+      {content.mode === 'single' && content.kind === 'day' && <DayEditor item={content} onEdit={onEdit} onUndo={onUndo} onPreview={onPreview} onStatus={onStatus} copying={copying} onCopy={onCopy} key={contentKey} />}
+      {content.mode === 'single' && content.kind === 'open-shift' && <OpenShiftEditor item={content} onEdit={onEdit} onPreview={onPreview} copying={copying} onCopy={onCopy} key={contentKey} />}
 
       {content.mode === 'bulk' && (
-        <BulkEditor items={content.items} onEdit={onEdit} onPreview={onPreview} onStatus={onStatus} assigning={assigning} onAssign={onAssign} onPaste={onPaste} key={content.items.map((item) => item.key).join()} />
+        <BulkEditor items={content.items} onEdit={onEdit} onPreview={onPreview} onStatus={onStatus} onPaste={onPaste} key={content.items.map((item) => item.key).join()} />
       )}
     </>
   )

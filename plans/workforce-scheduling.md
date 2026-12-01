@@ -350,8 +350,8 @@ Prototype screenshot: `public/figma/workforce-scheduling-panel-blocks.png` (J. A
 - **Save model** (review item 9). This **replaces** "The grid data never changes" from the 2026-11-23 decisions.
   - **Autosave**: a field saves when you leave it. The demo keeps an editable copy of the mock data, so the grid re-splits cells and lines live, toolbar Undo works, and Reset demo restores it.
   - Invalid times aren't saved: the field shows an error and the last valid value is kept.
-  - The footer is the same everywhere: **Assign + Leave + ⋯ (History, Delete)**, with buttons that don't apply disabled.
-  - **Assign** on a filled cell copies the shift into an assign mode: click cells to give them the shift, Escape ends it.
+  - ~~The footer is the same everywhere: **Assign + Leave + ⋯ (History, Delete)**, with buttons that don't apply disabled.~~ Changed 2026-11-30: only the actions that apply show (see "Assign saves a draft, copy to cells").
+  - ~~**Assign** on a filled cell copies the shift into an assign mode~~ Moved to the copy button 2026-11-30: click cells to give them the shift, Escape ends it.
   - **Leave** opens an inline leave entry (type, All day or from–to, defaulting to the expanded block).
   - Assign mode replaces a filled cell's assignment (Undo reverts), and a drag assigns a range.
 - **Warnings** (review item 7):
@@ -366,8 +366,8 @@ Prototype screenshot: `public/figma/workforce-scheduling-panel-blocks.png` (J. A
   - This needs a new legend item (`legendItems`).
 - **Bulk** (review item 12):
   - No list of the selected cells.
-  - A shift code picker + "Assign to N", then a collapsed "Change fields" section that autosaves to every selected cell.
-  - Footer: Assign + Leave + ⋯ (Load from template, Paste, History, Delete all with a confirm).
+  - ~~A shift code picker + "Assign to N", then~~ a collapsed "Change fields" section that autosaves to every selected cell. (2026-11-30: all-blank selections get the new-assignment form and "Assign to N" in the footer instead; others only Change fields.)
+  - Footer: ~~Assign +~~ Leave + ⋯ (Load from template, Paste, History, Delete all with a confirm).
   - The selection help line moves to the Blank empty state.
 - **Tabs and Attachments** (review items 1 and 13). These override the free-text and two-dropdown descriptions in "Attachments tab" below.
   - Two tabs: Details · Attachments (n); the latest note also shows read-only at the end of Details.
@@ -540,6 +540,24 @@ Prototype: `public/figma/workforce-scheduling-panel-attachments.png` (S. Kowalsk
 - **Notes**: the Notes tab moves in here as a fourth section (the user's decision). The tab's count covers all four sections.
 - Mock data to add: tag categories (Vehicle, Radio, Court file, Custom…) and asset categories (Vehicle, Radio, Body camera…), each with 3–6 police/fire values (e.g. "Car 4417", "Engine 12", "Radio R-208").
 
+### Assign saves a draft, copy to cells (2026-11-30, user)
+
+Decided with the user: **buttons that can't be used are hidden, not disabled.** Assign becomes a save button for blank cells; assign mode moves to its own button.
+
+- [x] `PanelFooter` (`panel/parts.tsx`): `onAssign` (missing = hidden), `assignLabel`, `onCopy` (missing = hidden), `copying`. "Done assigning" is gone. When Assign is hidden, Leave takes the width.
+- [x] **Blank cells** (`panel/DraftForm.tsx`, helpers `draftFor`/`draftChip` in `panel/draft.ts`): Branch + Shift (`workingCodeOptions`, "Choose…"). Once a shift is picked: `TimesCard` (no actual, no Move day; no date field for several days, `TimesCard`'s `day` is now optional) and `SegmentFields showCode={false}`. Activity and Location come from the shift; Customer, Hours modifier, Unit and Rank start empty ("Choose…"; `SegmentDetails` now allows null for those four, `ReadOnlyFields` shows "—"). Bank this time stays as it was. Nothing saves until Assign (one cell: "Assign"; several, all blank: "Assign to N", one commit via `assignDay`). The status line says what was assigned.
+- [x] **Filled cells and open shifts**: no Assign; fields autosave as before.
+- [x] **Copy to other cells**: footer `ActionIcon` (`CopyPlus`) on one filled cell (not locked) or one open shift. It starts what was assign mode; pressed (filled, `aria-pressed`) while on, click again ends it. `AssignBar` reads "Copying … Click or drag cells to copy it to them." (`aria-label` "Copy mode"). Internal names (`AssignSource`, `assignDay`, `assignCells`) stay.
+- [x] **Several cells, not all blank**: Branch + Change fields, Leave, ⋯. The shift picker and inline "Assign to N" are gone (`assignCode`/`assignableDays` removed from `bulk.ts`).
+- [x] Page: modes table (new "A blank day" row), `assigning` section rewritten, bulk section; changelog.
+- [x] **Follow-up (2026-11-30, user):** blank cells show every field from the start (times empty, all selects "Choose…", Location too via `SegmentFields isNew`); `Draft` now has nullable `code`/`start`/`end` and `auto` flags: picking a shift fills times and Location unless they were set by hand (`withShift`, `isReady` in `panel/draft.ts`). `TimesCard` takes null times (no error until both are typed). **Activity is removed everywhere** (`SegmentDetails.activity` dropped; `SegmentFields`, `BulkFields`, `ReadOnlyFields`): it follows the shift code, and the not-certified warning uses `activityOf(code)` (O. Petrov now lacks Special detail instead of Special event). Shift code is full width above Location | Customer.
+- [x] **Follow-up 2 (2026-11-30, user):** the draft's picker moved from under Branch to where a filled cell has it (under the times), and **"Shift code" is labeled "Activity"** everywhere (panel, bulk, read-only, bulk status "Activity set to …"). `SegmentFields` always shows it; `isNew` only means empty fields read "Choose…". `DraftForm` passes `onCode` = `withShift`.
+- [x] **Follow-up 3 (2026-11-30, user):** a new draft starts as **PatD** with its times and Location (`DEFAULT_CODE`, `newDraft(seed)` in `panel/draft.ts`), so Assign shows at once.
+- [x] **Follow-up 4 (2026-11-30, user):** several cells (not all blank) show the fields directly under Branch, no "Change fields" collapsible; Leave hides them and shows the framed `LeaveEntry`, as for one cell (the leave section's own collapsible is gone too; `LeaveEntry`'s `framed` prop and the `.bulk*` CSS removed).
+- [x] **Follow-up 5 (2026-11-30, user):** blank cells get + Set actual (`DraftForm` passes `actual`/`onActual`; saved with the draft). `TimesCard`'s actual row works without a `day`: no date field, labels "Actual start"/"Actual end".
+- [x] **Follow-up 6 (2026-11-30, user):** blank cells get the segment list: the draft is now `Chip[]` + `auto` (`newDraft`, `draftSegment`, `draftChips`, `draftLabel` in `panel/draft.ts`), `DraftForm` mirrors `DayEditor` (SegmentList, Add segment touching the last one, delete when more than one, selected segment's times and fields; regrouped with `regroupDay`). `TimesCard` takes numbers again. Several filled cells with the same activities in the same order (`segmentShape`, user: times may differ) show a shared list (`SharedSegments` in `BulkEditor`, row N = each cell's Nth segment by start time, `mixedTimes` in `SegmentList`); the fields edit only the selected row on every cell (user), via a `SegmentPick` (`rowPick`) on `changeSegments`, `changeTimes`, `bulkSegments`; Add segment (`addSegmentToCells`: after each cell's last segment, same activity, 1h), Delete (`deleteRow`, when more than one row) and Cancel/Restore act on all cells. Decided without the user (check): blank, locked or open-shift cells in the selection mean no list; a cell's segments must be one block; a leave row's fields aren't editable in bulk; Move to another day stays whole-assignment. Decided without the user (check): PatD on every watch, even Swing and Night (their own patrol code could be the default instead).
+- Decided without the user (check): a draft is one segment (Add segment appears after Assign); selecting another cell drops the draft without asking; changing the draft's shift moves times and Location along unless they were set by hand; copy is hidden on locked cells and on blank cells; Leave stays shown (disabled) on open shifts; while copy mode is on and a drag selects several cells, the copy button isn't shown (the bar's Done and Esc still stop it).
+
 ## Later (out of scope now, keep room for them)
 
 - Saved filters: actually filter the rows (members need language/certification/OT-list attributes so the counts match).
@@ -557,6 +575,7 @@ Prototype: `public/figma/workforce-scheduling-panel-attachments.png` (S. Kowalsk
 - Panel as a drawer over the grid (built, hidden): bring back the pin in the panel header and document it.
 
 ## Open questions (ask the user when relevant)
+- Assign (2026-11-30): should leaving blank cells with an unsaved draft ask first? Should Leave be hidden (not disabled) on open shifts, like Assign? Should Assign require Customer, Unit etc. before it saves?
 
 - Overnight overlap (proposal, 2026-11-26): some supervisors want a graveyard shift (22:00–08:00) to show on the day with most of its hours. The demo instead keeps it on its start day and adds a tip over the next day's cell (switch in the demo bar, 3 examples in the Night watch). Do stakeholders accept it? If yes: make it the default and drop the switch; decide whether the panel and Day view say "+1" too.
 

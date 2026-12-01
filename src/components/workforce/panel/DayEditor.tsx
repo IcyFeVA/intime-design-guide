@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Select, Stack, Text } from '@mantine/core'
+import { Button, Select, Stack } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import { formatHeader, segmentHours, segmentKind, type Chip, type Segment } from '../../schedule/data'
 import { dayKey, HOME_BRANCH, shortName, type SegmentDetails, type WorkforceSegment } from '../data'
@@ -18,6 +18,8 @@ import { dayWarnings } from '../warnings'
 import { segmentDetails } from './options'
 import { BranchSelect } from './BranchSelect'
 import { formatSpan } from './format'
+import { DraftForm } from './DraftForm'
+import { draftChips, draftLabel, newDraft, type Draft } from './draft'
 import { AttachmentsTab, NoAttachments } from './AttachmentsTab'
 import { attachmentCount, attachmentsOf, type Attachments } from '../attachments'
 import classes from '../WorkforcePanel.module.css'
@@ -51,15 +53,18 @@ function moveNote(before: DaySegment[], after: Chip[], next: DaySegment[], id: s
 /**
  * A person's day in the panel: every segment of the day in one list (each assignment's first segment as the root,
  * the segments that touch it indented), and one form below for the selected segment. Every change saves at once
- * and the grid follows; times that stop touching move the segment to a line of its own.
+ * and the grid follows; times that stop touching move the segment to a line of its own. A blank day shows a new
+ * assignment instead (`DraftForm`), which the footer's Assign saves.
  */
-export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign }: {
+export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, onCopy }: {
   item: DayItem
   onEdit: (commit: EditCommit) => void
   onUndo: () => void
   onPreview: Preview
-  assigning: boolean
-  onAssign: (source: AssignSource | null) => void
+  /** Says what Assign did, in the demo's status line */
+  onStatus: (text: string) => void
+  copying: boolean
+  onCopy: (source: AssignSource | null) => void
 }) {
   const { member, watch, day } = item
   const items = flattenDay(item.blocks)
@@ -70,14 +75,16 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
   const [selectedId, setSelectedId] = useState<string | null>((blocks[item.line] ?? blocks[0])?.[0]?.id ?? null)
   const [note, setNote] = useState<{ id: string; text: string; undo: boolean } | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
-  /** A branch picked on an empty day, for the assignment Add segment or Assign creates next */
+  /** A blank day's new assignment, until Assign saves it, and the branch picked for it (null: the home branch) */
+  const [draft, setDraft] = useState<Draft>(() => newDraft(dayKey(item.member.id, item.day)))
   const [newBranch, setNewBranch] = useState<string | null>(null)
+  const blank = item.blocks.length === 0
 
   const selected = items.find((entry) => entry.segment.id === selectedId)?.segment ?? items[0]?.segment ?? null
 
-  /** Regroup and save. Returns an error and saves nothing when segments clash. `fresh` is the template for a new block. */
-  const save = (next: DaySegment[], focusId?: string, fresh?: Chip): string | null => {
-    const result = regroupDay(fresh ? [...item.blocks, fresh] : item.blocks, next, focusId)
+  /** Regroup and save. Returns an error and saves nothing when segments clash. */
+  const save = (next: DaySegment[], focusId?: string): string | null => {
+    const result = regroupDay(item.blocks, next, focusId)
     if (result.error) return result.error
     const text = focusId ? moveNote(items, result.chips, next, focusId) : null
     setNote(text && focusId ? { id: focusId, text, undo: true } : null)
@@ -114,8 +121,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
       : other
         ? { id, code: watch.code, start: segmentHours(other.segment).end + 1, end: segmentHours(other.segment).end + 2 }
         : { id, code: watch.code, start: watch.start, end: watch.end }
-    const fresh = newBranch ? { segments: [], branch: newBranch } : undefined
-    const error = save([...items, { segment, from: last ? last.from : item.blocks.length }], id, fresh)
+    const error = save([...items, { segment, from: last ? last.from : item.blocks.length }], id)
     if (error) onPreview(`Add segment (${error})`)
     else setSelectedId(id)
   }
@@ -156,8 +162,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
 
   /** Branch belongs to the assignment: another branch makes it out of branch (muted, not counted in staffing) */
   const setBranch = (value: string | null) => {
-    if (!value) return
-    if (selectedBlock < 0) return setNewBranch(value === HOME_BRANCH ? null : value)
+    if (!value || selectedBlock < 0) return
     onEdit({
       days: [[key, item.blocks.map((chip, index) => {
         if (index !== selectedBlock) return chip
@@ -211,13 +216,17 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
     return null
   }
 
-  /** Assign: copy the selected assignment into assign mode. An empty day first gets the watch's regular shift. */
-  const startAssign = () => {
-    const from = `${shortName(member)}, ${formatHeader(day)}`
-    if (selectedChip) return onAssign({ chip: selectedChip, from })
-    const chip: Chip = { segments: [{ code: watch.code, start: watch.start, end: watch.end }], ...(newBranch && { branch: newBranch }) }
-    onEdit({ days: [[key, [chip]]] })
-    onAssign({ chip, from })
+  /** Copy to other cells: copy mode with the selected assignment */
+  const startCopy = () => {
+    if (selectedChip) onCopy({ chip: selectedChip, from: `${shortName(member)}, ${formatHeader(day)}` })
+  }
+
+  /** Assign: save a blank day's new assignment. The panel then shows it like any filled day. */
+  const assign = () => {
+    setDraft(newDraft(key))
+    setNewBranch(null)
+    onEdit({ days: [[key, draftChips(draft, newBranch)]] })
+    onStatus(`Assigned ${draftLabel(draft)} to ${shortName(member)}, ${formatHeader(day)}. Undo reverts it.`)
   }
 
   const form = selected && (() => {
@@ -259,10 +268,22 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
         onPreview={onPreview}
       />
       <WarningStack warnings={warnings} onSelectBlock={(index) => { if (blocks[index]?.[0]) setSelectedId(blocks[index][0].id) }} />
-      <BranchSelect value={(selectedChip ? selectedChip.branch : newBranch) ?? HOME_BRANCH} onChange={setBranch} readOnly={readOnly} />
-      <Stack gap={4}>
-        {blocks.length
-          ? (
+      {blank && !leaveOpen && (
+        <DraftForm
+          value={draft}
+          onChange={setDraft}
+          branch={newBranch ?? HOME_BRANCH}
+          onBranch={(value) => setNewBranch(value === HOME_BRANCH ? null : value)}
+          seed={key}
+          day={day}
+          onPreview={onPreview}
+        />
+      )}
+      {blank && leaveOpen && <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} />}
+      {!blank && (
+        <>
+          <BranchSelect value={selectedChip?.branch ?? HOME_BRANCH} onChange={setBranch} readOnly={readOnly} />
+          <Stack gap={4}>
             <SegmentList
               blocks={blocks}
               selectedId={selected?.id ?? null}
@@ -272,15 +293,15 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
               blockActions={{ day, onMove: moveBlock, onDelete: deleteBlock }}
               blockInfo={blockInfo}
             />
-          )
-          : <Text size="sm" c="dimmed">No assignment on this day yet.</Text>}
-        <Button variant="subtle" size="xs" leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={addSegment}>
-          Add segment
-        </Button>
-      </Stack>
-      {leaveOpen
-        ? <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} />
-        : form}
+            <Button variant="subtle" size="xs" leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={addSegment}>
+              Add segment
+            </Button>
+          </Stack>
+          {leaveOpen
+            ? <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} />
+            : form}
+        </>
+      )}
     </div>
   )
 
@@ -321,9 +342,9 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, assigning, onAssign
       <PanelTabs details={details} attachments={attachmentsTab} count={attachmentCount(attachments)} note={attachments.note} />
       <PanelFooter
         onPreview={onPreview}
-        onAssign={assigning ? () => onAssign(null) : startAssign}
-        canAssign={!readOnly}
-        assigning={assigning}
+        onAssign={blank && !leaveOpen ? assign : undefined}
+        onCopy={!blank && selectedChip && !readOnly ? (copying ? () => onCopy(null) : startCopy) : undefined}
+        copying={copying}
         onLeave={() => setLeaveOpen(true)}
         canLeave={!leaveOpen}
         deleteLabel={selectedChip?.segments.every(isLeave) ? 'Delete leave' : 'Delete assignment'}

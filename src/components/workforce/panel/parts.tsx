@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Anchor, Button, Menu, Tabs, Text, Tooltip } from '@mantine/core'
-import { ArrowUpRight, Check, Ellipsis, History, Lock, PlaneTakeoff, Plus, StickyNote, Trash2 } from 'lucide-react'
+import { ArrowUpRight, CopyPlus, Ellipsis, History, Lock, PlaneTakeoff, Plus, StickyNote, Trash2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Chip } from '../../schedule/data'
 import { NoteText } from './AttachmentsTab'
@@ -8,15 +8,19 @@ import classes from '../WorkforcePanel.module.css'
 type Preview = (action: string) => void
 
 /**
- * The same footer in every state: Assign, Leave and more. Buttons that don't apply are disabled.
- * Assign starts assign mode (click cells to give them the shift); while it's on, the button ends it.
+ * The panel's footer: Assign, Leave, Copy to other cells and more. Assign and Copy show only where they can be used:
+ * Assign saves blank cells' new assignment; Copy (one filled cell or open shift) starts copy mode, where each cell
+ * clicked or dragged across gets the assignment. While copy mode is on, the button shows pressed and ends it.
  */
-export function PanelFooter({ onPreview, onAssign, canAssign = true, assigning = false, onLeave, onDelete, deleteLabel = 'Delete', canLeave = true, moreItems }: {
+export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', onCopy, copying = false, onLeave, onDelete, deleteLabel = 'Delete', canLeave = true, moreItems }: {
   onPreview: Preview
-  /** Starts assign mode, or ends it while `assigning`. Missing: Assign is preview only. */
+  /** Saves the new assignment. Missing: no Assign button. */
   onAssign?: () => void
-  canAssign?: boolean
-  assigning?: boolean
+  /** "Assign to 3" for several cells */
+  assignLabel?: string
+  /** Starts copy mode, or ends it while `copying`. Missing: no Copy button. */
+  onCopy?: () => void
+  copying?: boolean
   /** Opens the leave entry. Missing: Leave is preview only. */
   onLeave?: () => void
   /** Missing: Delete is disabled */
@@ -28,14 +32,26 @@ export function PanelFooter({ onPreview, onAssign, canAssign = true, assigning =
 }) {
   return (
     <div className={classes.footer}>
-      {assigning ? (
-        <Button variant="light" color="intime" className={classes.grow} leftSection={<Check size={16} aria-hidden="true" />} onClick={onAssign}>Done assigning</Button>
-      ) : (
-        <Button color="intime" className={classes.grow} leftSection={<Plus size={16} aria-hidden="true" />} onClick={onAssign ?? (() => onPreview('Assign'))} disabled={!canAssign}>
-          Assign
+      {onAssign && (
+        <Button color="intime" className={classes.grow} leftSection={<Plus size={16} aria-hidden="true" />} onClick={onAssign}>
+          {assignLabel}
         </Button>
       )}
-      <Button variant="default" leftSection={<PlaneTakeoff size={16} aria-hidden="true" />} onClick={onLeave ?? (() => onPreview('Leave'))} disabled={!canLeave}>Leave</Button>
+      <Button variant="default" className={onAssign ? undefined : classes.grow} leftSection={<PlaneTakeoff size={16} aria-hidden="true" />} onClick={onLeave ?? (() => onPreview('Leave'))} disabled={!canLeave}>Leave</Button>
+      {onCopy && (
+        <Tooltip label={copying ? 'Stop copying (Esc)' : 'Copy to other cells'}>
+          <ActionIcon
+            variant={copying ? 'filled' : 'default'}
+            color={copying ? 'intime' : undefined}
+            size={36}
+            aria-label="Copy to other cells"
+            aria-pressed={copying}
+            onClick={onCopy}
+          >
+            <CopyPlus size={18} />
+          </ActionIcon>
+        </Tooltip>
+      )}
       <Menu position="top-end" offset={6}>
         <Menu.Target>
           <Tooltip label="More actions">

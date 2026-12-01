@@ -11,6 +11,32 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'One Activity field (the shift code), and blank cells show every field from the start.',
+    changes: [
+      'Blank cells show the segment list too: one PatD segment to start, Add segment for more, and the selected segment’s times and fields below.',
+      'Several cells with the same segments (same activities in the same order) show them as one list. Times that differ read “Mixed”. Selecting a segment changes it on every cell, and Add, Delete and Cancel segment act on all of them.',
+      'Blank cells get + Set actual too. With several blank days there is no actual date field: each day’s actual times are on that day.',
+      'Several cells: the fields show directly under Branch, no longer in a collapsible “Change fields” card. Leave takes their place, as for one cell.',
+      'The old Activity field is gone, and Shift code is now labeled Activity, in the panel, the bulk fields and read-only cells. Certification warnings follow it.',
+      'Blank cells show Branch, times and all fields right away, in the same order as a filled cell. They start as PatD 07:00–17:00 with its Location, the other fields empty (“Choose…”), so Assign is ready at once. Picking another Activity moves the times and Location along unless you changed them.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Assign now saves a new assignment on blank cells. Copying an assignment to other cells has its own button.',
+    changes: [
+      'Blank cells (one, or several that are all blank) show Branch and Shift. Once a shift is picked, its times and fields appear, and Assign (or Assign to N) saves it. Nothing is saved before that.',
+      'A new assignment’s Customer, Hours modifier, Unit and Rank start empty and read “Choose…”. Its Shift field replaces Shift code.',
+      'Filled cells and open shifts have no Assign: their changes save as you make them.',
+      'Copy to other cells (the copy button in the footer) starts what was assign mode, for one filled cell or open shift. The bar over the grid now says “Copying”.',
+      'Several cells that aren’t all blank: Branch and Change fields only. The shift picker and its Assign to N are gone.',
+      'The footer only shows the actions that apply.',
+    ],
+  },
+  {
+    date: '2026-11-30',
     page: null,
     summary: 'Inputs, selects and date fields now look like default buttons, everywhere.',
     changes: [

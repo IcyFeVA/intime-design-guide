@@ -92,11 +92,11 @@ function rest(member: WorkforceMember, day: number, chips: Chip[]): ScheduleWarn
   }
 }
 
-/** Activities the person isn't certified for. A segment's activity is its own field, or its shift code's. */
+/** Activities the person isn't certified for. A segment's activity follows its shift code. */
 function qualifications(member: WorkforceMember, chips: Chip[]): ScheduleWarning[] {
   return (member.lacks ?? []).flatMap((activity) => {
     const hits = chips.flatMap((chip, block) => chip.segments
-      .filter((segment: WorkforceSegment) => isWork(segment) && (segment.details?.activity ?? activityOf(segment.code)) === activity)
+      .filter((segment: WorkforceSegment) => isWork(segment) && activityOf(segment.code) === activity)
       .map((segment) => ({ segment, block })))
     if (!hits.length) return []
     return [{ kind: 'qualification' as const, title: `Not certified for ${activity}`, detail: hits.map((hit) => label(hit.segment)).join(', '), blocks: [...new Set(hits.map((hit) => hit.block))] }]

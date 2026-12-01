@@ -168,8 +168,8 @@
 - **Leave adds a leave entry**: a small inline form with the leave type and "All day" or from–to. The times default to the expanded block. Part of a block becomes a partial leave (nested row); the whole block becomes a full leave.
 - **Footers**:
   - Open shift / live post: **Assign**.
-  - **Every state gets the same footer: Assign + Leave + ⋯** (History, Delete). Buttons that don't apply are disabled (e.g. out of branch, which is read-only).
-- **Assign** on a filled cell **copies the shift and enters an assign mode**: each cell you then click gets the shift, until Escape cancels. On an open shift it assigns the picked employee.
+  - ~~**Every state gets the same footer: Assign + Leave + ⋯** (History, Delete). Buttons that don't apply are disabled (e.g. out of branch, which is read-only).~~ 2026-11-30: only the actions that apply show; see "Assign saves a draft, copy to cells" in `plans/workforce-scheduling.md`.
+- ~~**Assign** on a filled cell~~ **The copy button** (2026-11-30) **copies the shift and enters an assign mode**: each cell you then click gets the shift, until Escape cancels. On an open shift it assigns the picked employee.
 - **Invalid times aren't saved**. The field shows an error ("Overlaps PatD 08:00–16:00") and the last valid value stays saved. Leaving the panel drops the invalid edit.
 - **The demo's grid updates for real** (user). This replaces the old rule "the grid data never changes": the demo keeps an editable copy of the mock data, edits re-split cells and lines live, Undo works, and Reset demo restores the data.
 
@@ -219,8 +219,8 @@
 
 **Outcome** (2026-11-25):
 - Title "6 cells selected". **No list of the selected cells** (the grid shows them).
-- At the top: a **shift code picker + "Assign to 6"**. Below it, a collapsed **"Change fields"** section (Activity, Location, Hours modifier, Unit). With autosave, a field applies to all the selected cells when you leave it, and Undo reverts.
-- **Footer as for one cell**: Assign + Leave + ⋯. The ⋯ holds Load from template, Paste, History and Delete all (red, asks first).
+- ~~At the top: a **shift code picker + "Assign to 6"**.~~ 2026-11-30: gone; all-blank selections get the new-assignment form with "Assign to 6" in the footer. Below it, a collapsed **"Change fields"** section (Activity, Location, Hours modifier, Unit). With autosave, a field applies to all the selected cells when you leave it, and Undo reverts.
+- **Footer as for one cell**: ~~Assign +~~ Leave + ⋯. The ⋯ holds Load from template, Paste, History and Delete all (red, asks first).
 - The **selection help line** moves to the empty state (Blank): "Shift+click extends the range, Ctrl+click adds or removes cells. Right-click for more."
 
 ## 13. Attachments tab layout

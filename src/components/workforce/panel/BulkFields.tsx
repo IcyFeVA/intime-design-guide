@@ -4,7 +4,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { Plus, X } from 'lucide-react'
 import { formatHour } from '../../schedule/data'
 import type { SegmentDetails, TimeBank } from '../data'
-import { activities, bankAvailable, workingCodeOptions } from './options'
+import { bankAvailable, workingCodeOptions } from './options'
 import { applyTimes, commonValue, type BulkSegment, type SegmentChange } from './bulk'
 import { endValue, fromIso, longSpanWarning, normalizeEnd, parseTime, timeValue, toIso } from './format'
 import { SegmentFields, type MixedField } from './SegmentFields'
@@ -15,7 +15,7 @@ import classes from '../WorkforcePanel.module.css'
 type Times = { start?: number; end?: number }
 
 const fieldLabels: Partial<Record<keyof SegmentDetails, string>> = {
-  activity: 'Activity', location: 'Location', customer: 'Customer', modifier: 'Hours modifier', unit: 'Unit', acting: 'Rank (acting)',
+  location: 'Location', customer: 'Customer', modifier: 'Hours modifier', unit: 'Unit', acting: 'Rank (acting)',
 }
 
 /**
@@ -28,7 +28,7 @@ export function BulkFields({ segments, onTimes, onMoveDay, onChange }: {
   onTimes: (times: Times) => void
   /** Moves every selected assignment to this day */
   onMoveDay: (day: number) => void
-  /** Saves a change to every segment; `what` says what it did ("Activity set to Court") */
+  /** Saves a change to every segment; `what` says what it did ("Location set to Sector A") */
   onChange: (change: SegmentChange, what: string) => void
 }) {
   if (!segments.length) return <Text size="sm" c="dimmed">The selected cells hold no assignments to change.</Text>
@@ -52,7 +52,6 @@ export function BulkFields({ segments, onTimes, onMoveDay, onChange }: {
 
   const shown: SegmentDetails = {
     ...details[0],
-    activity: shared('activity'),
     location: shared('location'),
     customer: shared('customer'),
     modifier: shared('modifier'),
@@ -99,13 +98,12 @@ export function BulkFields({ segments, onTimes, onMoveDay, onChange }: {
       />
       <SegmentFields
         code={code ?? segments[0].code}
-        onCode={(next) => onChange((segment) => (segment.code === next ? null : { code: next }), `Shift code set to ${next} on`)}
+        onCode={(next) => onChange((segment) => (segment.code === next ? null : { code: next }), `Activity set to ${next} on`)}
         details={{ ...shown, bank: allBanked ? { bank: bankType ?? banks[0]!.bank, amount: bankAmount ?? banks[0]!.amount } : banks.find(Boolean) ?? null }}
         scheduled={segments[0]}
         onChange={setDetails}
         mixed={mixed}
         codeData={workingCodeOptions}
-        activityData={activities.filter((activity) => activity !== 'Leave')}
       />
     </>
   )

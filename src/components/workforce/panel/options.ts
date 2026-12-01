@@ -4,7 +4,6 @@ import { HOME_BRANCH, OTHER_BRANCH, watches, shortName, type SegmentDetails, typ
 
 /* Mock options for the details panel's fields */
 
-export const activities = ['Patrol', 'Court', 'Training', 'Special detail', 'Special event', 'Office duty', 'Leave']
 export const locations = ['Sector A', 'Sector B', 'Sector C', 'Sector D', 'Kings County Court', 'Training center', 'Station house', 'Barclays Center']
 export const modifiers = ['None', 'Overtime 1.5×', 'Overtime 2×', 'Holiday pay', 'Comp time']
 export const actingRanks = ['None', 'Corporal', 'Sergeant', 'Lieutenant']
@@ -41,7 +40,7 @@ export const bankAvailable: Record<TimeBank, number> = { Overtime: 16, 'Comp Tim
 /** Leave types: the leave codes, by name */
 export const leaveOptions = shiftCodes.filter((code) => code.kind === 'leave').map((code) => ({ value: code.code, label: code.label }))
 
-/** Shift codes for the code picker: the field shows the code, the list adds its name */
+/** Shift codes for the Activity picker: the field shows the code, the list adds its name */
 export const codeOptions = shiftCodes.map((code) => ({ value: code.code, label: code.code }))
 
 /** Working shift codes (no leave, which has its own entry): the bulk panel's shift picker */
@@ -74,7 +73,6 @@ export function segmentDetails(segment: WorkforceSegment, unit: string, seed: st
   if (segment.details) return segment.details
   const activity = activityOf(segment.code)
   return {
-    activity,
     location: location ?? locationOf(activity, seed),
     modifier: segment.overtime ? 'Overtime 1.5×' : 'None',
     bank: null,

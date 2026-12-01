@@ -1,72 +1,57 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Button, Collapse, Group, Menu, Select, Text, UnstyledButton } from '@mantine/core'
-import { ChevronRight, ClipboardPaste, LayoutTemplate } from 'lucide-react'
-import { formatHeader, formatHour, segmentHours, segmentKind, type Chip } from '../../schedule/data'
-import { shiftCodeMap } from '../../../tokens/schedule'
-import type { AssignSource, PanelItem } from '../model'
+import { Button, Group, Menu, Stack, Text } from '@mantine/core'
+import { ClipboardPaste, LayoutTemplate, Plus } from 'lucide-react'
+import { formatHeader, formatHour, segmentHours } from '../../schedule/data'
+import type { PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
 import { PanelFooter } from './parts'
 import { LeaveEntry, type LeaveRequest } from './LeaveEntry'
-import { workingCodeOptions } from './options'
 import { BulkFields } from './BulkFields'
 import { BranchSelect } from './BranchSelect'
+import { DraftForm } from './DraftForm'
+import { draftChips, draftLabel, newDraft, type Draft } from './draft'
 import { HOME_BRANCH } from '../data'
+import { SegmentList, type PanelSegment, type SegmentHandlers } from './SegmentList'
 import {
-  addLeave, assignCode, assignableDays, bulkBranches, bulkSegments, changeBranch, bulkSelection, changeSegments, changeTimes, moveCells, commonValue, deletableCount, deleteAll, lockedCount, ownChips, plural, type BulkResult, type SegmentChange,
+  addLeave, addSegmentToCells, bulkBranches, bulkSegments, changeBranch, bulkSelection, changeSegments, changeTimes, moveCells, commonValue, deletableCount, deleteAll, deleteRow, ownChips, plural, rowPick, rowSegments, segmentShape,
+  type BulkResult, type SegmentChange, type SegmentShape,
 } from './bulk'
-import { chipSpanLabel } from './format'
 import classes from '../WorkforcePanel.module.css'
 
 type Preview = (action: string) => void
 
-/** " Locked cells and open shifts are skipped." for what Assign to N leaves alone */
-const skippedNote = (locked: number, open: number) => {
-  const what = [locked && (locked === 1 ? 'the locked cell' : 'locked cells'), open && (open === 1 ? 'the open shift' : 'open shifts')].filter(Boolean)
-  if (!what.length) return ''
-  const text = what.join(' and ')
-  return ` ${text[0].toUpperCase()}${text.slice(1)} ${what.length === 1 && (locked === 1 || open === 1) ? 'is' : 'are'} skipped.`
-}
-
-/** The picked shift with its default hours, at `branch` (none: the home branch) */
-const shiftChip = (code: string, branch?: string | null): Chip => ({
-  segments: [{ code, start: shiftCodeMap[code].start, end: shiftCodeMap[code].end }],
-  ...(branch && branch !== HOME_BRANCH && { branch }),
-})
-
 /**
- * Several cells selected: give them all one shift ("Assign to N"), change a field on all of them, add leave to all
- * the days, or delete them. Each action is one save, so one Undo reverts it. The grid shows which cells are selected,
- * so the panel doesn't list them.
+ * Several cells selected. All blank: one new assignment for all of them (Branch, times and fields), saved by the
+ * footer's "Assign to N". Otherwise: Branch and the same fields as one cell, each change saved on all of them. When the
+ * cells hold the same segments (`segmentShape`), their shared segment list shows too, with Add segment, and the fields
+ * change the selected row's segment on every cell. Leave takes the fields' place, as for one cell. Each action is one save, so one Undo reverts it. The grid shows which cells
+ * are selected, so the panel doesn't list them.
  */
-export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAssign, onPaste }: {
+export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
   items: PanelItem[]
   onEdit: (commit: EditCommit) => void
   onPreview: Preview
   /** Says what an action did, in the demo's status line */
   onStatus: (text: string) => void
-  assigning: boolean
-  onAssign: (source: AssignSource | null) => void
   /** Pastes what was copied into the selected cells. Missing: Paste is disabled (nothing copied). */
   onPaste?: () => void
 }) {
   const selection = bulkSelection(items)
   const people = selection.days.length
-  const assignable = assignableDays(selection).length
-  const locked = lockedCount(selection)
+  const blank = items.every((item) => item.kind === 'day' && !item.blocks.length)
   const own = ownChips(selection)
-  const working = own.map((chip) => chip.segments[0]).filter((segment) => segmentKind(segment) !== 'leave')
-  const [code, setCode] = useState<string | null>(() => commonValue(working.map((segment) => segment.code)) ?? selection.days[0]?.watch.code ?? 'PatD')
-  const [fieldsOpen, setFieldsOpen] = useState(true)
+  const [draft, setDraft] = useState<Draft>(() => newDraft(items[0]?.key ?? 'bulk'))
   const [mode, setMode] = useState<'leave' | 'delete' | null>(null)
-  const [leaveOpen, setLeaveOpen] = useState(true)
-  const fieldsId = useId()
-  const leaveId = useId()
   const deletable = deletableCount(selection)
-  /* Branch: the selected cells' shared branch ("Mixed" when they differ). What's picked also goes with Assign. */
+  /* Branch: the selected cells' shared branch ("Mixed" when they differ). Blank cells: the new assignment's branch. */
   const branches = bulkBranches(selection)
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const branch = branches.length ? commonValue(branches) : pickedBranch ?? HOME_BRANCH
-  const assignBranch = pickedBranch ?? branch
+  /* Same segments on every selected cell: a shared list, and the fields edit the selected row */
+  const shape = blank ? null : segmentShape(selection)
+  const [row, setRow] = useState(0)
+  const selectedRow = shape ? Math.min(row, shape.rows - 1) : 0
+  const pick = shape ? rowPick(shape, selectedRow) : undefined
 
   /** Save one action and say what it did */
   const run = (result: BulkResult, done: (count: string) => string): boolean => {
@@ -80,9 +65,11 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
     return result.changed > 0
   }
 
+  /** Assign to N: every selected (blank) day gets the new assignment, in one save */
   const assignAll = () => {
-    if (!code) return
-    run(assignCode(selection, code, assignBranch), (count) => `Assigned ${code} ${chipSpanLabel(shiftChip(code))} to ${count}.`)
+    const days: EditCommit['days'] = selection.days.map((day) => [day.key, draftChips(draft, pickedBranch)])
+    run({ changed: days.length, commit: { days }, skipped: [] }, (count) => `Assigned ${draftLabel(draft)} to ${count}.`)
+    setDraft(newDraft(items[0]?.key ?? 'bulk'))
   }
 
   const setBranch = (value: string | null) => {
@@ -92,28 +79,21 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
   }
 
   const change = (segmentChange: SegmentChange, what: string) => {
-    run(changeSegments(selection, segmentChange), (count) => `${what} ${count}.`)
+    run(changeSegments(selection, segmentChange, pick), (count) => `${what} ${count}.`)
   }
 
   const setTimes = (times: { start?: number; end?: number }) => {
     const what = [times.start !== undefined && `start ${formatHour(times.start)}`, times.end !== undefined && `end ${formatHour(times.end)}`].filter(Boolean).join(', ')
-    run(changeTimes(selection, times), (count) => `Set ${what} on ${count}.`)
+    run(changeTimes(selection, times, pick), (count) => `Set ${what} on ${count}.`)
   }
 
   const moveDay = (to: number) => {
     run(moveCells(selection, to), (count) => `Moved ${count} to ${formatHeader(to)}.`)
   }
 
-  /** Leave gets its own section and Change fields folds away, so the leave form is in view */
-  const openLeave = () => {
-    setMode('leave')
-    setLeaveOpen(true)
-    setFieldsOpen(false)
-  }
-  const closeLeave = () => {
-    setMode(null)
-    setFieldsOpen(true)
-  }
+  /** Leave takes the fields' place until it's added or cancelled, as for one cell */
+  const openLeave = () => setMode('leave')
+  const closeLeave = () => setMode(null)
 
   const leave = (request: LeaveRequest): string | null => {
     const result = addLeave(selection, request)
@@ -122,9 +102,6 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
     closeLeave()
     return null
   }
-
-  /** Footer Assign: assign mode with the picked shift, to give it to more cells by clicking them */
-  const startAssign = () => code && onAssign({ chip: shiftChip(code, assignBranch), from: 'the shift picker' })
 
   /** Where part-of-day leave starts: the first selected assignment, or the first person's watch */
   const firstChip = own[0]
@@ -136,65 +113,29 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
     <>
       <div className={classes.scroll}>
         <div className={classes.body}>
-          <BranchSelect value={branch} onChange={setBranch} placeholder="Mixed" />
-          <div>
-            <Group gap={8} align="flex-end" wrap="nowrap">
-              <Select
-                label="Shift"
-                data={workingCodeOptions}
-                value={code}
-                onChange={setCode}
-                searchable
-                allowDeselect={false}
-                className={classes.grow}
-                comboboxProps={{ width: 260, position: 'bottom-start' }}
-                renderOption={({ option }) => `${option.value} · ${shiftCodeMap[option.value]?.label ?? ''}`}
-              />
-              <Button color="intime" onClick={assignAll} disabled={!code || !assignable}>
-                Assign to {assignable}
-              </Button>
-            </Group>
-            <Text size="xs" c="dimmed" mt={6}>
-              {code && `${shiftCodeMap[code].label} · ${chipSpanLabel(shiftChip(code))}. `}
-              {people
-                ? `Replaces what the selected cells hold.${skippedNote(locked, selection.open.length)}`
-                : 'Only open shifts are selected. Assign those from the shift itself.'}
-            </Text>
-          </div>
-
-          <div className={classes.bulkSection}>
-            <UnstyledButton className={classes.bulkToggle} onClick={() => setFieldsOpen((open) => !open)} aria-expanded={fieldsOpen} aria-controls={fieldsId}>
-              <Text size="sm" fw={600} c="var(--text-default)" className={classes.grow}>Change fields</Text>
-              <ChevronRight size={16} className={classes.warningsChevron} data-open={fieldsOpen || undefined} aria-hidden="true" />
-            </UnstyledButton>
-            <Collapse expanded={fieldsOpen} id={fieldsId}>
-              <div className={classes.bulkFields}>
-                <BulkFields segments={bulkSegments(selection)} onTimes={setTimes} onMoveDay={moveDay} onChange={change} />
-              </div>
-            </Collapse>
-          </div>
-
+          {blank && mode !== 'leave' && (
+            <DraftForm
+              value={draft}
+              onChange={setDraft}
+              branch={pickedBranch ?? HOME_BRANCH}
+              onBranch={setPickedBranch}
+              seed={items[0]?.key ?? 'bulk'}
+              onPreview={onPreview}
+            />
+          )}
+          {!blank && <BranchSelect value={branch} onChange={setBranch} placeholder="Mixed" />}
+          {shape && <SharedSegments shape={shape} row={selectedRow} onRow={setRow} run={run} onPreview={onPreview} />}
+          {!blank && mode !== 'leave' && <BulkFields key={selectedRow} segments={bulkSegments(selection, pick)} onTimes={setTimes} onMoveDay={moveDay} onChange={change} />}
           {mode === 'leave' && (
-            <div className={classes.bulkSection}>
-              <UnstyledButton className={classes.bulkToggle} onClick={() => setLeaveOpen((open) => !open)} aria-expanded={leaveOpen} aria-controls={leaveId}>
-                <Text size="sm" fw={600} c="var(--text-default)" className={classes.grow}>Add leave to {plural(people, 'day')}</Text>
-                <ChevronRight size={16} className={classes.warningsChevron} data-open={leaveOpen || undefined} aria-hidden="true" />
-              </UnstyledButton>
-              <Collapse expanded={leaveOpen} id={leaveId}>
-                <div className={classes.bulkFields}>
-                  <LeaveEntry
-                    title={`Add leave to ${plural(people, 'day')}`}
-                    framed={false}
-                    span={leaveSpan}
-                    replaces={selection.days.some((day) => day.blocks.some((chip) => !chip.locked)) ? 'their assignments on those days' : null}
-                    defaultCode="Vac"
-                    defaultAllDay
-                    onAdd={leave}
-                    onCancel={closeLeave}
-                  />
-                </div>
-              </Collapse>
-            </div>
+            <LeaveEntry
+              title={`Add leave to ${plural(people, 'day')}`}
+              span={leaveSpan}
+              replaces={selection.days.some((day) => day.blocks.some((chip) => !chip.locked)) ? 'their assignments on those days' : null}
+              defaultCode="Vac"
+              defaultAllDay
+              onAdd={leave}
+              onCancel={closeLeave}
+            />
           )}
           {mode === 'delete' && (
             <DeleteConfirm
@@ -210,9 +151,8 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
       </div>
       <PanelFooter
         onPreview={onPreview}
-        assigning={assigning}
-        onAssign={assigning ? () => onAssign(null) : startAssign}
-        canAssign={!!code}
+        onAssign={blank && mode !== 'leave' ? assignAll : undefined}
+        assignLabel={`Assign to ${people}`}
         onLeave={openLeave}
         canLeave={people > 0 && mode !== 'leave'}
         deleteLabel="Delete all…"
@@ -225,6 +165,48 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, assigning, onAs
         )}
       />
     </>
+  )
+}
+
+/**
+ * The segment list of several cells that hold the same segments: row N is each cell's Nth segment, with its times or
+ * "Mixed". Add segment, Delete segment and Cancel segment act on every cell in one save.
+ */
+function SharedSegments({ shape, row, onRow, run, onPreview }: {
+  shape: SegmentShape
+  row: number
+  onRow: (row: number) => void
+  run: (result: BulkResult, done: (count: string) => string) => boolean
+  onPreview: Preview
+}) {
+  const rowOf = (id: string) => Number(id.slice(3))
+  const mixed = new Set<string>()
+  const rows: PanelSegment[] = Array.from({ length: shape.rows }, (_, index) => {
+    const segments = rowSegments(shape, index)
+    const hours = segments.map(segmentHours)
+    const id = `row${index}`
+    if (hours.some((item) => item.start !== hours[0].start || item.end !== hours[0].end)) mixed.add(id)
+    return { id, code: segments[0].code, ...hours[0], ...(segments.every((segment) => segment.cancelled) && { cancelled: true }) }
+  })
+  const handlers: SegmentHandlers = {
+    onPatch: (id, change) => {
+      if (change.cancelled === undefined) return
+      run(changeSegments({ days: shape.cells.map((cell) => cell.day), open: [] }, () => ({ cancelled: change.cancelled }), rowPick(shape, rowOf(id))),
+        (count) => `${change.cancelled ? 'Cancelled' : 'Restored'} the segment on ${count}.`)
+    },
+    onDelete: shape.rows > 1 ? (id) => { run(deleteRow(shape, rowOf(id)), (count) => `Deleted the segment on ${count}.`) } : undefined,
+    onPreview,
+  }
+  const add = () => {
+    if (run(addSegmentToCells(shape), (count) => `Added a segment to ${count}.`)) onRow(shape.rows)
+  }
+  return (
+    <Stack gap={4}>
+      <SegmentList blocks={[rows]} selectedId={`row${row}`} onSelect={(id) => onRow(rowOf(id))} handlers={handlers} mixedTimes={mixed} />
+      <Button variant="subtle" size="xs" leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={add}>
+        Add segment
+      </Button>
+    </Stack>
   )
 }
 

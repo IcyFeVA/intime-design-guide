@@ -18,14 +18,13 @@ export function ReadOnlyFields({ segment, details, day }: { segment: WorkforceSe
     : [
       ...times,
       ...(details.actual ? [['Actual', formatActual(details.actual)] as [string, string]] : []),
-      ['Shift code', `${segment.code} · ${name}`],
-      ['Activity', details.activity],
+      ['Activity', `${segment.code} · ${name}`],
       ['Location', details.location ?? 'None'],
-      ['Customer', details.customer],
-      ['Hours modifier', details.modifier],
+      ['Customer', details.customer ?? '—'],
+      ['Hours modifier', details.modifier ?? '—'],
       ['Time bank', details.bank ? `${details.bank.bank} · ${formatDuration(details.bank.amount)}` : 'None'],
-      ['Unit', details.unit],
-      ['Rank (acting)', details.acting],
+      ['Unit', details.unit ?? '—'],
+      ['Rank (acting)', details.acting ?? '—'],
     ]
   return (
     <dl className={classes.pairs}>

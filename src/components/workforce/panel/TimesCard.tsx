@@ -10,12 +10,14 @@ import classes from '../WorkforcePanel.module.css'
 
 /**
  * The selected segment's times: the scheduled day (moves its whole assignment), start, end and hours, and the
- * actual times once set. Each time saves when focus leaves its field (or on Enter).
+ * actual times once set. Each time saves when focus leaves its field (or on Enter). Without a `day` (a new
+ * assignment for several days) there's no date field.
  */
 export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMoveDay, actual, onActual, warnLong = true, readOnly = false }: {
   start: number
   end: number
-  day: number
+  /** Missing: no Scheduled date field (several days) */
+  day?: number
   /** Save new times. Returns an error to show, or null when saved. */
   onTimes: (start: number, end: number) => string | null
   /** Missing: the day can't change here */
@@ -55,19 +57,21 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
   return (
     <div className={classes.times}>
       <SimpleGrid
-        cols={4}
+        cols={day === undefined ? 3 : 4}
         spacing={8}
         onBlur={(event) => { if ((event.target as HTMLElement).tagName === 'INPUT') commit() }}
         onKeyDown={(event) => { if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') commit() }}
       >
-        <DatePickerInput
-          label="Scheduled"
-          value={toIso(day)}
-          onChange={(value) => value && onMoveDay?.(fromIso(value))}
-          valueFormat="MMM D"
-          size="sm"
-          readOnly={readOnly || !onMoveDay}
-        />
+        {day !== undefined && (
+          <DatePickerInput
+            label="Scheduled"
+            value={toIso(day)}
+            onChange={(value) => value && onMoveDay?.(fromIso(value))}
+            valueFormat="MMM D"
+            size="sm"
+            readOnly={readOnly || !onMoveDay}
+          />
+        )}
         <TimeField label="Start" value={start} onChange={setStart} error={!!error} readOnly={readOnly} />
         <TimeField label="End" value={end} onChange={setEnd} error={!!error} readOnly={readOnly} />
         <div className={classes.hoursValue}><Hours span={draft} /></div>
@@ -85,8 +89,11 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
   )
 }
 
-/** Actual times: the date (the scheduled day unless changed), start, end and the hours they add up to. */
-function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<SegmentDetails['actual']>; day: number; onChange: (actual: SegmentDetails['actual']) => void; readOnly: boolean }) {
+/**
+ * Actual times: the date (the scheduled day unless changed), start, end and the hours they add up to. Without a `day`
+ * (a new assignment for several days) there's no date field: each day's actual times are on that day.
+ */
+function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<SegmentDetails['actual']>; day?: number; onChange: (actual: SegmentDetails['actual']) => void; readOnly: boolean }) {
   const [start, setStart] = useState(timeValue(actual.start))
   const [end, setEnd] = useState(endValue(actual.start, actual.end))
   const from = parseTime(start)
@@ -100,30 +107,32 @@ function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<
   }
   return (
     <SimpleGrid
-      cols={4}
+      cols={day === undefined ? 3 : 4}
       spacing={8}
       mt={10}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit() }}
       onKeyDown={(event) => { if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') commit() }}
     >
-      <DatePickerInput
-        label="Actual"
-        aria-label="Actual date"
-        value={toIso(actual.day ?? day)}
-        onChange={(value) => {
-          if (!value) return
-          const next = fromIso(value)
-          // Kept only when it differs, so the actual date follows the scheduled one until it's changed
-          const times = draft ?? actual
-          onChange({ start: times.start, end: times.end, ...(next === day ? {} : { day: next }) })
-        }}
-        valueFormat="MMM D"
-        size="sm"
-        readOnly={readOnly}
-        popoverProps={{ onOpen: () => { pickingDate.current = true }, onClose: () => { pickingDate.current = false } }}
-      />
-      <TimeField label="Start" aria-label="Actual start" value={start} onChange={setStart} readOnly={readOnly} />
-      <TimeField label="End" aria-label="Actual end" value={end} onChange={setEnd} readOnly={readOnly} />
+      {day !== undefined && (
+        <DatePickerInput
+          label="Actual"
+          aria-label="Actual date"
+          value={toIso(actual.day ?? day)}
+          onChange={(value) => {
+            if (!value) return
+            const next = fromIso(value)
+            // Kept only when it differs, so the actual date follows the scheduled one until it's changed
+            const times = draft ?? actual
+            onChange({ start: times.start, end: times.end, ...(next === day ? {} : { day: next }) })
+          }}
+          valueFormat="MMM D"
+          size="sm"
+          readOnly={readOnly}
+          popoverProps={{ onOpen: () => { pickingDate.current = true }, onClose: () => { pickingDate.current = false } }}
+        />
+      )}
+      <TimeField label={day === undefined ? 'Actual start' : 'Start'} aria-label="Actual start" value={start} onChange={setStart} readOnly={readOnly} />
+      <TimeField label={day === undefined ? 'Actual end' : 'End'} aria-label="Actual end" value={end} onChange={setEnd} readOnly={readOnly} />
       <div className={classes.hoursValue}>
         <Hours span={draft} />
         {!readOnly && (

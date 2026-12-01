@@ -111,7 +111,7 @@ export default function WorkforceDemo() {
     [edited, days, collapsed, staffingCollapsed, sort, direction, schedule.edits.open],
   )
 
-  /** Assign mode: give every clicked person-day a copy of the source. One save, so one Undo reverts a whole drag. */
+  /** Copy mode (the panel's Copy to other cells): give every clicked person-day a copy of the source. One save, so one Undo reverts a whole drag. */
   const assignCells = (source: AssignSource, cells: CellRef[]) => {
     const byDay = new Map<string, { member: WorkforceMember; day: number; lines: number[] }>()
     for (const cell of cells) {
@@ -149,7 +149,7 @@ export default function WorkforceDemo() {
     }
     if (skipped.length) parts.push(`Skipped ${skipped.join('; ')}.`)
     if (shift && places <= 0 && saved.length) {
-      parts.push('The open shift is filled, so assigning stopped.')
+      parts.push('The open shift is filled, so copying stopped.')
       setAssign(null)
     }
     if (parts.length) setHint(parts.join(' '))
@@ -166,7 +166,7 @@ export default function WorkforceDemo() {
     setHint(null)
   }
 
-  // Escape ends assign mode wherever focus is, before the grid or panel use it, unless it is closing a field, dropdown, menu or dialog
+  // Escape ends copy mode wherever focus is, before the grid or panel use it, unless it is closing a field, dropdown, menu or dialog
   const assigning = !!assign
   useEffect(() => {
     if (!assigning) return
@@ -459,8 +459,8 @@ export default function WorkforceDemo() {
               onUndo={schedule.undo}
               onStatus={setHint}
               saves={schedule.saves}
-              assigning={!!assign}
-              onAssign={startAssign}
+              copying={!!assign}
+              onCopy={startAssign}
               onPaste={paste}
               onClose={closePanel}
               onPreview={preview}
