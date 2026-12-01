@@ -12,6 +12,11 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
     page: '/patterns/employee-view',
+    summary: 'Employee View is confirmed.',
+  },
+  {
+    date: '2026-12-01',
+    page: '/patterns/employee-view',
     summary: 'New page: Employee View, one person’s schedule as a calendar.',
     changes: [
       'A week per row, Monday to Sunday, with each week’s hours and a mark when they go over the weekly cap. A day with several assignments shows one block each.',

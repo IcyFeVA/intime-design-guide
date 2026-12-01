@@ -130,7 +130,7 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/LocationView')),
   },
   {
-    path: '/patterns/employee-view', title: 'Employee View', group: 'Patterns', icon: UserRound, status: 'draft', updated: '2026-12-01',
+    path: '/patterns/employee-view', title: 'Employee View', group: 'Patterns', icon: UserRound, status: 'confirmed', updated: '2026-12-01',
     description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. Edits work as in Work Scheduling.',
     keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'jump to month', 'weekly hours', 'hours cap', 'understaffed', 'coverage alerts', 'employee picker'],
     sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['understaffed', 'Understaffed follows the scroll'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
