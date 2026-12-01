@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { MIN_REST_HOURS, WEEKLY_HOURS_CAP } from '../../components/workforce/warnings'
 import { AUTO_LOAD_MONTHS } from '../../components/workforce/employee/months'
-import { Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
+import { Anchor, Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
+import { Link } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
 import Preview from '../../components/Preview'
@@ -426,6 +427,7 @@ export default function WorkforceScheduling() {
           <Text size="sm"><strong>Select as on Schedule:</strong> click, Shift-click, Ctrl/⌘-click or drag. A range runs in date order, from the end of one week to the start of the next. Left and Right move a day, Up and Down move between a day’s blocks, then a week.</Text>
           <Text size="sm"><strong>Hours over the weekly cap</strong> ({WEEKLY_HOURS_CAP}h) are marked in amber; hover for the cap. The line above the calendar sums the month on top: days scheduled and hours.</Text>
           <Text size="sm"><strong>Shared with Schedule.</strong> The panel, copy and paste, copy mode and Undo work the same, and a change on one tab shows on the other. Find in schedule (the crosshair) goes back to Schedule on that day.</Text>
+          <Text size="sm" c="dimmed">More on <Anchor component={Link} to="/patterns/employee-view" size="sm">Employee View</Anchor>.</Text>
         </Stack>
       </Section>
 

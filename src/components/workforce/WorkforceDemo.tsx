@@ -55,7 +55,7 @@ const panelSlide = {
   transitionProperty: 'opacity, transform',
 }
 
-type Tab = 'schedule' | 'employees'
+export type Tab = 'schedule' | 'employees'
 const tabs: { key: Tab; label: string }[] = [{ key: 'schedule', label: 'Schedule' }, { key: 'employees', label: 'Employees' }]
 /** Who Employees opens on */
 const DEFAULT_EMPLOYEE = 'anderson'
@@ -77,8 +77,11 @@ interface Reveal {
   match?: (chip: Chip) => boolean
 }
 
-/** The Workforce Scheduling desktop demo: toolbar, grid, details panel, coverage drawer and employee details. */
-export default function WorkforceDemo() {
+/**
+ * The Workforce Scheduling desktop demo: toolbar, grid, details panel, coverage drawer and employee details.
+ * `defaultTab` opens it on Employees (the Employee View page); Reset demo goes back to it.
+ */
+export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?: Tab }) {
   const reduceMotion = useReducedMotion()
   const [range, setRange] = useState<WorkforceRange>('week')
   const [anchor, setAnchor] = useState(MOCK_TODAY)
@@ -108,7 +111,7 @@ export default function WorkforceDemo() {
   const [clipboard, setClipboard] = useState<ScheduleClipboard | null>(null)
   const [fillTarget, setFillTarget] = useState<{ id: string; day: number } | null>(null)
   const [reveal, setReveal] = useState<Reveal | null>(null)
-  const [tab, setTab] = useState<Tab>('schedule')
+  const [tab, setTab] = useState<Tab>(defaultTab)
   const [employee, setEmployee] = useState(DEFAULT_EMPLOYEE)
   const months = useMonthWindow(monthOf(MOCK_TODAY))
   const onEmployees = tab === 'employees'
@@ -405,7 +408,7 @@ export default function WorkforceDemo() {
     setSortOpen(false); setCollapsed(new Set()); setStaffingCollapsed(DEFAULT_STAFFING); setPanelOpen(false); setPanelWidth(PANEL_WIDTH); setFocusTick(0); setHint(null)
     setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
     setClipboard(null); setFillTarget(null); setReveal(null)
-    setTab('schedule'); setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
+    setTab(defaultTab); setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
   }
 
   const switchTab = (next: Tab) => {

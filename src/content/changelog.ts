@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
+    page: '/patterns/employee-view',
+    summary: 'New page: Employee View.',
+    changes: [
+      'The Employees tab of Work Scheduling now has its own page under Patterns, with the demo open on that tab.',
+      'Explains reading the calendar, moving through months (loading as you scroll, Load earlier and Load more), and selecting and editing.',
+      'Understaffed on this view counts the person’s watch for the months on screen, so it changes as you scroll.',
+    ],
+  },
+  {
+    date: '2026-12-01',
     page: '/patterns/workforce-scheduling',
     summary: 'New Employees tab: one person’s schedule as a calendar.',
     changes: [

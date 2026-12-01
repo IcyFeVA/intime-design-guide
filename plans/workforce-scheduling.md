@@ -572,6 +572,8 @@ Two tabs beside the title, **Schedule** and **Employees** (Team View's Unit/Loca
 
 Built without asking: chips show code + times ("PatD 07–17"; all-day leave just the code) at 28px; the employee picker groups by watch with the rank; Under staffed lists the person's watch for the months on screen; Find in schedule from Employees switches to Schedule and selects the same cell; switching tabs keeps the panel open (it follows that tab's selection); Reset demo goes back to Schedule and J. Anderson.
 
+Own page (2026-12-01, user): Employee View under Patterns (`src/pages/patterns/EmployeeView.tsx`), the same demo with `defaultTab="employees"`; it documents that Understaffed follows the months on screen.
+
 Not yet: overnight tips and the attachments/warnings legend on Employees; leave icons in chips (the screenshot has them); Ctrl/⌘ A; the employee search icon and Sort from the screenshot's toolbar.
 
 ## Later (out of scope now, keep room for them)

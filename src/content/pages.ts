@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import {
   Accessibility, BookOpen, Box, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Code, Download, Eye, FileClock, FormInput, Keyboard, Layers,
-  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3,
+  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound,
 } from 'lucide-react'
 import type { PageDef, PageGroup } from './types'
 import { isHiddenSection } from './flags'
@@ -128,6 +128,13 @@ export const pages: PageDef[] = [
     keywords: ['location', 'site', 'post', 'position', 'open position', 'breadcrumb', 'paid duty', 'event', 'coverage alert', 'shortfall', 'notification', 'toast', 'day view', 'mobile', 'schedule'],
     sections: s(['desktop', 'Desktop'], ['posts', 'Posts and positions'], ['locations', 'Location headers'], ['coverage', 'Coverage'], ['coverage-drawer', 'Coverage drawer'], ['mobile', 'Mobile'], ['coverage-alert', 'Coverage alert'], ['component', 'Using the components'], ['guidelines', 'Guidelines'], ['figma', 'Figma reference']),
     component: lazy(() => import('../pages/patterns/LocationView')),
+  },
+  {
+    path: '/patterns/employee-view', title: 'Employee View', group: 'Patterns', icon: UserRound, status: 'draft', updated: '2026-12-01',
+    description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. The Employees tab of Work Scheduling.',
+    keywords: ['employee view', 'employees tab', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'jump to month', 'weekly hours', 'hours cap', 'understaffed', 'coverage alerts', 'employee picker'],
+    sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['understaffed', 'Understaffed follows the scroll'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
+    component: lazy(() => import('../pages/patterns/EmployeeView')),
   },
   {
     path: '/patterns/workforce-scheduling', title: 'Work Scheduling', group: 'Work in Progress', icon: Grid3x3, status: 'confirmed', updated: '2026-12-01',
