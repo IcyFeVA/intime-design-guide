@@ -355,10 +355,10 @@ export const watches: Watch[] = [
 
 /** The watches with the panel's edits applied: changed days replace the mock cells, and coverage is counted again. */
 /** Hours modifiers that make a segment overtime */
-export const isOvertimeModifier = (modifier: string | null) => !!modifier?.startsWith('Overtime')
+export const isOvertimeModifier = (modifier: string | null) => !!modifier?.startsWith('OT ·')
 
 /**
- * Once a segment has fields, its hours modifier decides overtime: an Overtime modifier makes the segment overtime
+ * Once a segment has fields, its hours modifier decides overtime: an OT modifier (“OT · …”) makes the segment overtime
  * (red, with the clock), any other clears it. Run on every saved day, so the grid follows the panel.
  */
 export function syncOvertime(chips: Chip[]): Chip[] {

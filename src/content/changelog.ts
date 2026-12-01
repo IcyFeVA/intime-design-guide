@@ -12,8 +12,9 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
-    summary: 'The panel’s Activity, Location and Unit fields are searchable trees.',
+    summary: 'The panel’s Activity, Location, Unit and Hours modifier fields are searchable lists.',
     changes: [
+      'Hours modifier is a searchable flat list with the agency’s modifiers: None, pay types such as FTO pay, On call and Travel time, and the overtime ones (“OT · Court”, “OT · Holdover”, “OT · Mandatory 1.5×”…). Searching “overtime” finds every OT modifier. An OT modifier still makes the segment overtime.',
       'Unit uses the same list as the unit picker in the header: a search, then every unit, parents in bold with how many units they hold. There is no Recently used group. Any unit can be picked, parents included.',
       'Searching the unit lists highlights the first unit that matches, not the parent shown above it, so Enter picks it. Opening them highlights the current unit.',
       'Activity lists the codes under group headings: Activities, Shifts (Administration, Court, Patrol shifts) and Leave. Each row shows the code, its name and its usual times (“PatS · Swing patrol 12:00–22:00”). Headings only open and close; the field still shows the code. Blank cells and several cells leave out the leave codes, which have their own entry.',

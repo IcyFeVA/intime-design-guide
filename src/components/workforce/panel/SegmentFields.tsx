@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Checkbox, Group, NumberInput, Select, SimpleGrid, Stack } from '@mantine/core'
 import type { SegmentDetails, TimeBank } from '../data'
-import { actingRanks, activityTree, bankAvailable, customers, locationTree, modifiers, timeBanks } from './options'
+import { actingRanks, activityTree, bankAvailable, customers, locationTree, modifierList, timeBanks } from './options'
 import { readOnlySelect } from './readOnly'
 import { TreeSelect, type TreeNode } from './TreeSelect'
 import { UnitSelect } from './UnitSelect'
@@ -60,7 +60,7 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
         <Select label="Customer" data={customers} {...shown('customer', details.customer, CHOOSE)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
       <Group gap="sm" align="flex-end" wrap="nowrap">
-        <Select label="Hours modifier" data={modifiers} {...shown('modifier', details.modifier, CHOOSE)} onChange={pick('modifier')} allowDeselect={false} className={classes.grow} {...readOnlySelect(readOnly)} />
+        <TreeSelect label="Hours modifier" tree={modifierList} noun="modifiers" {...shown('modifier', details.modifier, CHOOSE)} onChange={pick('modifier')} className={classes.grow} width={260} readOnly={readOnly} />
         <Checkbox
           label="Bank this time"
           checked={!!details.bank && !isMixed('bank')}

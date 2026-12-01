@@ -501,6 +501,11 @@
   padding-inline-start: calc(4px + var(--tree-depth, 0) * 18px);
 }
 
+/* A plain list (no folders): Mantine's own option padding */
+.treeOption[data-flat] {
+  padding-inline-start: 10px;
+}
+
 .treeToggle {
   display: inline-flex;
   flex: none;

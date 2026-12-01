@@ -63,9 +63,9 @@ function visibleRows(nodes: TreeNode[], isOpen: (value: string) => boolean, dept
  * can be picked too, unless they're `group` headings (bold), which only open and close. The list opens on the
  * current value. Arrow keys move, Right opens a folder (or steps into it), Left closes it (or steps out to its
  * parent), Enter picks (or opens a group). While searching, every folder is open and those that don't match are dimmed.
- * Used by the panel's Activity and Location fields.
+ * A tree without folders is a plain searchable list. Used by the panel's Activity, Location and Hours modifier fields.
  */
-export function TreeSelect({ label, tree, value, onChange, placeholder, display, clearable = false, readOnly = false, noun, width = 280 }: {
+export function TreeSelect({ label, tree, value, onChange, placeholder, display, clearable = false, readOnly = false, noun, width = 280, className }: {
   label: string
   tree: TreeNode[]
   value: string | null
@@ -79,6 +79,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
   noun: string
   /** Dropdown width */
   width?: number
+  className?: string
 }) {
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
@@ -133,6 +134,8 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
   }
 
   const current = findNode(value, tree)
+  /** No folders at all: a plain list, without the chevron column */
+  const flat = !tree.some((node) => node.children?.length)
   const clear = clearable && !readOnly && !!value
   return (
     <Combobox
@@ -155,6 +158,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
       <Combobox.Target targetType="button">
         <InputBase
           label={label}
+          className={className}
           component="button"
           type="button"
           pointer
@@ -190,6 +194,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
                   aria-expanded={children?.length ? row.open : undefined}
                   data-context={query && !matches(row.node, query) ? true : undefined}
                   className={classes.treeOption}
+                  data-flat={flat || undefined}
                   style={{ '--tree-depth': row.depth } as CSSProperties}
                   onMouseEnter={() => combobox.selectOption(index)}
                 >
@@ -204,7 +209,7 @@ export function TreeSelect({ label, tree, value, onChange, placeholder, display,
                     >
                       <ChevronRight size={14} strokeWidth={2} />
                     </span>
-                  ) : <span className={classes.treeToggle} aria-hidden="true" />}
+                  ) : !flat && <span className={classes.treeToggle} aria-hidden="true" />}
                   <Text size="sm" fw={group ? 600 : undefined} span truncate>
                     {optionLabel}
                     {detail && <span className={classes.treeDetail}>&ensp;{detail}</span>}

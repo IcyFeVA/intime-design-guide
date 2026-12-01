@@ -27,7 +27,16 @@ export const locationTree: TreeNode[] = [
 ]
 
 const sectors = ['Sector A', 'Sector B', 'Sector C', 'Sector D']
-export const modifiers = ['None', 'Overtime 1.5×', 'Overtime 2×', 'Holiday pay', 'Comp time']
+/** The overtime modifier a segment marked overtime starts with */
+export const DEFAULT_OVERTIME_MODIFIER = 'OT · Voluntary 1.5×'
+
+/** Hours modifiers, A to Z after None, as a flat list for the Hours modifier field. "OT ·" ones make a segment overtime. */
+export const modifierList: TreeNode[] = [
+  'None', 'Acting pay', 'Call back', 'FTO pay', 'Injury pay', 'On call',
+  'OT · Court', 'OT · Double time 2×', 'OT · Holdover', 'OT · Holiday pay 1.5×', 'OT · Mandatory 1.5×', 'OT · Minimum staffing',
+  'OT · Sick backfill', 'OT · Training 0.5×', DEFAULT_OVERTIME_MODIFIER,
+  'Shift differential', 'Standby', 'Travel time', 'Unpaid time',
+].map((label) => ({ value: label, label, keywords: label.startsWith('OT ·') ? 'overtime' : undefined }))
 export const actingRanks = ['None', 'Corporal', 'Sergeant', 'Lieutenant']
 export const customers = ['City of New York', 'NYC Transit', 'Barclays Center']
 /** A branch and the branches under it */
@@ -124,7 +133,7 @@ export function segmentDetails(segment: WorkforceSegment, unit: string, seed: st
   const activity = activityOf(segment.code)
   return {
     location: location ?? locationOf(activity, seed),
-    modifier: segment.overtime ? 'Overtime 1.5×' : 'None',
+    modifier: segment.overtime ? DEFAULT_OVERTIME_MODIFIER : 'None',
     bank: null,
     customer: customers[0],
     unit,
