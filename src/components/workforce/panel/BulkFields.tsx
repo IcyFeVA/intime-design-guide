@@ -4,7 +4,7 @@ import { DatePickerInput } from '@mantine/dates'
 import { Plus, X } from 'lucide-react'
 import { formatHour } from '../../schedule/data'
 import type { SegmentDetails, TimeBank } from '../data'
-import { bankAvailable, workingCodeOptions } from './options'
+import { bankAvailable, workingActivityTree } from './options'
 import { applyTimes, commonValue, type BulkSegment, type SegmentChange } from './bulk'
 import { endValue, fromIso, longSpanWarning, normalizeEnd, parseTime, timeValue, toIso } from './format'
 import { SegmentFields, type MixedField } from './SegmentFields'
@@ -103,7 +103,7 @@ export function BulkFields({ segments, onTimes, onMoveDay, onChange }: {
         scheduled={segments[0]}
         onChange={setDetails}
         mixed={mixed}
-        codeData={workingCodeOptions}
+        codeTree={workingActivityTree}
       />
     </>
   )

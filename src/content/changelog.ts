@@ -12,6 +12,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
+    summary: 'The panel’s Activity and Location fields are searchable trees, like a file explorer.',
+    changes: [
+      'Activity lists the codes under group headings: Activities, Shifts (Administration, Court, Patrol shifts) and Leave. Each row shows the code, its name and its usual times (“PatS · Swing patrol 12:00–22:00”). Headings only open and close; the field still shows the code. Blank cells and several cells leave out the leave codes, which have their own entry.',
+      'Locations are grouped into sites, areas and posts (Patrol › South Patrol › Sector D). Folders open and close with their chevron, or with the Right and Left arrow keys. Any location can be picked, folders included.',
+      'The list opens on the current location, with its folders open. Searching shows every match with the folders above it, dimmed, for context.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
     summary: 'One Activity field (the shift code), and blank cells show every field from the start.',
     changes: [
       'On a day with several assignments, the panel and the grid now select the same one: selecting another line in the grid selects its segment in the panel, and selecting a segment of another assignment in the panel selects its line in the grid.',

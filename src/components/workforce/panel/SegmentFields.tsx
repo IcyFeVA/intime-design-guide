@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Checkbox, Group, NumberInput, Select, SimpleGrid, Stack } from '@mantine/core'
 import type { SegmentDetails, TimeBank } from '../data'
-import { shiftCodeMap } from '../../../tokens/schedule'
-import { actingRanks, bankAvailable, codeOptions, customers, locations, modifiers, timeBanks, units } from './options'
+import { actingRanks, activityTree, bankAvailable, customers, locationTree, modifiers, timeBanks, units } from './options'
 import { readOnlySelect } from './readOnly'
+import { TreeSelect, type TreeNode } from './TreeSelect'
 import classes from '../WorkforcePanel.module.css'
 
 /** Fields that differ across several selected cells (bulk): shown empty, with "Mixed" */
@@ -16,11 +16,11 @@ const CHOOSE = 'Choose…'
 /**
  * The selected segment's fields, below its times. Each one saves as soon as it changes (selects, checkbox)
  * or when focus leaves it (numbers). The bulk panel shows the same fields for several cells: `mixed` lists the
- * ones whose values differ, and `codeData` narrows the list. Activity is the shift code (PatD, C-AM…). A new
+ * ones whose values differ, and `codeTree` narrows the Activity list. Activity is the shift code (PatD, C-AM…). A new
  * assignment (`isNew`, `DraftForm`) starts with every field empty, reading "Choose…" (Location too, which otherwise
  * reads "None").
  */
-export function SegmentFields({ code, onCode, details, scheduled, onChange, readOnly = false, mixed, codeData = codeOptions, isNew = false }: {
+export function SegmentFields({ code, onCode, details, scheduled, onChange, readOnly = false, mixed, codeTree = activityTree, isNew = false }: {
   /** The shift code, shown as Activity. Null: none picked yet (a new assignment). */
   code: string | null
   onCode: (code: string) => void
@@ -30,7 +30,8 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
   onChange: (patch: Partial<SegmentDetails>) => void
   readOnly?: boolean
   mixed?: ReadonlySet<MixedField>
-  codeData?: typeof codeOptions
+  /** The Activity tree (narrowed for blank and several cells) */
+  codeTree?: TreeNode[]
   /** A new assignment: empty fields, Activity and Location included, read "Choose…" */
   isNew?: boolean
 }) {
@@ -43,19 +44,18 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
   }
   return (
     <Stack gap="sm">
-      <Select
+      <TreeSelect
         label="Activity"
-        data={codeData}
+        tree={codeTree}
+        noun="activities"
         {...shown('code', code, CHOOSE)}
+        display={(node) => node.value}
         onChange={(value) => value && value !== code && onCode(value)}
-        searchable
-        allowDeselect={false}
-        comboboxProps={{ width: 260, position: 'bottom-start' }}
-        renderOption={({ option }) => `${option.value} · ${shiftCodeMap[option.value]?.label ?? ''}`}
-        {...readOnlySelect(readOnly)}
+        width={320}
+        readOnly={readOnly}
       />
       <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
-        <Select label="Location" data={locations} {...shown('location', details.location, isNew ? CHOOSE : 'None')} onChange={pick('location')} clearable={!readOnly} {...readOnlySelect(readOnly)} />
+        <TreeSelect label="Location" tree={locationTree} noun="locations" {...shown('location', details.location, isNew ? CHOOSE : 'None')} onChange={pick('location')} clearable readOnly={readOnly} />
         <Select label="Customer" data={customers} {...shown('customer', details.customer, CHOOSE)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
       <Group gap="sm" align="flex-end" wrap="nowrap">

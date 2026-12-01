@@ -483,6 +483,74 @@
   flex: none;
 }
 
+/* ---------- Tree select (Activity, Location) ---------- */
+
+/* The field is a button: keep a long name on one line */
+.treeInput {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+/* A file-explorer row: indent per level, a chevron slot (empty for leaves) so names line up */
+.treeOption {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: calc(4px + var(--tree-depth, 0) * 18px);
+}
+
+.treeToggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--mantine-radius-xs);
+  color: var(--text-dimmed);
+}
+
+/* Tinted with the row's own text color, so it shows on a highlighted row too */
+.treeToggle:not(:empty):not([data-static]):hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* Times after an activity's name */
+.treeDetail {
+  color: var(--text-dimmed);
+  font-weight: 400;
+}
+
+.treeOption[data-combobox-selected] .treeDetail {
+  color: inherit;
+}
+
+/* While searching, folders that don't match are only there for context */
+.treeOption[data-context]:not([data-combobox-selected]) {
+  color: var(--text-dimmed);
+}
+
+.treeToggle svg {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.treeToggle[data-open] svg {
+  transform: rotate(90deg);
+}
+
+.treeOption[data-combobox-selected] .treeToggle,
+.treeToggle:not([data-static]):hover {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treeToggle svg {
+    transition: none;
+  }
+}
+
 /* ---------- Attachments ---------- */
 
 .body[data-gap='lg'] {

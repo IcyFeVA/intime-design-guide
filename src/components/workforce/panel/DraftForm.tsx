@@ -7,7 +7,7 @@ import type { WorkforceSegment } from '../data'
 import { flattenDay, regroupDay, type DaySegment } from '../model'
 import { BranchSelect } from './BranchSelect'
 import { blankDetails, draftSegment, type Draft } from './draft'
-import { activityOf, locationOf, workingCodeOptions } from './options'
+import { activityOf, locationOf, workingActivityTree } from './options'
 import { SegmentFields } from './SegmentFields'
 import { SegmentList, type SegmentHandlers } from './SegmentList'
 import { TimesCard } from './TimesCard'
@@ -96,7 +96,7 @@ export function DraftForm({ value, onChange, branch, onBranch, seed, day, onPrev
         isNew
         code={selected.code}
         onCode={setCode}
-        codeData={workingCodeOptions}
+        codeTree={workingActivityTree}
         details={details}
         scheduled={hours}
         onChange={(change) => { patch(selected.id, { details: { ...details, ...change } }, 'location' in change ? { ...value.auto, location: false } : value.auto) }}
