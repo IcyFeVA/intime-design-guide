@@ -74,7 +74,7 @@ export const viewDensities: { key: ViewDensity; label: string; description: stri
 /* Legend: what each kind of cell means (the title row's Legend button) */
 /* ------------------------------------------------------------------ */
 
-export type LegendKey = 'scheduled' | 'several' | 'overtime' | 'partialOvertime' | 'leave' | 'partialLeave' | 'outOfUnit' | 'outOfBranch' | 'locked' | 'warning' | 'attachments' | 'open' | 'live'
+export type LegendKey = 'scheduled' | 'several' | 'overtime' | 'partialOvertime' | 'leave' | 'partialLeave' | 'outOfUnit' | 'outOfBranch' | 'locked' | 'warning' | 'attachments' | 'dayNote' | 'open' | 'live'
 
 /** Only cells the grid shows today. The legend draws each with the real cell for the current view density. */
 export const legendItems: { key: LegendKey; label: string; meaning: string; status: TokenStatus }[] = [
@@ -89,6 +89,7 @@ export const legendItems: { key: LegendKey; label: string; meaning: string; stat
   { key: 'locked', label: 'Locked', meaning: 'Set outside scheduling, such as a court date: muted, with a lock. You can’t change it here.', status: 'draft' },
   { key: 'warning', label: 'Warning', meaning: 'Over the weekly hours cap, too little rest, not certified, or double booked. Select the cell to see it in the panel. It never blocks a change.', status: 'draft' },
   { key: 'attachments', label: 'Attachments', meaning: 'A folded corner, bottom right: the assignment has tags, assets, tasks or a note. Select the cell to see them in the panel’s Attachments tab.', status: 'draft' },
+  { key: 'dayNote', label: 'Task or note, no assignment', meaning: 'A day without an assignment that holds a task or a note: muted, with the first task or the note instead of a code. It doesn’t count towards staffing.', status: 'draft' },
   { key: 'open', label: 'Open shift', meaning: 'Nobody holds it yet: dashed outline, no fill.', status: 'draft' },
   { key: 'live', label: 'Live shift', meaning: 'Posted to employees, who can sign up.', status: 'draft' },
 ]

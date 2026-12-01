@@ -1,11 +1,11 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ActionIcon, Button, Group, Pill, Text, Textarea, TextInput, Tooltip, UnstyledButton } from '@mantine/core'
-import { Bell, ListChecks, Package, Paperclip, Plus, Repeat, StickyNote, Tag, X } from 'lucide-react'
+import { Bell, ListChecks, Package, Plus, Repeat, StickyNote, Tag, X } from 'lucide-react'
 import { formatHeader } from '../../schedule/data'
 import { formatTime } from '../../calendar/events'
 import { TaskFormModal } from '../../calendar/CalendarModals'
 import {
-  assetCategories, CUSTOM_CATEGORY, tagCategories, type AttachedTask, type AttachmentPick, type Attachments,
+  ALL_KINDS, assetCategories, CUSTOM_CATEGORY, tagCategories, type AttachedTask, type AttachmentKind, type AttachmentPick, type Attachments,
 } from '../attachments'
 import { TreeSelect, type TreeNode } from './TreeSelect'
 import classes from '../WorkforcePanel.module.css'
@@ -29,10 +29,11 @@ function pickTree(categories: Record<string, string[]>, taken: Set<string>): Tre
 }
 
 /**
- * Tags, assets, tasks and a note on one assignment. All four sections always show, with their count (no empty text). Every change
- * saves at once (one Undo step); the note saves when you leave it. `readOnly`: shown, not changed (an assignment set outside scheduling).
+ * Tags, assets, tasks and a note on one assignment. The sections in `kinds` always show, with their count (no empty
+ * text): all four on an assignment, tasks and the note on an empty day. Every change saves at once (one Undo step);
+ * the note saves when you leave it. `readOnly`: shown, not changed (an assignment set outside scheduling).
  */
-export function AttachmentsTab({ value, onChange, day, readOnly = false, header }: {
+export function AttachmentsTab({ value, onChange, day, readOnly = false, header, kinds = ALL_KINDS, notePlaceholder }: {
   value: Attachments
   onChange: (next: Attachments) => void
   /** The assignment's day: a new task starts on it */
@@ -40,6 +41,10 @@ export function AttachmentsTab({ value, onChange, day, readOnly = false, header 
   readOnly?: boolean
   /** Above the sections, e.g. which assignment of the day this is */
   header?: ReactNode
+  /** The sections to show. Empty days: tasks and the note. */
+  kinds?: AttachmentKind[]
+  /** The note's placeholder, e.g. "Mixed" for several cells with different notes */
+  notePlaceholder?: string
 }) {
   const [task, setTask] = useState<{ key: number; task?: AttachedTask; opened: boolean }>({ key: 0, opened: false })
   const set = <K extends keyof Attachments>(key: K, list: Attachments[K]) => onChange({ ...value, [key]: list })
@@ -54,15 +59,19 @@ export function AttachmentsTab({ value, onChange, day, readOnly = false, header 
     <div className={classes.body} data-gap="lg">
       {header}
 
-      <AttachmentSection icon={<Tag size={14} aria-hidden="true" />} title="Tags" count={value.tags.length}>
-        <Picks items={value.tags} readOnly={readOnly} onRemove={(id) => set('tags', value.tags.filter((item) => item.id !== id))} />
-        {!readOnly && <PickField kind="tag" categories={tagCategories} items={value.tags} onAdd={(item) => set('tags', [...value.tags, item])} />}
-      </AttachmentSection>
+      {kinds.includes('tags') && (
+        <AttachmentSection icon={<Tag size={14} aria-hidden="true" />} title="Tags" count={value.tags.length}>
+          <Picks items={value.tags} readOnly={readOnly} onRemove={(id) => set('tags', value.tags.filter((item) => item.id !== id))} />
+          {!readOnly && <PickField kind="tag" categories={tagCategories} items={value.tags} onAdd={(item) => set('tags', [...value.tags, item])} />}
+        </AttachmentSection>
+      )}
 
-      <AttachmentSection icon={<Package size={14} aria-hidden="true" />} title="Assets" count={value.assets.length}>
-        <Picks items={value.assets} readOnly={readOnly} onRemove={(id) => set('assets', value.assets.filter((item) => item.id !== id))} />
-        {!readOnly && <PickField kind="asset" categories={assetCategories} items={value.assets} onAdd={(item) => set('assets', [...value.assets, item])} />}
-      </AttachmentSection>
+      {kinds.includes('assets') && (
+        <AttachmentSection icon={<Package size={14} aria-hidden="true" />} title="Assets" count={value.assets.length}>
+          <Picks items={value.assets} readOnly={readOnly} onRemove={(id) => set('assets', value.assets.filter((item) => item.id !== id))} />
+          {!readOnly && <PickField kind="asset" categories={assetCategories} items={value.assets} onAdd={(item) => set('assets', [...value.assets, item])} />}
+        </AttachmentSection>
+      )}
 
       <AttachmentSection icon={<ListChecks size={14} aria-hidden="true" />} title="Tasks" count={value.tasks.length}>
         {value.tasks.map((item) => (
@@ -78,7 +87,7 @@ export function AttachmentsTab({ value, onChange, day, readOnly = false, header 
       <AttachmentSection icon={<StickyNote size={14} aria-hidden="true" />} title="Note" count={value.note.trim() ? 1 : 0}>
         {readOnly
           ? value.note.trim() && <NoteText text={value.note} />
-          : <NoteField key={value.note} value={value.note} onSave={(note) => set('note', note)} />}
+          : <NoteField key={value.note} value={value.note} placeholder={notePlaceholder} onSave={(note) => set('note', note)} />}
       </AttachmentSection>
 
       <TaskFormModal
@@ -218,13 +227,13 @@ export function NoteText({ text }: { text: string }) {
 }
 
 /** One note per assignment: a plain textarea that saves when you leave it */
-function NoteField({ value, onSave }: { value: string; onSave: (note: string) => void }) {
+function NoteField({ value, placeholder = 'Add a note for this assignment…', onSave }: { value: string; placeholder?: string; onSave: (note: string) => void }) {
   const [text, setText] = useState(value)
   return (
     <Textarea
       aria-label="Note"
       data-note
-      placeholder="Add a note for this assignment…"
+      placeholder={placeholder}
       autosize
       minRows={2}
       maxRows={8}
@@ -235,13 +244,7 @@ function NoteField({ value, onSave }: { value: string; onSave: (note: string) =>
   )
 }
 
-/** Attachments need an assignment: what the tab shows on an empty day */
-export function NoAttachments() {
-  return (
-    <div className={classes.empty}>
-      <Paperclip size={28} strokeWidth={1.5} aria-hidden="true" />
-      <Text size="sm" fw={600} c="var(--text-default)">No assignment yet</Text>
-      <Text size="sm" maw={280}>Tags, assets, tasks and a note belong to an assignment. Add one on the Details tab first.</Text>
-    </div>
-  )
+/** A short line above the sections, e.g. why an empty day has no tags or assets */
+export function AttachmentsHint({ children }: { children: ReactNode }) {
+  return <Text size="sm" c="dimmed" className={classes.attachHint}>{children}</Text>
 }

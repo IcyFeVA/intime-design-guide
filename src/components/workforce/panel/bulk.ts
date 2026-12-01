@@ -3,6 +3,7 @@ import { dayKey, findWatch, HOME_BRANCH, shortName, type OpenShiftEdit, type Seg
 import { flattenDay, regroupDay, type DaySegment, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
 import type { LeaveRequest } from './LeaveEntry'
+import { attachmentsOf, noAttachments, type AttachedTask, type AttachmentPick, type Attachments } from '../attachments'
 import { segmentDetails } from './options'
 import { normalizeEnd } from './format'
 
@@ -409,4 +410,78 @@ export function addLeave(selection: BulkSelection, leave: LeaveRequest): BulkRes
     ...problems,
   ]
   return { commit: { days }, changed: days.length, skipped }
+}
+
+/* ------------------------------------------------------------------ */
+/* Attachments on several cells                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One selected cell's attachments, wherever they live: an assignment (a day's line), an empty day (tasks and a note
+ * only), or an open shift. Locked cells aren't holders: they stay as they are.
+ */
+export type Holder =
+  | { kind: 'chip'; key: string; line: number; value: Attachments }
+  | { kind: 'day'; key: string; value: Attachments }
+  | { kind: 'open'; id: string; value: Attachments }
+
+const pickKey = (item: AttachmentPick) => `${item.category}␟${item.value}`
+
+export function bulkHolders(selection: BulkSelection): { holders: Holder[]; locked: number } {
+  const holders: Holder[] = []
+  let locked = 0
+  for (const day of selection.days) {
+    if (!day.blocks.length) {
+      holders.push({ kind: 'day', key: day.key, value: day.member.dayAttachments(day.day) })
+      continue
+    }
+    for (const line of day.lines) {
+      if (day.blocks[line].locked) locked += 1
+      else holders.push({ kind: 'chip', key: day.key, line, value: attachmentsOf(day.blocks[line]) })
+    }
+  }
+  for (const item of selection.open) holders.push({ kind: 'open', id: item.shift.id, value: item.shift.attachments ?? noAttachments })
+  return { holders, locked }
+}
+
+/** What every holder has: tags and assets on every assignment, tasks on every cell, and the note when it's the same everywhere */
+export function sharedAttachments(holders: Holder[]): { value: Attachments; mixedNote: boolean } {
+  const filled = holders.filter((holder) => holder.kind !== 'day')
+  const common = (pick: (value: Attachments) => AttachmentPick[]) => filled.length
+    ? pick(filled[0].value).filter((item) => filled.every((holder) => pick(holder.value).some((other) => pickKey(other) === pickKey(item))))
+    : []
+  const tasks = holders.length ? holders[0].value.tasks.filter((task) => holders.every((holder) => holder.value.tasks.some((other) => other.id === task.id))) : []
+  const notes = new Set(holders.map((holder) => holder.value.note.trim()))
+  return {
+    value: { tags: common((value) => value.tags), assets: common((value) => value.assets), tasks, note: notes.size === 1 ? [...notes][0] : '' },
+    mixedNote: notes.size > 1,
+  }
+}
+
+/** Applies the change from `before` to `after` (both the shared view) on one holder's own attachments */
+export function applyDiff(value: Attachments, before: Attachments, after: Attachments, picks: boolean): Attachments {
+  const diffPicks = (own: AttachmentPick[], was: AttachmentPick[], now: AttachmentPick[]) => {
+    if (!picks) return own
+    const removed = new Set(was.filter((item) => !now.some((other) => pickKey(other) === pickKey(item))).map(pickKey))
+    const added = now.filter((item) => !was.some((other) => pickKey(other) === pickKey(item)) && !own.some((other) => pickKey(other) === pickKey(item)))
+    return [...own.filter((item) => !removed.has(pickKey(item))), ...added]
+  }
+  const removedTasks = new Set(before.tasks.filter((task) => !after.tasks.some((other) => other.id === task.id)).map((task) => task.id))
+  const changed = new Map<string, AttachedTask>(after.tasks.map((task) => [task.id, task]))
+  const tasks = [
+    ...value.tasks.filter((task) => !removedTasks.has(task.id)).map((task) => changed.get(task.id) ?? task),
+    ...after.tasks.filter((task) => !value.tasks.some((other) => other.id === task.id)),
+  ]
+  return {
+    tags: diffPicks(value.tags, before.tags, after.tags),
+    assets: diffPicks(value.assets, before.assets, after.assets),
+    tasks,
+    note: after.note !== before.note ? after.note : value.note,
+  }
+}
+
+/** The tab's count: what every selected cell has */
+export const bulkAttachmentCount = (selection: BulkSelection) => {
+  const { value } = sharedAttachments(bulkHolders(selection).holders)
+  return value.tags.length + value.assets.length + value.tasks.length + (value.note ? 1 : 0)
 }

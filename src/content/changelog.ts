@@ -10,6 +10,16 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Empty cells and several selected cells get the Attachments tab.',
+    changes: [
+      'An empty day holds tasks and a note. Tags and assets still need an assignment. When one is added, the day’s tasks and note move onto it.',
+      'With several cells selected, the Attachments tab shows what every cell has. Adding or removing saves on all of them; tags and assets go only on cells with an assignment.',
+      'Proposal: an empty day with attachments shows as a muted cell, like a court date, with the first task or the note instead of a code, and the folded corner. A new legend row explains it.',
+    ],
+  },
+  {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
     summary: 'Tags and assets are picked from folders, like Activity.',

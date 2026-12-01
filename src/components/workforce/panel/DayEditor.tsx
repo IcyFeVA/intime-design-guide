@@ -20,8 +20,8 @@ import { BranchSelect } from './BranchSelect'
 import { formatSpan } from './format'
 import { DraftForm } from './DraftForm'
 import { draftChips, draftLabel, newDraft, type Draft } from './draft'
-import { AttachmentsTab, NoAttachments } from './AttachmentsTab'
-import { attachmentCount, attachmentsOf, type Attachments } from '../attachments'
+import { AttachmentsHint, AttachmentsTab } from './AttachmentsTab'
+import { attachmentCount, attachmentsOf, EMPTY_DAY_KINDS, type Attachments } from '../attachments'
 import classes from '../WorkforcePanel.module.css'
 
 type DayItem = Extract<PanelItem, { kind: 'day' }>
@@ -327,13 +327,23 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
     </div>
   )
 
-  /* Attachments belong to the selected assignment (block) */
-  const attachments = attachmentsOf(selectedChip)
+  /* Attachments belong to the selected assignment (block). An empty day holds tasks and a note of its own. */
+  const attachments = blank ? item.held : attachmentsOf(selectedChip)
   const setAttachments = (next: Attachments) => {
-    onEdit({ days: [[key, item.blocks.map((chip, index) => (index === selectedBlock ? { ...chip, attachments: next } : chip))]] })
+    if (blank) onEdit({ dayAttachments: [[key, next]] })
+    else onEdit({ days: [[key, item.blocks.map((chip, index) => (index === selectedBlock ? { ...chip, attachments: next } : chip))]] })
   }
-  const attachmentsTab = selectedBlock < 0
-    ? <NoAttachments />
+  const attachmentsTab = blank
+    ? (
+      <AttachmentsTab
+        value={attachments}
+        onChange={setAttachments}
+        day={day}
+        kinds={EMPTY_DAY_KINDS}
+        notePlaceholder="Add a note for this day…"
+        header={<AttachmentsHint>No assignment yet, so the day holds tasks and a note. Tags and assets need an assignment. Once one is assigned, these move onto it.</AttachmentsHint>}
+      />
+    )
     : (
       <AttachmentsTab
         value={attachments}

@@ -679,6 +679,10 @@
   gap: 8px;
 }
 
+.attachHint {
+  line-height: 1.4;
+}
+
 .attachHeading {
   display: flex;
   align-items: center;

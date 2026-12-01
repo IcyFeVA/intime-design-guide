@@ -540,6 +540,12 @@ Prototype: `public/figma/workforce-scheduling-panel-attachments.png` (S. Kowalsk
 - **Notes**: the Notes tab moves in here as a fourth section (the user's decision). The tab's count covers all four sections.
 - Mock data to add: tag categories (Vehicle, Radio, Court file, Custom…) and asset categories (Vehicle, Radio, Body camera…), each with 3–6 police/fire values (e.g. "Car 4417", "Engine 12", "Radio R-208").
 
+### Attachments on empty and several cells (2026-12-01, user)
+
+- **Empty cells** show the Attachments tab with **tasks and a note only** (no tags or assets: those need an assignment). Stored per person-day in `ScheduleEdits.dayAttachments` (`EditCommit.dayAttachments`; mock: `emptyDayAttachments` in `workforce/attachments.ts`, read through `WorkforceMember.dayAttachments(day)`). When a commit puts chips on such a day (Assign, leave, paste, copy, fill, move), the reducer in `useScheduleEdits` moves them onto its first unlocked block (`withDayAttachments`). Deleting the last assignment doesn't move its tasks and note back to the day (they go with it; Undo restores).
+- **Several cells**: the bulk panel gets Details/Attachments tabs (`panel/BulkAttachments.tsx`, logic `bulkHolders`, `sharedAttachments`, `applyDiff` in `panel/bulk.ts`). The tab shows what every cell has (tags and assets: common to the cells with an assignment or open shift; tasks by id; the note when it's the same, else "Mixed"). Adding saves on each cell, removing takes it off all, one commit. Locked cells are skipped.
+- **Cell proposal** (`DayNoteChip`, legend row `dayNote`): the muted court/out-of-branch look plus the folded corner. Instead of a code: an icon (ListChecks for tasks, StickyNote for a note) and the first task's title, else the note, in regular weight. Detailed: second line with the task's time and "+N tasks · + note", or a note wrapped to two lines. Compact: icons only. Mini and Stacked: muted cell and corner. Not counted in staffing; the cell's label says "no activity. Attached: …".
+
 ### Assign saves a draft, copy to cells (2026-11-30, user)
 
 Decided with the user: **buttons that can't be used are hidden, not disabled.** Assign becomes a save button for blank cells; assign mode moves to its own button.
@@ -588,6 +594,7 @@ Decided with the user: **buttons that can't be used are hidden, not disabled.** 
 
 - Details panel: the open UI decisions are tracked in `plans/workforce-panel-review.md`, not here. Leave approval states (pending, approved, denied) and how they show in the panel are open too.
 - ~~Attachments: whole day, block or segment? Same asset on two people?~~ Answered 2026-11-27: per block; shared assets are fine, no warning.
+- Empty-day cell (proposal, 2026-12-01): is the first task's title or the note the right thing to show instead of a code, or should it be a fixed word ("Task", "Note")? Should deleting a day's last assignment leave its tasks and note on the empty day? Should Assign to N or paste ask before moving a day's tasks and note onto the new assignment?
 - Attachments: do a court date's file and note come from the court system? Should Assign copies take tags or assets along (today they take none)? Does the note need an author and time?
 
 - Schedule rulers ("Add new ruler" in the context menu): what a ruler shows on the grid and how it is edited.
