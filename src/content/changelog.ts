@@ -12,22 +12,13 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-01',
     page: '/patterns/employee-view',
-    summary: 'New page: Employee View.',
+    summary: 'New page: Employee View, one person’s schedule as a calendar.',
     changes: [
-      'The Employees tab of Work Scheduling now has its own page under Patterns, with the demo open on that tab.',
-      'Explains reading the calendar, moving through months (loading as you scroll, Load earlier and Load more), and selecting and editing.',
-      'Understaffed on this view counts the person’s watch for the months on screen, so it changes as you scroll.',
-    ],
-  },
-  {
-    date: '2026-12-01',
-    page: '/patterns/workforce-scheduling',
-    summary: 'New Employees tab: one person’s schedule as a calendar.',
-    changes: [
-      'Work Scheduling has two tabs, Schedule and Employees. Employees shows one person a week per row, Monday to Sunday, with each week’s hours and a mark when they go over the weekly cap.',
+      'A week per row, Monday to Sunday, with each week’s hours and a mark when they go over the weekly cap. A day with several assignments shows one block each.',
       'Months load as you scroll, up to 6 months each way, then Load earlier or Load more. The month on top stays labeled on the left.',
-      'The toolbar has a month stepper, Jump to month and an employee picker. View schedule in the panel’s person menu opens that person here.',
-      'Selecting, the details panel, copy and paste and Undo work as on Schedule, and both tabs edit the same schedule.',
+      'The toolbar has a month stepper, Jump to month and an employee picker.',
+      'Selecting, the details panel, copy and paste and Undo work as in Work Scheduling.',
+      'Understaffed counts the person’s watch for the months on screen, so it changes as you scroll.',
     ],
   },
   {

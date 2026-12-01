@@ -34,7 +34,7 @@ sections and the 2026-11-26 sections below.
   - [x] Context menu: Copy/Paste and Fill ~~(could reuse assign mode)~~ (Fill = pick a candidate for an open shift, user 2026-11-27); the others stay preview.
   - [x] Reopen a moved single assignment in the panel after "Move to another day".
 
-All steps are done (plus the Employees tab, 2026-12-01: see "Employees tab"). Next: ask the user, or pick from "Later" and "Open questions".
+All steps are done (plus Employee View, 2026-12-01: see "Employee View"). Next: ask the user, or pick from "Later" and "Open questions".
 
 **After each step:** `npx tsc -b` and `npx eslint src` print nothing; check it in the browser (dark and light,
 see CLAUDE.md); tick it here; add a "Step N as built" section (what changed, decisions made without the user,
@@ -560,21 +560,21 @@ Decided with the user: **buttons that can't be used are hidden, not disabled.** 
 - [x] **Fix (2026-11-30, user):** the panel and grid select the same assignment on a multi-line day. `DayEditor` is keyed per person-day, so it now follows `item.line` (derived state: a new grid line selects its block's first segment), and segment picks in the panel (list, warnings, Attachments' Assignment field, Add segment, leave) select that block's grid line via `PanelPeople.onSelectLine` (`selection.select` on `memberRowKey(member, line)`). Decided without the user (check): PatD on every watch, even Swing and Night (their own patrol code could be the default instead).
 - Decided without the user (check): a draft is one segment (Add segment appears after Assign); selecting another cell drops the draft without asking; changing the draft's shift moves times and Location along unless they were set by hand; copy is hidden on locked cells and on blank cells; Leave stays shown (disabled) on open shifts; while copy mode is on and a drag selects several cells, the copy button isn't shown (the bar's Done and Esc still stop it).
 
-### Employees tab (2026-12-01, user, from screenshots of the current app)
+### Employee View (2026-12-01, user, from screenshots of the current app)
 
-Two tabs beside the title, **Schedule** and **Employees** (Team View's Unit/Location tab style, `FrameTabs`). Employees = one person's schedule as a calendar. Decisions (user, 2026-12-01):
+One person's schedule as a calendar. First built as a second tab (Schedule / Employees) beside the title; **the tabs were removed the same day (user: the boss didn't like them)**. Now each view is its own page: Work Scheduling (`<WorkforceDemo />`) and Employee View (`<WorkforceDemo view="employees" />`). Decisions (user, 2026-12-01):
 - **Weeks start Monday** (the screenshot had Sunday), so the Hours column matches the weekly cap.
 - **Date button** names the months on screen ("May 2026 – Aug 2026") and opens a month picker; arrows = previous/next month; Today = this week at the top; Jump to month lists ±12 months around today.
 - **Selection as on Schedule** (click, Shift, Ctrl/⌘, drag, keys, bulk panel, copy mode, copy/paste, right-click menu). Ranges run in date order across weeks; Up/Down move between a day's blocks, then a week.
 - **Title-row actions**: Undo, Legend, panel toggle only (no Sort, Collapse all, Density).
-- **Shared data**: one edit history across tabs. The panel's View schedule opens Employees on that person and day.
+- **Shared data** (while tabs existed): one edit history across tabs. Without tabs, View schedule (grid) and Find in schedule (Employee View) show a hint pointing to the other page.
 - From the screenshot: left column month labels, the one on top sticky until the next month pushes it; months auto-load up to 6 months each way, then Load earlier / Load more (each allows 6 more); several assignments on a day = separate blocks; a summary line for the month on top ("J. Anderson · Police officer · Jun: 23 of 30 days scheduled · 228h"); holidays beside the date (calendar's `mockHolidays`).
 
-Built without asking: chips show code + times ("PatD 07–17"; all-day leave just the code) at 28px; the employee picker groups by watch with the rank; Under staffed lists the person's watch for the months on screen; Find in schedule from Employees switches to Schedule and selects the same cell; switching tabs keeps the panel open (it follows that tab's selection); Reset demo goes back to Schedule and J. Anderson.
+Built without asking: chips show code + times ("PatD 07–17"; all-day leave just the code) at 28px; the employee picker groups by watch with the rank; Under staffed lists the person's watch for the months on screen; Reset demo goes back to J. Anderson.
 
-Own page (2026-12-01, user): Employee View under Patterns (`src/pages/patterns/EmployeeView.tsx`), the same demo with `defaultTab="employees"`; it documents that Understaffed follows the months on screen.
+Own page (2026-12-01, user): Employee View under Patterns (`src/pages/patterns/EmployeeView.tsx`), the same demo with `view="employees"`; it documents that Understaffed follows the months on screen.
 
-Not yet: overnight tips and the attachments/warnings legend on Employees; leave icons in chips (the screenshot has them); Ctrl/⌘ A; the employee search icon and Sort from the screenshot's toolbar.
+Not yet: overnight tips and the attachments/warnings legend in Employee View; leave icons in chips (the screenshot has them); Ctrl/⌘ A; the employee search icon and Sort from the screenshot's toolbar.
 
 ## Later (out of scope now, keep room for them)
 

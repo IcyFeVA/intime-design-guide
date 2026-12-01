@@ -45,7 +45,7 @@ export function PickerMenu<T extends string>({ value, options, onChange, label, 
   )
 }
 
-/** Tabs beside a page title (Unit / Location, Schedule / Employees). The active one is highlighted; the others call `onChange`. */
+/** Tabs beside a page title (Unit / Location). The active one is highlighted; the others call `onChange`. */
 export function FrameTabs<T extends string>({ items, active, onChange, label }: {
   items: { key: T; label: string }[]
   active: T

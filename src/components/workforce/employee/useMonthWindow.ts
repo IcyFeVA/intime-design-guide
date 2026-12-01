@@ -130,7 +130,7 @@ export function useMonthWindow(start: number) {
     }))
   }
 
-  /** Mounting the scroller (e.g. switching back to the tab) scrolls to the month that was on top */
+  /** Mounting the scroller (e.g. after Reset demo) scrolls to the month that was on top */
   const attach = useCallback((el: HTMLDivElement | null) => {
     if (el) pending.current ??= { kind: 'month', month: latest.current.visible.first }
     scrollerEl.current = el

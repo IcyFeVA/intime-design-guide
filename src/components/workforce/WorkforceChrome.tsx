@@ -103,7 +103,7 @@ interface StatusButtonsProps {
   onPreview: (action: string) => void
 }
 
-/** Understaffed, Approvals, Posts and Mandate: the right end of the toolbar on both tabs. */
+/** Understaffed, Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
 export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
@@ -131,7 +131,7 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
   )
 }
 
-/** Filters and status buttons: the frame's toolbar row on the Schedule tab. */
+/** Filters and status buttons: the frame's toolbar row in Work Scheduling. */
 export function WorkforceToolbar({
   range, onRange, days, anchor, onAnchorChange, team, onTeam, ...status
 }: Omit<StatusButtonsProps, 'unit'> & {

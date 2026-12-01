@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Splitter, Switch, Text, Tooltip, Transition } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { CalendarClock } from 'lucide-react'
-import { DesktopDemoFrame, FrameTabs, FramePage } from '../schedule/ScheduleChrome'
+import { DesktopDemoFrame, FramePage } from '../schedule/ScheduleChrome'
 import { ApprovalFilters, ApprovalTabs } from '../approvals/Approvals'
 import ApprovalsWorkspace from '../approvals/ApprovalsWorkspace'
 import { useApprovals } from '../approvals/useApprovals'
@@ -55,13 +55,13 @@ const panelSlide = {
   transitionProperty: 'opacity, transform',
 }
 
-export type Tab = 'schedule' | 'employees'
-const tabs: { key: Tab; label: string }[] = [{ key: 'schedule', label: 'Schedule' }, { key: 'employees', label: 'Employees' }]
-/** Who Employees opens on */
+/** Which view the demo shows: the grid (Work Scheduling) or one person's calendar (Employee View) */
+export type WorkforceView = 'schedule' | 'employees'
+/** Who Employee View opens on */
 const DEFAULT_EMPLOYEE = 'anderson'
 
 const DEFAULT_STATUS = '“Today” is Friday, June 5, 2026 in this demo. Click, Shift-click, Ctrl/⌘-click or drag to select cells. Changes in the panel save as you go; Undo reverts them and Reset demo restores the schedule.'
-const EMPLOYEES_STATUS = 'Employees shows one person’s schedule, a week per row. Months load as you scroll, up to 6 months each way; then Load earlier or Load more. Select and edit as on Schedule: changes and Undo are shared.'
+const EMPLOYEES_STATUS = 'One person’s schedule, a week per row. Months load as you scroll, up to 6 months each way; then Load earlier or Load more. Select and edit as on Work Scheduling.'
 const APPROVALS_STATUS = 'Preview only. Approvals opens on top of the schedule, so going back is instant and keeps your place.'
 const OVERNIGHT_ON = 'Overnight overlap on. Shifts that end the next morning stay on their start day, and a tip points into the next day. Examples in the Night watch: D. Murphy Tue and Wed (22:00–08:00), A. Rossi Thu (23:00–07:00).'
 const OVERNIGHT_OFF = 'Overnight overlap off. The same shifts show as plain cells on their start day, as today.'
@@ -79,9 +79,9 @@ interface Reveal {
 
 /**
  * The Workforce Scheduling desktop demo: toolbar, grid, details panel, coverage drawer and employee details.
- * `defaultTab` opens it on Employees (the Employee View page); Reset demo goes back to it.
+ * `view="employees"` shows one person's calendar instead of the grid (the Employee View page).
  */
-export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?: Tab }) {
+export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: WorkforceView }) {
   const reduceMotion = useReducedMotion()
   const [range, setRange] = useState<WorkforceRange>('week')
   const [anchor, setAnchor] = useState(MOCK_TODAY)
@@ -111,10 +111,9 @@ export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?
   const [clipboard, setClipboard] = useState<ScheduleClipboard | null>(null)
   const [fillTarget, setFillTarget] = useState<{ id: string; day: number } | null>(null)
   const [reveal, setReveal] = useState<Reveal | null>(null)
-  const [tab, setTab] = useState<Tab>(defaultTab)
   const [employee, setEmployee] = useState(DEFAULT_EMPLOYEE)
   const months = useMonthWindow(monthOf(MOCK_TODAY))
-  const onEmployees = tab === 'employees'
+  const onEmployees = demoView === 'employees'
   const approvals = useApprovals({ kind: 'activity' })
   const schedule = useScheduleEdits()
   const edited = useMemo(() => applyEdits(schedule.edits), [schedule.edits])
@@ -254,7 +253,7 @@ export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?
     escapeHandled: panelOpen || !!assign,
     onEscape: closeOnEscape,
   })
-  /** The tab's selection: what the panel, the context menu, copy and paste work on */
+  /** The view's selection: what the panel, the context menu, copy and paste work on */
   const active = onEmployees ? calendarSelection : selection
 
   const content = useMemo(() => panelContent(activeModel, active.ordered), [activeModel, active.ordered])
@@ -297,18 +296,17 @@ export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?
   }
 
   /**
-   * Select a cell that an edit just made, or open a person's day on the other tab: Schedule shows the day and flashes
-   * the person's row; Employees opens their calendar on that week. The check below selects it once it's there.
+   * Select a cell that an edit just made: the grid shows the day and flashes the person's row; Employee View opens
+   * their calendar on that week. The check below selects it once it's there.
    */
-  const revealCell = (target: Reveal, inTab: Tab = tab) => {
-    if (inTab === 'employees') {
+  const revealCell = (target: Reveal) => {
+    if (onEmployees) {
       setEmployee(target.member)
       months.showDay(target.day)
     } else {
       if (!days.includes(target.day)) setAnchor(target.day)
       flashRow(target.member)
     }
-    setTab(inTab)
     setReveal(target)
   }
 
@@ -353,17 +351,23 @@ export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?
     onFind: (id) => {
       const member = members.get(id)
       if (!member) return
-      // From Employees: back to Schedule on the same day and cell
-      if (onEmployees && content.mode === 'single' && content.kind === 'day') revealCell({ member: id, day: content.day, line: content.line }, 'schedule')
-      else if (onEmployees) { setTab('schedule'); flashRow(id) } else flashRow(id)
+      if (onEmployees) {
+        setHint(`Find in schedule opens Work Scheduling on this day, with ${shortName(member)}’s row highlighted. The grid is on the Work Scheduling page.`)
+        return
+      }
+      flashRow(id)
       setHint(`${shortName(member)} is in the ${findWatch(member.watch).title} watch. Their row is highlighted.`)
     },
     onViewSchedule: (id) => {
       const member = members.get(id)
       if (!member) return
+      if (!onEmployees) {
+        setHint(`View schedule opens ${shortName(member)} in Employee View, a week per row. That view has its own page under Patterns.`)
+        return
+      }
       const day = content.mode === 'single' && content.kind === 'day' && content.member.id === id ? content : null
-      revealCell({ member: id, day: day?.day ?? MOCK_TODAY, line: day?.line ?? 0 }, 'employees')
-      setHint(`${shortName(member)}’s schedule, a week per row. ${EMPLOYEES_STATUS.split('. ').slice(1).join('. ')}`)
+      revealCell({ member: id, day: day?.day ?? MOCK_TODAY, line: day?.line ?? 0 })
+      setHint(`${shortName(member)}’s schedule, a week per row.`)
     },
     onFill: fill,
     onFindFill: (shift) => setFillTarget({ id: shift.id, day: shift.day }),
@@ -408,20 +412,13 @@ export default function WorkforceDemo({ defaultTab = 'schedule' }: { defaultTab?
     setSortOpen(false); setCollapsed(new Set()); setStaffingCollapsed(DEFAULT_STAFFING); setPanelOpen(false); setPanelWidth(PANEL_WIDTH); setFocusTick(0); setHint(null)
     setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
     setClipboard(null); setFillTarget(null); setReveal(null)
-    setTab(defaultTab); setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
-  }
-
-  const switchTab = (next: Tab) => {
-    setTab(next)
-    setHint(null)
-    setMenuTarget(null)
+    setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
   }
 
   return (
     <DesktopDemoFrame
       title="Work Scheduling"
       status={approvalsOpen ? approvals.hint ?? APPROVALS_STATUS : hint ?? (onEmployees ? EMPLOYEES_STATUS : DEFAULT_STATUS)}
-      tabs={<FrameTabs label="View" items={tabs} active={tab} onChange={switchTab} />}
       onReset={reset}
       targetWidth={TARGET_WIDTH}
       controls={(
