@@ -12,6 +12,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
+    summary: 'Hours opens on hover, and a click opens the full Hours summary.',
+    changes: [
+      'Pointing at Hours shows this period and the next: scheduled, actual, regular, leave, overtime and differential hours, then time bank balances at each period’s end and the weekly cap.',
+      'Selecting Hours opens the Hours summary: the last period too, every kind of hours (extra, banked, standby and unpaid as well), the work group, the schedule period and the weekly cap.',
+      'Time banks now include the leave banks (Paid time off, Sick time, Vacation), which go down as leave is taken. A balance below zero is red.',
+    ],
+  },
+  {
+    date: '2026-11-30',
+    page: '/patterns/workforce-scheduling',
     summary: 'The panel’s Activity, Location, Unit and Hours modifier fields are searchable lists.',
     changes: [
       'Hours modifier is a searchable flat list with the agency’s modifiers: None, pay types such as FTO pay, On call and Travel time, and the overtime ones (“OT · Court”, “OT · Holdover”, “OT · Mandatory 1.5×”…). Searching “overtime” finds every OT modifier. An OT modifier still makes the segment overtime.',

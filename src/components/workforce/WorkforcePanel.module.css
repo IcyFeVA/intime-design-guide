@@ -166,6 +166,30 @@
   padding-top: 6px;
 }
 
+/* The Time banks heading inside the table: a header row like the one on top */
+.hoursTable .hoursSection > * {
+  padding-top: 14px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-default);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--text-dimmed);
+  vertical-align: bottom;
+}
+
+.hoursTable .hoursSection > .hoursGroup {
+  font-weight: 400;
+}
+
+.hoursTable .hoursSection > [data-now] {
+  color: var(--text-primary-default);
+}
+
+.hoursTable .hoursSection span {
+  display: block;
+  font-weight: 400;
+}
+
 .hoursTable .hoursGroup {
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -175,6 +199,73 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* The current period's column */
+.hoursTable thead th[data-now],
+.hoursTable .hoursSection > th[data-now] {
+  color: var(--text-primary-default);
+}
+
+.hoursTable td[data-negative] {
+  color: var(--text-error-default);
+}
+
+/* Hours summary (modal): roomier, with the current period shaded */
+.hours[data-size='lg'] {
+  gap: 20px;
+}
+
+.hours[data-size='lg'] .hoursTable th,
+.hours[data-size='lg'] .hoursTable td {
+  padding: 4px 12px;
+}
+
+.hours[data-size='lg'] .hoursTable th[scope='row'],
+.hours[data-size='lg'] .hoursTable .hoursGroup {
+  padding-inline-start: 0;
+}
+
+.hours[data-size='lg'] .hoursTable tbody tr + tr:not(.hoursSection) > * {
+  border-top: 1px solid var(--border-default);
+}
+
+.hours[data-size='lg'] .hoursTable [data-now] {
+  background: var(--background-primary-light);
+}
+
+.hoursFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--border-default);
+}
+
+.hoursFacts dt {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--text-dimmed);
+}
+
+.hoursFacts dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* A modal inside the demo frame (the frame is its containing block) */
+.modalInner {
+  left: 0;
+}
+
+/* Fits the demo frame, not the window, and scrolls inside it */
+.modalContent {
+  --modal-content-max-height: calc(100% - 32px);
+}
+
+.modalTitle {
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .noEmployee {

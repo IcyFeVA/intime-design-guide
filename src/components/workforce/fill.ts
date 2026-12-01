@@ -62,7 +62,7 @@ export function fillCandidates(shift: OpenShift, people: WorkforceMember[]): Fil
   const chip = openShiftChip(shift)
   return people.map((member) => {
     const chips = member.chips(shift.day)
-    const weekHours = hoursSummary(member, shift.day).week.scheduled
+    const weekHours = hoursSummary(member, shift.day).week.worked
     const sameDay = chips.length ? chips.map(chipLabel).join(', ') : null
     const busy = clashOf(chips, shift)
     if (busy) return { member, group: 'busy', busy, warnings: [], weekHours, sameDay }
