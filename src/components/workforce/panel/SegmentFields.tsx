@@ -45,19 +45,18 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
   }
   return (
     <Stack gap="sm">
-      <TreeSelect
-        label="Activity"
-        tree={codeTree}
-        noun="activities"
-        {...shown('code', code, CHOOSE)}
-        display={(node) => node.value}
-        onChange={(value) => value && value !== code && onCode(value)}
-        width={320}
-        readOnly={readOnly}
-      />
       <SimpleGrid cols={2} spacing="sm" verticalSpacing="sm">
+        <TreeSelect
+          label="Activity"
+          tree={codeTree}
+          noun="activities"
+          {...shown('code', code, CHOOSE)}
+          display={(node) => node.value}
+          onChange={(value) => value && value !== code && onCode(value)}
+          width={320}
+          readOnly={readOnly}
+        />
         <TreeSelect label="Location" tree={locationTree} noun="locations" {...shown('location', details.location, isNew ? CHOOSE : 'None')} onChange={pick('location')} clearable readOnly={readOnly} />
-        <Select label="Customer" data={customers} {...shown('customer', details.customer, CHOOSE)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
       <Group gap="sm" align="flex-end" wrap="nowrap">
         <TreeSelect label="Hours modifier" tree={modifierList} noun="modifiers" {...shown('modifier', details.modifier, CHOOSE)} onChange={pick('modifier')} className={classes.grow} width={260} readOnly={readOnly} />
@@ -84,6 +83,7 @@ export function SegmentFields({ code, onCode, details, scheduled, onChange, read
         <UnitSelect {...shown('unit', details.unit, CHOOSE)} onChange={pick('unit')} readOnly={readOnly} />
         <Select label="Rank (acting)" data={actingRanks} {...shown('acting', details.acting, CHOOSE)} onChange={pick('acting')} allowDeselect={false} {...readOnlySelect(readOnly)} />
       </SimpleGrid>
+      <Select label="Customer" data={customers} {...shown('customer', details.customer, CHOOSE)} onChange={pick('customer')} allowDeselect={false} {...readOnlySelect(readOnly)} />
     </Stack>
   )
 }
