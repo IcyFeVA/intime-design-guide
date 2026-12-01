@@ -45,23 +45,40 @@ export function PickerMenu<T extends string>({ value, options, onChange, label, 
   )
 }
 
+/** Tabs beside a page title (Unit / Location, Schedule / Employees). The active one is highlighted; the others call `onChange`. */
+export function FrameTabs<T extends string>({ items, active, onChange, label }: {
+  items: { key: T; label: string }[]
+  active: T
+  onChange: (key: T) => void
+  /** Accessible name of the group, e.g. "View" */
+  label?: string
+}) {
+  return (
+    <div className={classes.viewTabs} role="group" aria-label={label}>
+      {items.map((item) => (
+        <UnstyledButton
+          key={item.key}
+          className={classes.viewTab}
+          data-active={item.key === active || undefined}
+          aria-pressed={item.key === active}
+          onClick={() => item.key !== active && onChange(item.key)}
+        >
+          {item.label}
+        </UnstyledButton>
+      ))}
+    </div>
+  )
+}
+
 /** Unit / Location tabs. In the guide each view has its own page, so the other tab opens that page. */
 export function ViewTabs({ active }: { active: ScheduleView }) {
   const navigate = useNavigate()
   return (
-    <div className={classes.viewTabs}>
-      {(['unit', 'location'] as const).map((view) => (
-        <UnstyledButton
-          key={view}
-          className={classes.viewTab}
-          data-active={view === active || undefined}
-          aria-pressed={view === active}
-          onClick={() => view !== active && navigate(viewPaths[view])}
-        >
-          {view === 'unit' ? 'Unit' : 'Location'}
-        </UnstyledButton>
-      ))}
-    </div>
+    <FrameTabs
+      items={[{ key: 'unit', label: 'Unit' }, { key: 'location', label: 'Location' }]}
+      active={active}
+      onChange={(view) => navigate(viewPaths[view])}
+    />
   )
 }
 

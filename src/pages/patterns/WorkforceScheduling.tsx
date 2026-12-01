@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MIN_REST_HOURS, WEEKLY_HOURS_CAP } from '../../components/workforce/warnings'
+import { AUTO_LOAD_MONTHS } from '../../components/workforce/employee/months'
 import { Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
@@ -416,6 +417,18 @@ export default function WorkforceScheduling() {
         </Stack>
       </Section>
 
+      <Section id="employees" title="Employees tab" description="Employees shows one person’s schedule as a calendar: a week per row, Monday to Sunday, with the week’s hours on the right. Use it to plan someone’s months at once. It edits the same schedule as the Schedule tab.">
+        <Stack gap={6}>
+          <Text size="sm"><strong>Pick the person</strong> in the toolbar: search, or browse by watch. The panel’s ⌄ menu › View schedule opens the person you’re editing, on the same day.</Text>
+          <Text size="sm"><strong>Months load as you scroll,</strong> up to {AUTO_LOAD_MONTHS} months before or after where you started. Past that, Load earlier or Load more allows {AUTO_LOAD_MONTHS} more. The month label on the left stays at the top until the next month reaches it.</Text>
+          <Text size="sm"><strong>Move by month.</strong> The date button names the months on screen and opens a month picker; the arrows go to the previous or next month, Today to this week, and Jump to month lists the year around today.</Text>
+          <Text size="sm"><strong>One block per assignment.</strong> A day with two assignments shows two blocks, one under the other, and each can be selected on its own. An empty day shows + on hover.</Text>
+          <Text size="sm"><strong>Select as on Schedule:</strong> click, Shift-click, Ctrl/⌘-click or drag. A range runs in date order, from the end of one week to the start of the next. Left and Right move a day, Up and Down move between a day’s blocks, then a week.</Text>
+          <Text size="sm"><strong>Hours over the weekly cap</strong> ({WEEKLY_HOURS_CAP}h) are marked in amber; hover for the cap. The line above the calendar sums the month on top: days scheduled and hours.</Text>
+          <Text size="sm"><strong>Shared with Schedule.</strong> The panel, copy and paste, copy mode and Undo work the same, and a change on one tab shows on the other. Find in schedule (the crosshair) goes back to Schedule on that day.</Text>
+        </Stack>
+      </Section>
+
       <Section
         id="the-panel"
         title="The details panel"
@@ -640,6 +653,15 @@ export default function WorkforceScheduling() {
         <Text size="sm" c="dimmed" mt="sm">The grid measures its own width: day columns are minmax(0, 1fr), and the cell layout and name column width follow from cellLayouts in src/tokens/workforce.ts.</Text>
         <Text size="sm" c="dimmed" mt="sm">Blocks come from groupBlocks(segments) in workforce/model.ts: touching segments join, a gap starts a new block, overlapping working segments are an error and a leave that overlaps stays in its block (partial leave). regroupDay rebuilds a day’s cells from its segments after an edit.</Text>
         <Text size="sm" c="dimmed" mt="sm">The hook returns the selection (selected, ordered, active), helpers for the cells (isSelected, isTabStop, edges) and gridProps to spread on the grid element. Every focusable element in the grid carries data-row and data-day.</Text>
+        <Text size="sm" fw={600} mb="xs" mt="lg">EmployeeCalendar (Employees tab)</Text>
+        <PropsTable rows={[
+          { prop: 'window', type: 'MonthWindow', description: 'From useMonthWindow(startMonth): the loaded months and days, the months on screen, Load earlier/more, jumpToMonth and showDay. Spread its scrollerProps on the scroller (the calendar does).' },
+          { prop: 'member', type: 'WorkforceMember', description: 'The person, as edited.' },
+          { prop: 'model', type: 'GridModel', description: 'buildGridModel with just this person (their watch, one member) over window.days: their lines and warnings, and what panelContent reads.' },
+          { prop: 'selection', type: 'CalendarSelection', description: 'From useCalendarSelection({ slots }): slots are each day’s blocks (row = memberRowKey(id, line)) or its empty space, in date order. Ranges follow that order.' },
+          { prop: 'contextMenu / assigning', type: 'GridMenuActions / boolean', description: 'As on WorkforceGrid.' },
+        ]} />
+        <Text size="sm" c="dimmed" mt="sm">Months are indexes (year × 12 + month) in employee/months.ts. A week belongs to the month its Sunday is in, so each month starts with the week that holds its 1st. The toolbar is EmployeeToolbar (EmployeeChrome.tsx) with EmployeePicker.</Text>
         <Text size="sm" fw={600} mb="xs" mt="lg">WorkforcePanel</Text>
         <PropsTable rows={[
           { prop: 'content', type: 'PanelContent', description: 'From panelContent(model, selection.ordered): none, single (a person’s day with all its blocks, or an open shift) or bulk.' },

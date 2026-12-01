@@ -34,7 +34,7 @@ sections and the 2026-11-26 sections below.
   - [x] Context menu: Copy/Paste and Fill ~~(could reuse assign mode)~~ (Fill = pick a candidate for an open shift, user 2026-11-27); the others stay preview.
   - [x] Reopen a moved single assignment in the panel after "Move to another day".
 
-All steps are done. Next: ask the user, or pick from "Later" and "Open questions".
+All steps are done (plus the Employees tab, 2026-12-01: see "Employees tab"). Next: ask the user, or pick from "Later" and "Open questions".
 
 **After each step:** `npx tsc -b` and `npx eslint src` print nothing; check it in the browser (dark and light,
 see CLAUDE.md); tick it here; add a "Step N as built" section (what changed, decisions made without the user,
@@ -559,6 +559,20 @@ Decided with the user: **buttons that can't be used are hidden, not disabled.** 
 - [x] **Follow-up 7 (2026-11-30, user):** tags and assets use `TreeSelect` like Activity (categories as `group` folders, taken values hidden, empty categories dropped; `pickTree` in `AttachmentsTab`), replacing the grouped `Select`. Tags only get "Custom tag" as a row pinned at the top (`TreeSelect`'s `action`; it stays while searching and reads `Custom tag “typed text”`), which still swaps in the text input. `TreeSelect` also got `hideLabel`, `leftSection`, `width="target"`, and word-based search (every typed word in label or keywords; values carry their category as keywords).
 - [x] **Fix (2026-11-30, user):** the panel and grid select the same assignment on a multi-line day. `DayEditor` is keyed per person-day, so it now follows `item.line` (derived state: a new grid line selects its block's first segment), and segment picks in the panel (list, warnings, Attachments' Assignment field, Add segment, leave) select that block's grid line via `PanelPeople.onSelectLine` (`selection.select` on `memberRowKey(member, line)`). Decided without the user (check): PatD on every watch, even Swing and Night (their own patrol code could be the default instead).
 - Decided without the user (check): a draft is one segment (Add segment appears after Assign); selecting another cell drops the draft without asking; changing the draft's shift moves times and Location along unless they were set by hand; copy is hidden on locked cells and on blank cells; Leave stays shown (disabled) on open shifts; while copy mode is on and a drag selects several cells, the copy button isn't shown (the bar's Done and Esc still stop it).
+
+### Employees tab (2026-12-01, user, from screenshots of the current app)
+
+Two tabs beside the title, **Schedule** and **Employees** (Team View's Unit/Location tab style, `FrameTabs`). Employees = one person's schedule as a calendar. Decisions (user, 2026-12-01):
+- **Weeks start Monday** (the screenshot had Sunday), so the Hours column matches the weekly cap.
+- **Date button** names the months on screen ("May 2026 – Aug 2026") and opens a month picker; arrows = previous/next month; Today = this week at the top; Jump to month lists ±12 months around today.
+- **Selection as on Schedule** (click, Shift, Ctrl/⌘, drag, keys, bulk panel, copy mode, copy/paste, right-click menu). Ranges run in date order across weeks; Up/Down move between a day's blocks, then a week.
+- **Title-row actions**: Undo, Legend, panel toggle only (no Sort, Collapse all, Density).
+- **Shared data**: one edit history across tabs. The panel's View schedule opens Employees on that person and day.
+- From the screenshot: left column month labels, the one on top sticky until the next month pushes it; months auto-load up to 6 months each way, then Load earlier / Load more (each allows 6 more); several assignments on a day = separate blocks; a summary line for the month on top ("J. Anderson · Police officer · Jun: 23 of 30 days scheduled · 228h"); holidays beside the date (calendar's `mockHolidays`).
+
+Built without asking: chips show code + times ("PatD 07–17"; all-day leave just the code) at 28px; the employee picker groups by watch with the rank; Under staffed lists the person's watch for the months on screen; Find in schedule from Employees switches to Schedule and selects the same cell; switching tabs keeps the panel open (it follows that tab's selection); Reset demo goes back to Schedule and J. Anderson.
+
+Not yet: overnight tips and the attachments/warnings legend on Employees; leave icons in chips (the screenshot has them); Ctrl/⌘ A; the employee search icon and Sort from the screenshot's toolbar.
 
 ## Later (out of scope now, keep room for them)
 

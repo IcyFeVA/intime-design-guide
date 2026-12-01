@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-01',
+    page: '/patterns/workforce-scheduling',
+    summary: 'New Employees tab: one person’s schedule as a calendar.',
+    changes: [
+      'Work Scheduling has two tabs, Schedule and Employees. Employees shows one person a week per row, Monday to Sunday, with each week’s hours and a mark when they go over the weekly cap.',
+      'Months load as you scroll, up to 6 months each way, then Load earlier or Load more. The month on top stays labeled on the left.',
+      'The toolbar has a month stepper, Jump to month and an employee picker. View schedule in the panel’s person menu opens that person here.',
+      'Selecting, the details panel, copy and paste and Undo work as on Schedule, and both tabs edit the same schedule.',
+    ],
+  },
+  {
     date: '2026-11-30',
     page: '/patterns/workforce-scheduling',
     summary: 'The details panel can be resized.',
