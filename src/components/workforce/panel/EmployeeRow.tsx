@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ActionIcon, Avatar, Button, Group, HoverCard, Menu, Select, Text, Tooltip } from '@mantine/core'
-import { CalendarDays, ChevronDown, ChevronsUpDown, Clock, Crosshair, MessageSquare, Phone, UserPlus, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, Clock, Crosshair, UserPlus, UserRound } from 'lucide-react'
 import { EmployeeDetailsModal } from '../../schedule/ScheduleDetails'
 import type { EmployeeProfile } from '../../schedule/profiles'
 import { allMembers, rankLabels, shortName, workforceProfile } from '../data'
@@ -103,11 +103,7 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
           </Tooltip>
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Label>{name}</Menu.Label>
-          <Menu.Item leftSection={<MessageSquare size={16} aria-hidden="true" />} onClick={() => onPreview(`Message ${name}`)}>Message</Menu.Item>
-          <Menu.Item leftSection={<Phone size={16} aria-hidden="true" />} onClick={() => onPreview(`Call ${name}`)}>
-            Call<Text span size="xs" c="dimmed" ml={8} className="tabular">{contact?.mobile}</Text>
-          </Menu.Item>
+          <Menu.Item leftSection={<Bell size={16} aria-hidden="true" />} onClick={() => onPreview(`Notify ${name}`)}>Notify</Menu.Item>
           <Menu.Item leftSection={<UserRound size={16} aria-hidden="true" />} onClick={() => setProfile(contact)}>View profile</Menu.Item>
           <Menu.Item leftSection={<CalendarDays size={16} aria-hidden="true" />} onClick={() => person && people.onViewSchedule ? people.onViewSchedule(person.id) : onPreview(`View schedule for ${name}`)}>View schedule</Menu.Item>
         </Menu.Dropdown>

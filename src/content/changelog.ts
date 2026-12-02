@@ -12,6 +12,11 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
+    summary: 'The panel’s employee menu has Notify in place of Message and Call, and no longer repeats the person’s name as a heading.',
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
     summary: 'The panel shows leave as Day Details does: leave takes precedence over the activities it overlaps, and all-day leave comes first.',
     changes: [
       'All-day leave no longer replaces the day’s assignments. It sits on its own at the top of the panel’s list, with a leave-colored edge, and the activities follow under an “Activities on leave” divider, as “Vacation from: PatD”. In the grid it adds no line: the day’s cells keep their codes and turn the full leave color. Deleting the leave gives them back.',

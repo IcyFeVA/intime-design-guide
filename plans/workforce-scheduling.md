@@ -27,7 +27,7 @@ sections and the 2026-11-26 sections below.
 - [x] **7. Employee row** (`panel/EmployeeRow.tsx`). Spec: "Details panel scenarios" → **Employee row**; review item 8.
   - [x] Hours: a popover with this week and this period, overtime and time bank balances (the source of "16 avail." in Bank this time, `bankAvailable` in `panel/options.ts`). Use `workedHours` / `WEEKLY_HOURS_CAP` from `workforce/warnings.ts`.
   - [x] Crosshair = Find in schedule: scrolls the grid to the person's row and highlights it.
-  - [x] Chevron menu: Message, Call, View profile (opens `EmployeeDetailsModal` with `workforceProfile`, `contained`), View schedule.
+  - [x] Chevron menu: Notify (was Message and Call), View profile (opens `EmployeeDetailsModal` with `workforceProfile`, `contained`), View schedule.
 - [x] **8. Smaller gaps** (from the "Not yet" lines of steps 1–3; see "Step 8 as built"):
   - [x] Picking another employee in the panel moves the assignment to them (today "Preview only").
   - [x] Save the Branch field.
@@ -381,7 +381,7 @@ Prototype screenshot: `public/figma/workforce-scheduling-panel-blocks.png` (J. A
 - **Employee row** (review item 8):
   - **Hours** opens a popover with the person's hours (week, period, overtime, bank balances, the source of "16 avail.").
   - **Crosshair** = Find in schedule (scrolls to the person's row and highlights it).
-  - **Chevron** = a menu of actions: Message, Call, View profile (`EmployeeDetailsModal`), View schedule.
+  - **Chevron** = a menu of actions: Notify, View profile (`EmployeeDetailsModal`), View schedule.
 
 | # | Scenario | Mock trigger (week of Jun 1–7) | Panel | Screenshot |
 | --- | --- | --- | --- | --- |
@@ -502,10 +502,10 @@ Prototype screenshot: `public/figma/workforce-scheduling-panel-blocks.png` (J. A
 - [x] `workforce/hours.ts`: `hoursSummary(member, day)` → `week` (Monday–Sunday) and `period` (the grid's 7-day schedule period, `periodStartOf` / `PERIOD_DAYS` now exported from `schedule/data.ts`), each `{ from, to, scheduled, overtime, leave }`, plus `cap` (`WEEKLY_HOURS_CAP`) and `banks` (`{ bank, balance, available }`). Scheduled = `workedHours` (work minus leave, as the cap counts it); overtime = the overtime parts of `chipParts` (whole OT assignments and the last 2h of partly-OT ones); leave = leave segments, a whole day counting as the person's watch length (PatD 10h). Bank `available` is `bankAvailable` (the "16 avail."); `balance` is mock, per person.
 - [x] Hours: a `Popover` (300px) from the Hours button: "Hours · B. Haddad", a table (This week / This period with their dates × Scheduled, Overtime, Leave; "–" for none), a progress bar "50h of 60h weekly cap" (warning fill and "· 10h over" past the cap), then Time banks (Balance, Can bank). No explanation line under it (user, 2026-11-27). The tooltip hides while it's open; Escape on the button closes just the popover (`aria-expanded` keeps the panel's Escape away).
 - [x] Find in schedule: `WorkforcePanel` takes `people` (`panel/people.ts`: `member(id)` = the edited person, `onFind`), provided to the editors through a context so `OpenShiftEditor`'s picked employee gets edited hours too. The demo opens the person's watch if collapsed and sets `found`; `WorkforceGrid`'s `found` centers the person's first line in the scroller (smooth unless reduced motion) and puts `data-found` on their labels and cells: a primary-light tint (registered `--found-tint`, layered over the cell's own background, so active/selected headers keep theirs) that holds then fades over 2.4s; the demo clears it after `FOUND_MS` (2.6s). Pressing it again flashes again. Status line: "B. Haddad is in the Day watch. Their row is highlighted."
-- [x] Chevron menu: the person's name as a label, Message, Call (shows the mobile number), View profile (`EmployeeDetailsModal` with `workforceProfile`, `contained`, rendered in the employee row), View schedule. Only View profile is built.
+- [x] Chevron menu: Notify (replaced Message and Call on 2026-12-02), View profile (`EmployeeDetailsModal` with `workforceProfile`, `contained`, rendered in the employee row), View schedule. Only View profile is built.
 - [x] Page: the panel's "What it shows" section describes the employee row; changelog.
 - Decided without the user (check): "this period" is the grid's 7-day schedule period (the vertical lines, starting Tuesdays), so it's one day off the week; leave days count as the watch length; balances are invented per person; Find doesn't change the selection (the panel stays on what it shows); the flash fades instead of staying.
-- Not yet: Message, Call and View schedule are preview only; Find in schedule doesn't change the range when the person's row is in another unit (every mock person is in Patrol).
+- Not yet: Notify and View schedule are preview only; Find in schedule doesn't change the range when the person's row is in another unit (every mock person is in Patrol).
 
 ### Step 8 as built (2026-11-27): smaller gaps
 
@@ -626,7 +626,7 @@ Not yet: overnight tips and the attachments/warnings legend in Employee View; le
 - Schedule rulers ("Add new ruler" in the context menu): what a ruler shows on the grid and how it is edited.
 - Bulk panel: should Delete all skip open shifts, as Assign to N does?
 - Hours popover (step 7): what is "this period" in InTime: the grid's 7-day schedule period, or a pay period (14 or 28 days, e.g. the FLSA 7(k) 28-day period)? Real bank balances and caps per bank; how a leave day counts (watch length or a fixed 8h)?
-- Employee menu: what Message and View schedule open (a chat? the person's Calendar?), and whether Call should just show the number on desktop.
+- Employee menu: what Notify and View schedule open (a notification form with channels? the person's Calendar?).
 - Context menu: what do Load from template, Pre-fill, Leave, Post and History open? ~~Fill~~ answered 2026-11-27 (pick a candidate for an open shift; built in step 8).
 - Fill (step 8): what are InTime's real Find Lists (OT rotation, seniority, volunteers) and what does Auto Fill weigh (overtime cost, hours, rank)? Can a candidate with a warning be auto-filled? Should a reassign or a move that overlaps replace the other assignment instead of refusing?
 - Paste (step 8): should empty copied cells clear the target cells, as in a spreadsheet?
