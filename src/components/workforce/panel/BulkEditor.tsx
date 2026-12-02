@@ -9,6 +9,7 @@ import { BulkAttachments } from './BulkAttachments'
 import { LeaveEntry, type LeaveRequest } from './LeaveEntry'
 import { BulkFields } from './BulkFields'
 import { BranchSelect } from './BranchSelect'
+import { SHOW_ASSIGNMENT_BRANCH } from '../../../tokens/workforce'
 import { DraftForm } from './DraftForm'
 import { draftChips, draftLabel, newDraft, type Draft } from './draft'
 import { HOME_BRANCH } from '../data'
@@ -127,7 +128,7 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
               onPreview={onPreview}
             />
           )}
-          {!blank && <BranchSelect value={branch} onChange={setBranch} placeholder="Mixed" />}
+          {!blank && SHOW_ASSIGNMENT_BRANCH && <BranchSelect value={branch} onChange={setBranch} placeholder="Mixed" />}
           {shape && <SharedSegments shape={shape} row={selectedRow} onRow={setRow} run={run} onPreview={onPreview} />}
           {!blank && mode !== 'leave' && <BulkFields key={selectedRow} segments={bulkSegments(selection, pick)} onTimes={setTimes} onMoveDay={moveDay} onChange={change} />}
           {mode === 'leave' && (

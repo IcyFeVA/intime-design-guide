@@ -17,6 +17,7 @@ import { WarningStack } from './Warnings'
 import { dayWarnings } from '../warnings'
 import { segmentDetails } from './options'
 import { BranchSelect } from './BranchSelect'
+import { SHOW_ASSIGNMENT_BRANCH } from '../../../tokens/workforce'
 import { formatSpan } from './format'
 import { DraftForm } from './DraftForm'
 import { blankDetails, draftChips, draftLabel, newDraft, type Draft } from './draft'
@@ -312,7 +313,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
       {blank && leaveOpen && <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} />}
       {!blank && (
         <>
-          <BranchSelect value={selectedChip?.branch ?? HOME_BRANCH} onChange={setBranch} readOnly={readOnly} />
+          {SHOW_ASSIGNMENT_BRANCH && <BranchSelect value={selectedChip?.branch ?? HOME_BRANCH} onChange={setBranch} readOnly={readOnly} />}
           <Stack gap={4}>
             <SegmentList
               blocks={blocks}

@@ -33,6 +33,9 @@ export type CellLayout = 'comfortable' | 'compact' | 'mini'
 /** OT and OU tags show their text ("OT", "OU") next to the icon. Off for now (user, 2026-11-27): icons only. */
 export const SHOW_TAG_LABELS = false
 
+/** The panel's Branch field on cells that hold an assignment (one cell or several). Off for now (user, 2026-12-01): only blank cells and open shifts show it. */
+export const SHOW_ASSIGNMENT_BRANCH = false
+
 export const cellLayouts: { key: CellLayout; label: string; minWidth: number; shows: string; status: TokenStatus }[] = [
   { key: 'comfortable', label: 'Full', minWidth: 96, shows: 'Full codes, dividers between assignments, OT (clock) and OU (arrow) icons. Usually one week.', status: 'confirmed' },
   { key: 'compact', label: 'Compact', minWidth: 48, shows: 'Up to two codes stacked, OU as an icon. Usually two or three weeks.', status: 'confirmed' },
