@@ -120,9 +120,9 @@ const hours = (values: [number, number, number, number, number, number, number, 
   }
 }
 
-const waiting = (n: number): Approver => ({ name: `Approver #${n}`, decision: 'waiting' })
+export const waiting = (n: number): Approver => ({ name: `Approver #${n}`, decision: 'waiting' })
 
-function timesheet(id: string, employee: string, rank: string, extra: Partial<ApprovalRequest> & { submittedAt: number; status: ApprovalStatus; approvers: Approver[] }, values: Parameters<typeof hours>[0]): ApprovalRequest {
+export function timesheet(id: string, employee: string, rank: string, extra: Partial<ApprovalRequest> & { submittedAt: number; status: ApprovalStatus; approvers: Approver[] }, values: Parameters<typeof hours>[0]): ApprovalRequest {
   const timesheetId = extra.timesheetId ?? id
   return {
     id, kind: 'timesheet', list: 'submitted', employee, rank, title: PERIOD, group: PERIOD_GROUP,
@@ -181,7 +181,7 @@ const base = { list: 'submitted' as const, branch: 'Field Operations', unit: 'Pa
 
 const LEAVE_GROUP = 'June 28 – July 12, 2026'
 
-function leaveRequest(id: string, employee: string, rank: string, type: string, extra: Partial<ApprovalRequest> & { status: ApprovalStatus; approvers: Approver[]; submittedAt: number }): ApprovalRequest {
+export function leaveRequest(id: string, employee: string, rank: string, type: string, extra: Partial<ApprovalRequest> & { status: ApprovalStatus; approvers: Approver[]; submittedAt: number }): ApprovalRequest {
   const date = 'Wed Jul 1, 2026 · 21:00–23:00'
   return {
     ...base, id, kind: 'leave', employee, rank, title: type, when: date, group: LEAVE_GROUP, startAt: 31.875, endAt: 31.96,
@@ -238,12 +238,12 @@ const groupedTags: TagGroup[] = [
   { label: 'Court related', values: ['Arraignment', 'Subpoena'] },
 ]
 
-const side = (name: string, rank: string, unit: string, weekday: string, date: number, extra: Partial<TradeSide> = {}): TradeSide => ({
+export const tradeSide = (name: string, rank: string, unit: string, weekday: string, date: number, extra: Partial<TradeSide> = {}): TradeSide => ({
   name, rank, unit, day: { weekday, date, month: 'Jul' }, hours: '9.0', time: '08:00–17:00',
   activity: 'Special Event', location: 'City Hall · Gate A', hoursModifier: 'OT Training', ...extra,
 })
 
-function tradeRequest(id: string, sender: TradeSide, receiver: TradeSide, extra: Partial<ApprovalRequest> & { status: ApprovalStatus; approvers: Approver[] }): ApprovalRequest {
+export function tradeRequest(id: string, sender: TradeSide, receiver: TradeSide, extra: Partial<ApprovalRequest> & { status: ApprovalStatus; approvers: Approver[] }): ApprovalRequest {
   const line = (s: TradeSide) => `${s.day.weekday} ${s.day.month} ${s.day.date} · ${s.time}`
   return {
     ...base, id, kind: 'trade', employee: sender.name, rank: sender.rank, title: `${sender.activity} for ${receiver.activity}`,
@@ -257,8 +257,8 @@ function tradeRequest(id: string, sender: TradeSide, receiver: TradeSide, extra:
 
 const trade: ApprovalRequest[] = [
   tradeRequest('tr-1',
-    side('Lewis Parker', 'Sergeant', 'Night Patrol', 'Fri', 3, { tags: groupedTags, assets: [{ label: 'Vehicle', values: ['Unit #4127'] }] }),
-    side('Rodriga Rodriguez', 'Lieutenant', 'Day Patrol', 'Sat', 4, {
+    tradeSide('Lewis Parker', 'Sergeant', 'Night Patrol', 'Fri', 3, { tags: groupedTags, assets: [{ label: 'Vehicle', values: ['Unit #4127'] }] }),
+    tradeSide('Rodriga Rodriguez', 'Lieutenant', 'Day Patrol', 'Sat', 4, {
       activity: 'Security Detail', location: 'Barclays Center',
       tags: [{ label: 'Overtime reason', values: ['Late Arrest', 'Paperwork'] }], assets: [{ label: 'Vehicle', values: ['Unit #701'] }],
     }),
@@ -273,8 +273,8 @@ const trade: ApprovalRequest[] = [
       ],
     }),
   tradeRequest('tr-2',
-    side('Kevin Walsh', 'Officer', 'Patrol D4', 'Mon', 6, { activity: 'Day Patrol', location: 'Patrol D4', hoursModifier: 'Regular', time: '07:00–15:00', hours: '8.0' }),
-    side('Tom Bradley', 'Officer', 'Patrol D4', 'Wed', 8, { activity: 'Day Patrol', location: 'Patrol D4', hoursModifier: 'Regular', time: '07:00–15:00', hours: '8.0' }),
+    tradeSide('Kevin Walsh', 'Officer', 'Patrol D4', 'Mon', 6, { activity: 'Day Patrol', location: 'Patrol D4', hoursModifier: 'Regular', time: '07:00–15:00', hours: '8.0' }),
+    tradeSide('Tom Bradley', 'Officer', 'Patrol D4', 'Wed', 8, { activity: 'Day Patrol', location: 'Patrol D4', hoursModifier: 'Regular', time: '07:00–15:00', hours: '8.0' }),
     {
       status: 'approved', submittedAt: 15.2,
       approvers: [
@@ -287,8 +287,8 @@ const trade: ApprovalRequest[] = [
       ],
     }),
   tradeRequest('tr-3',
-    side('Sara Kim', 'Officer', 'Gate Security', 'Thu', 9, { activity: 'Security', location: 'Gate A', time: '23:00–07:00', hours: '8.0', hoursModifier: 'Night' }),
-    side('Luis Ortega', 'Officer', 'Gate Security', 'Fri', 10, { activity: 'Security', location: 'Gate A', time: '23:00–07:00', hours: '8.0', hoursModifier: 'Night' }),
+    tradeSide('Sara Kim', 'Officer', 'Gate Security', 'Thu', 9, { activity: 'Security', location: 'Gate A', time: '23:00–07:00', hours: '8.0', hoursModifier: 'Night' }),
+    tradeSide('Luis Ortega', 'Officer', 'Gate Security', 'Fri', 10, { activity: 'Security', location: 'Gate A', time: '23:00–07:00', hours: '8.0', hoursModifier: 'Night' }),
     {
       status: 'rejected', submittedAt: 15.1,
       approvers: [
@@ -305,7 +305,7 @@ const trade: ApprovalRequest[] = [
     }),
 ]
 
-function activity(id: string, employee: string, rank: string, title: string, location: string, extra: Partial<ApprovalRequest> & { status: ApprovalStatus; approvers: Approver[]; submittedAt: number }): ApprovalRequest {
+export function activityRequest(id: string, employee: string, rank: string, title: string, location: string, extra: Partial<ApprovalRequest> & { status: ApprovalStatus; approvers: Approver[]; submittedAt: number }): ApprovalRequest {
   const when = 'Wed Jul 1, 2026 · 21:00–23:00'
   return {
     ...base, id, kind: 'activity', employee, rank, title, when, location, group: PAY_GROUP, unit: 'Night Patrol',
@@ -322,14 +322,14 @@ function activity(id: string, employee: string, rank: string, title: string, loc
 }
 
 const activities: ApprovalRequest[] = [
-  activity('ac-1', 'Egon Spengler', 'Sergeant', 'Special Event', 'City Hall - Gate A', {
+  activityRequest('ac-1', 'Egon Spengler', 'Sergeant', 'Special Event', 'City Hall - Gate A', {
     status: 'pending', submittedAt: 15.6,
     approvers: [{ name: 'John Smith', decision: 'approved', at: 'Mon Jun 15, 2026 · 21:00' }, waiting(2)],
     alerts: { warnings: ['Daily work hours (24:00) exceed the maximum of 16:00 over the following 24-hour period.'] },
     employeeNote: 'Happy to cover the City Hall event.',
     tags: [{ values: ['Police File #: 984654', 'Case #: 564654'] }],
   }),
-  activity('ac-2', 'Ray Stantz', 'Sergeant', 'Beach Patrol', 'Coney Island Boardwalk', {
+  activityRequest('ac-2', 'Ray Stantz', 'Sergeant', 'Beach Patrol', 'Coney Island Boardwalk', {
     status: 'approved', submittedAt: 15.59,
     approvers: [
       { name: CURRENT_USER, decision: 'approved', at: 'Mon Jun 15, 2026 · 21:00' },
@@ -339,7 +339,7 @@ const activities: ApprovalRequest[] = [
     employeeNote: 'Swapped my day off to make this work.',
     tags: groupedTags,
   }),
-  activity('ac-3', 'Peter Venkman', 'Lieutenant', 'Security', 'Barclays Center', {
+  activityRequest('ac-3', 'Peter Venkman', 'Lieutenant', 'Security', 'Barclays Center', {
     status: 'rejected', submittedAt: 15.58,
     approvers: [{ name: 'John Smith', decision: 'rejected', at: 'Mon Jun 15, 2026 · 21:00' }, waiting(2)],
     rejectionReason: 'The security detail is already fully staffed.',
@@ -370,6 +370,10 @@ export const requestHeading = (request: ApprovalRequest) =>
     : request.kind === 'leave' ? `${request.title} · ${surname(request.employee)}`
       : request.trade ? `${surname(request.trade.sender.name)} ⇄ ${surname(request.trade.receiver.name)}`
         : `${surname(request.employee)} · ${request.title}`
+
+/** The request is from this person, or they are either side of the trade. */
+export const involves = (request: ApprovalRequest, name: string) =>
+  request.employee === name || request.trade?.sender.name === name || request.trade?.receiver.name === name
 
 /** The employee wrote a note, or the trade has a thread. */
 export const hasNotes = (request: ApprovalRequest) => !!request.employeeNote || !!request.notes?.length

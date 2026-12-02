@@ -95,6 +95,8 @@ interface StatusButtonsProps {
   unit?: string
   /** Requests waiting for a decision, shown on the Approvals button */
   approvals: number
+  /** Tooltip on the Approvals button, e.g. whose requests it counts (Employee View) */
+  approvalsTooltip?: string
   /** Opens Approvals on top of the schedule */
   onApprovals: () => void
   /** The Approvals button, to give it focus back when Approvals closes */
@@ -104,7 +106,7 @@ interface StatusButtonsProps {
 }
 
 /** Understaffed (with `underAlerts`), Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
-export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
+export function StatusButtons({ underAlerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -120,11 +122,14 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
       {label}
     </Button>
   )
+  const approvalsButton = labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)
   return (
     <>
       <div className={classes.spacer} />
       {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
-      {labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)}
+      {approvalsTooltip
+        ? <Tooltip label={approvalsTooltip}>{approvalsButton}</Tooltip>
+        : approvalsButton}
       {labelled('Posts', Megaphone, <Count value={2} />)}
       {labelled('Mandate', UserRoundPlus)}
     </>

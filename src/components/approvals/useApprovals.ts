@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { defaultApprovalProperties, defaultApprovalSort, type ApprovalKind, type ApprovalProperty, type ApprovalSort, type ApprovalStatus } from '../../tokens/approvals'
 import {
-  addApprover, applyAction, initialRequests, removeApprover, requestHeading, sortRequests, type ApprovalAction, type ApprovalRequest,
+  addApprover, applyAction, initialRequests, involves, removeApprover, requestHeading, sortRequests, type ApprovalAction, type ApprovalRequest,
 } from './data'
 import { dayOf } from '../schedule/data'
 
@@ -16,9 +16,16 @@ const pastTense: Record<ApprovalAction, string> = { approve: 'Approved', reject:
 /**
  * State for an approvals screen: the open tab, the list, the selected request, multi-select, visibility, sort and filters.
  * `autoOpen` opens the first request when none is picked (desktop). On a phone the list shows first.
+ * `initial` replaces the mock requests. `employee` (a full name) shows only that person's requests, trades they are part of included
+ * (Employee View); `scoped` is that subset, for the tab counts.
  */
-export function useApprovals({ kind: initialKind = 'timesheet', autoOpen = true }: { kind?: ApprovalKind; autoOpen?: boolean } = {}) {
-  const [requests, setRequests] = useState(initialRequests)
+export function useApprovals({ kind: initialKind = 'timesheet', autoOpen = true, initial = initialRequests, employee }: {
+  kind?: ApprovalKind
+  autoOpen?: boolean
+  initial?: () => ApprovalRequest[]
+  employee?: string
+} = {}) {
+  const [requests, setRequests] = useState(initial)
   const [kind, setKindState] = useState<ApprovalKind>(initialKind)
   const [list, setListState] = useState<ApprovalList>('submitted')
   const [opened, setOpened] = useState<Record<string, string | null>>({})
@@ -30,17 +37,20 @@ export function useApprovals({ kind: initialKind = 'timesheet', autoOpen = true 
   const [dateRange, setDateRange] = useState(DEFAULT_DATE_RANGE)
   const [hint, setHint] = useState<string | null>(null)
 
-  const listKey = `${kind}:${kind === 'timesheet' ? list : 'submitted'}`
+  // The open request is kept per person, so switching people opens their first request
+  const listKey = `${employee ?? ''}:${kind}:${kind === 'timesheet' ? list : 'submitted'}`
+
+  const scoped = useMemo(() => (employee ? requests.filter((request) => involves(request, employee)) : requests), [requests, employee])
 
   const items = useMemo(() => {
     const query = search.trim().toLowerCase()
-    return sortRequests(requests.filter((request) =>
+    return sortRequests(scoped.filter((request) =>
       request.kind === kind
       && (kind !== 'timesheet' || request.list === list)
       && (status === 'all' || request.status === status)
       && (!query || requestHeading(request).toLowerCase().includes(query)),
     ), sort)
-  }, [requests, kind, list, status, search, sort])
+  }, [scoped, kind, list, status, search, sort])
 
   const openedId = opened[listKey]
   const active = items.find((item) => item.id === openedId) ?? (autoOpen && openedId === undefined ? items[0] : undefined) ?? null
@@ -51,7 +61,7 @@ export function useApprovals({ kind: initialKind = 'timesheet', autoOpen = true 
   /** Opens a request (or closes with `null`) in its own tab and list. */
   const open = (id: string | null) => {
     const request = requests.find((item) => item.id === id)
-    const key = request ? `${request.kind}:${request.list}` : listKey
+    const key = request ? `${employee ?? ''}:${request.kind}:${request.list}` : listKey
     setOpened((value) => ({ ...value, [key]: id }))
   }
   const toggle = (id: string) => setSelection((value) => value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
@@ -75,12 +85,12 @@ export function useApprovals({ kind: initialKind = 'timesheet', autoOpen = true 
   }
 
   const reset = () => {
-    setRequests(initialRequests()); setKindState(initialKind); setListState('submitted'); setOpened({}); setSelection([])
+    setRequests(initial()); setKindState(initialKind); setListState('submitted'); setOpened({}); setSelection([])
     setVisibleByKind(defaultApprovalProperties); setSort(defaultApprovalSort); setSearch(''); setStatus('all'); setDateRange(DEFAULT_DATE_RANGE); setHint(null)
   }
 
   return {
-    requests, kind, setKind, list, setList, items, active, open, selection: selected, toggle, toggleAll, clearSelection: () => setSelection([]),
+    requests, scoped, kind, setKind, list, setList, items, active, open, selection: selected, toggle, toggleAll, clearSelection: () => setSelection([]),
     visible: visibleByKind[kind],
     /** Visibility is kept per tab */
     setVisible: (value: ApprovalProperty[]) => setVisibleByKind((current) => ({ ...current, [kind]: value })),
