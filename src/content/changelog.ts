@@ -12,6 +12,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/employee-view',
+    summary: 'Approvals counts and shows only the requests of the person on screen.',
+    changes: [
+      'The count on the Approvals button follows the employee picker: S. Kowalski has 3, J. Anderson 1, most people none.',
+      'Approvals opens with just that person’s requests, named in its title, with Back to Employee View.',
+      'New section: Requests for this person.',
+    ],
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/employee-view',
     summary: 'Employee View: a simpler toolbar and its own title.',
     changes: [
       'The demo’s title reads Employee View instead of Work Scheduling.',

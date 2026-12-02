@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Anchor, Stack, Text } from '@mantine/core'
+import { Anchor, Stack, Table, Text } from '@mantine/core'
 import { Link } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
@@ -58,13 +58,38 @@ export default function EmployeeView() {
         </Stack>
       </Section>
 
+      <Section id="requests" title="Requests for this person" description="Approvals in the toolbar counts only the requests of the person on screen, and opens with just theirs.">
+        <Stack gap={6}>
+          <Point lead="The count follows the employee picker.">In Work Scheduling, Approvals counts every request waiting in the unit (9 in that demo). Here it counts only this person’s. Pick S. Kowalski and it shows 3; pick someone with none and the count goes away.</Point>
+          <Point lead="What counts.">Requests waiting for a decision: activities, leave, trades and timesheets, including timesheets not submitted yet. Approved and rejected ones don’t count. A trade counts for both people in it.</Point>
+          <Point lead="Approvals shows only theirs.">It opens on top of the calendar with this person’s requests. The title names them (“Approvals · Sofia Kowalski”) and the tabs count only theirs. Back to Employee View returns to the same place. To see everyone’s requests, open Approvals from Work Scheduling.</Point>
+          <Point lead="The tooltip says whose.">Hovering the button reads “3 requests from Sofia Kowalski waiting for a decision”, so the number isn’t mistaken for the unit’s.</Point>
+        </Stack>
+        <Text size="sm" fw={600} mt="lg" mb="xs">In the demo</Text>
+        <Table.ScrollContainer minWidth={560} className="doc-table">
+          <Table verticalSpacing="sm" horizontalSpacing="md">
+            <Table.Thead>
+              <Table.Tr><Table.Th>Person</Table.Th><Table.Th>Count</Table.Th><Table.Th>Requests</Table.Th></Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              <Table.Tr><Table.Td>J. Anderson (opens first)</Table.Td><Table.Td className="tabular">1</Table.Td><Table.Td>June 1–15 timesheet. Their approved Comp Time doesn’t count.</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>S. Kowalski</Table.Td><Table.Td className="tabular">3</Table.Td><Table.Td>Vacation Jul 13–17, a Special Event at Barclays Center and a trade with D. Patel. Their approved timesheet doesn’t count.</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>D. Patel</Table.Td><Table.Td className="tabular">1</Table.Td><Table.Td>The same trade with S. Kowalski.</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>Everyone else</Table.Td><Table.Td>None</Table.Td><Table.Td>No count on the button; Approvals opens empty.</Table.Td></Table.Tr>
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+        <Text size="sm" c="dimmed" mt="sm">Approving or rejecting in the demo lowers the count. Reset demo brings the requests back.</Text>
+      </Section>
+
       <Section id="component" title="Using the components" description="Employee View is WorkforceDemo with view=&quot;employees&quot;. Its parts are in src/components/workforce/employee.">
         <PropsTable rows={[
           { prop: 'WorkforceDemo view', type: "'schedule' | 'employees'", default: "'schedule'", description: 'The grid (Work Scheduling) or one person’s calendar (Employee View). The panel, copy and paste, copy mode and Undo are the same in both.' },
           { prop: 'useMonthWindow(startMonth)', type: 'MonthWindow', description: 'Loaded months and days, the months on screen (visible), Load earlier/more, jumpToMonth, showDay and scrollerProps for the scroller.' },
           { prop: 'useCalendarSelection({ slots })', type: 'CalendarSelection', description: 'Selection over each day’s blocks in date order, with the same API as useGridSelection.' },
           { prop: 'EmployeeCalendar', type: 'component', description: 'The calendar: window, member, model (buildGridModel with just that person), selection, today, contextMenu, assigning.' },
-          { prop: 'EmployeeToolbar', type: 'component', description: 'Month stepper, EmployeePicker, then Approvals, Posts and Mandate (no Understaffed).' },
+          { prop: 'EmployeeToolbar', type: 'component', description: 'Month stepper, EmployeePicker, then Approvals, Posts and Mandate (no Understaffed). approvalsTooltip names whose requests Approvals counts.' },
+          { prop: 'useApprovals({ initial, employee })', type: 'ApprovalsState', description: 'employee (a full name) keeps only that person’s requests, trades they are part of included; scoped is that subset for the count and the tabs. Mock requests in employee/requests.ts (employeeRequests).' },
         ]} />
         <Text size="sm" fw={600} mb="xs" mt="lg">EmployeeCalendar</Text>
         <PropsTable rows={[
@@ -83,11 +108,13 @@ export default function EmployeeView() {
             'Use Employee View to plan one person over weeks or months: leave, rotations, overtime against the cap.',
             'Keep blocks, tags and warnings identical to Work Scheduling, so a day reads the same in both.',
             'Load months as the person scrolls, and ask before loading far beyond where they started.',
+            'Count and list only this person’s requests in Approvals, and name them in the tooltip and the title.',
           ]}
           dontItems={[
             'Don’t use it to compare people or check a day’s coverage; that’s Work Scheduling.',
             'Don’t merge a day’s assignments into one block; each one is selected and edited on its own.',
             'Don’t page by month with a reload; scrolling and the month controls move the same list.',
+            'Don’t show the whole unit’s request count here; next to one person’s calendar it reads as theirs.',
           ]}
         />
       </Section>

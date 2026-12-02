@@ -31,6 +31,7 @@ import { EmployeeToolbar } from './employee/EmployeeChrome'
 import { useMonthWindow } from './employee/useMonthWindow'
 import { useCalendarSelection } from './employee/useCalendarSelection'
 import { monthOf } from './employee/months'
+import { employeeRequests, fullName } from './employee/requests'
 import { AssignBar } from './AssignBar'
 import { chipSpanLabel } from './panel/format'
 import type { PanelPeople } from './panel/people'
@@ -118,13 +119,15 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
   const [employee, setEmployee] = useState(DEFAULT_EMPLOYEE)
   const months = useMonthWindow(monthOf(MOCK_TODAY))
   const onEmployees = demoView === 'employees'
-  const approvals = useApprovals({ kind: 'activity' })
   const schedule = useScheduleEdits()
   const edited = useMemo(() => applyEdits(schedule.edits), [schedule.edits])
   const editedMembers = useMemo(() => edited.flatMap((watch) => watch.members), [edited])
   const members = useMemo(() => new Map(editedMembers.map((member) => [member.id, member])), [editedMembers])
+  // Employee View counts and lists only the picked person's requests
+  const employeeName = fullName(members.get(employee)!)
+  const approvals = useApprovals(onEmployees ? { kind: 'activity', initial: employeeRequests, employee: employeeName } : { kind: 'activity' })
   const approvalsButton = useRef<HTMLButtonElement>(null)
-  const pendingApprovals = approvalKinds.reduce((sum, item) => sum + openCount(approvals.requests, item.key), 0)
+  const pendingApprovals = approvalKinds.reduce((sum, item) => sum + openCount(approvals.scoped, item.key), 0)
   const closeApprovals = () => {
     setApprovalsOpen(false)
     // The schedule is inert while Approvals is open: wait for it to come back before focusing
@@ -471,9 +474,9 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       overlayOpen={approvalsOpen}
       overlay={(
         <FramePage
-          title="Approvals"
-          back={{ label: 'Back to Scheduling', onClick: closeApprovals, autoFocus: true }}
-          tabs={<ApprovalTabs kind={approvals.kind} requests={approvals.requests} onChange={approvals.setKind} />}
+          title={onEmployees ? `Approvals · ${employeeName}` : 'Approvals'}
+          back={{ label: onEmployees ? 'Back to Employee View' : 'Back to Scheduling', onClick: closeApprovals, autoFocus: true }}
+          tabs={<ApprovalTabs kind={approvals.kind} requests={approvals.scoped} onChange={approvals.setKind} />}
           toolbar={<ApprovalFilters state={approvals} />}
         >
           <ApprovalsWorkspace state={approvals} />
@@ -505,6 +508,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           employee={employee}
           onEmployee={(id) => { setEmployee(id); calendarSelection.reset(); setHint(null) }}
           approvals={pendingApprovals}
+          approvalsTooltip={`${pendingApprovals || 'No'} ${pendingApprovals === 1 ? 'request' : 'requests'} from ${employeeName} waiting for a decision`}
           onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
           approvalsRef={approvalsButton}
           onPreview={preview}

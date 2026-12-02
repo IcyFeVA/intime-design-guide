@@ -98,6 +98,8 @@ interface StatusButtonsProps {
   unit?: string
   /** Requests waiting for a decision, shown on the Approvals button */
   approvals: number
+  /** Tooltip on the Approvals button, e.g. whose requests it counts (Employee View) */
+  approvalsTooltip?: string
   /** Opens Approvals on top of the schedule */
   onApprovals: () => void
   /** The Approvals button, to give it focus back when Approvals closes */
@@ -109,7 +111,7 @@ interface StatusButtonsProps {
 }
 
 /** Understaffed (with `underAlerts`), Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
-export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
+export function StatusButtons({ underAlerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -126,8 +128,8 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
     </Button>
   )
   // The icon and its count, with the name in a tooltip
-  const counted = (label: string, Icon: typeof Search, count: number, color?: string, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
-    <Tooltip label={label}>
+  const counted = (label: string, Icon: typeof Search, count: number, color?: string, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>, tooltip = label) => (
+    <Tooltip label={tooltip}>
       <Button
         ref={ref}
         variant="default"
@@ -147,16 +149,19 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
     <>
       <div className={classes.spacer} />
       {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
-      {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef)}
+      {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef, approvalsTooltip)}
       {counted('Posts', Megaphone, postedShifts.length)}
       {labelled('Mandate', UserRoundPlus)}
     </>
   )
+  const approvalsButton = labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)
   return (
     <>
       <div className={classes.spacer} />
       {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
-      {labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)}
+      {approvalsTooltip
+        ? <Tooltip label={approvalsTooltip}>{approvalsButton}</Tooltip>
+        : approvalsButton}
       {labelled('Posts', Megaphone, <Count value={postedShifts.length} />)}
       {labelled('Mandate', UserRoundPlus)}
     </>
