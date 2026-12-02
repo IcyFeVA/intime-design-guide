@@ -167,10 +167,11 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
 const isLeave = (segment: Segment) => segmentKind(segment) === 'leave'
 
 /**
- * Groups a day's segments into blocks (indexes into `segments`, each block in time order, blocks by start).
- * Segments that touch (one ends when the next starts) or overlap make one block. An overlapping segment is nested in
- * the one it overlaps and takes that part of its time (`ownSpans`); the block's first segment (earliest, then longest)
- * is its root. A leave that overlaps a working segment stays in its block (a partial leave).
+ * Groups a day's segments into blocks (indexes into `segments`, blocks by start). Segments that touch (one ends when
+ * the next starts) or overlap make one block. An overlapping segment is nested in the one it overlaps and takes that
+ * part of its time (`ownSpans`). Each block starts with its root (earliest, then longest); the other segments keep
+ * their order in `segments`, so a manual order (`reorderSegments`) stays. A leave that overlaps a working segment
+ * stays in its block (a partial leave).
  */
 export function groupBlocks(segments: Segment[]): { blocks: number[][]; error?: string } {
   const hours = segments.map(segmentHours)
@@ -195,8 +196,22 @@ export function groupBlocks(segments: Segment[]): { blocks: number[][]; error?: 
   return {
     blocks: blocks
       .sort((a, b) => a.start - b.start)
-      .map((block) => block.items.sort((a, b) => hours[a].start - hours[b].start || Number(isLeave(segments[a])) - Number(isLeave(segments[b])) || hours[b].end - hours[a].end)),
+      .map(({ items: [root, ...rest] }) => [root, ...rest.sort((a, b) => a - b)]),
   }
+}
+
+/**
+ * Moves segment `id` to where `targetId` is (both children of one block): before it when moving up, after it when
+ * moving down. `regroupDay` keeps the new order.
+ */
+export function reorderSegments(items: DaySegment[], id: string, targetId: string): DaySegment[] {
+  const from = items.findIndex((entry) => entry.segment.id === id)
+  const to = items.findIndex((entry) => entry.segment.id === targetId)
+  if (from < 0 || to < 0 || from === to) return items
+  const next = items.slice()
+  const [moved] = next.splice(from, 1)
+  next.splice(to, 0, moved)
+  return next
 }
 
 /** A day's segments as one list, each with an id and the block it came from */

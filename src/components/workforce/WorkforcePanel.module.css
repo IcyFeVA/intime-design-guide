@@ -320,6 +320,44 @@
   margin-left: 20px;
 }
 
+/* Move up / Move down beside Add segment: no box when disabled */
+.reorderButton:disabled,
+.reorderButton[data-disabled] {
+  color: var(--text-dimmed);
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.5;
+}
+
+/* A child that can be dragged among its block's other children */
+.row[data-draggable] {
+  position: relative;
+  cursor: grab;
+}
+
+.row[data-dragging] {
+  opacity: 0.5;
+}
+
+/* Where the dragged segment will land */
+.row[data-drop]::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-primary-default);
+}
+
+.row[data-drop='above']::after {
+  top: -5px;
+}
+
+.row[data-drop='below']::after {
+  bottom: -5px;
+}
+
 .row[data-selected] {
   border-color: var(--text-primary-default);
   box-shadow: 0 0 0 1px var(--text-primary-default);

@@ -1,7 +1,7 @@
-import { Fragment, useState, type ReactNode } from 'react'
-import { ActionIcon, Anchor, Menu, Popover, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import { Fragment, useState, type DragEvent, type ReactNode } from 'react'
+import { ActionIcon, Anchor, Button, Group, Menu, Popover, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
-import { ArrowUpRight, Ban, Lock, CalendarArrowUp, CornerDownRight, Ellipsis, History, Radio, RotateCcw, Trash2, TriangleAlert, UserSearch } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, History, Radio, RotateCcw, Trash2, TriangleAlert, UserSearch } from 'lucide-react'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { formatDuration, segmentHours, segmentKind } from '../../schedule/data'
 import { ownSpans, spanHours, type WorkforceSegment } from '../data'
@@ -17,6 +17,8 @@ export interface SegmentHandlers {
   onPreview: (action: string) => void
   /** Find an employee (e.g. the Fill dialog for an open shift). Missing: preview only. */
   onFind?: () => void
+  /** Moves a child segment to where another child of its block is (drag and drop). Missing: no dragging. */
+  onReorder?: (id: string, targetId: string) => void
 }
 
 /** What the list shows about an assignment besides its segments */
@@ -72,6 +74,35 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
   /** Segments whose times differ across the selected cells (several cells): their times read "Mixed" */
   mixedTimes?: ReadonlySet<string>
 }) {
+  /* Drag and drop: a block's children (not its root) move among each other */
+  const [drag, setDrag] = useState<{ block: number; id: string; over: string } | null>(null)
+  const order = (block: number, id: string) => blocks[block].findIndex((segment) => segment.id === id)
+  const dragProps = (block: number, segment: PanelSegment, root: boolean) => {
+    if (root || !handlers.onReorder || blockInfo[block]?.readOnly || blocks[block].length < 3) return {}
+    return {
+      draggable: true,
+      onDragStart: (event: DragEvent) => {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', segment.id)
+        setDrag({ block, id: segment.id, over: segment.id })
+      },
+      onDragOver: (event: DragEvent) => {
+        if (drag?.block !== block) return
+        event.preventDefault()
+        if (drag.over !== segment.id) setDrag({ ...drag, over: segment.id })
+      },
+      onDrop: (event: DragEvent) => {
+        event.preventDefault()
+        if (drag?.block === block && drag.id !== drag.over) handlers.onReorder?.(drag.id, drag.over)
+        setDrag(null)
+      },
+      onDragEnd: () => setDrag(null),
+    }
+  }
+  const dropAt = (block: number, id: string) => {
+    if (drag?.block !== block || drag.over !== id || drag.id === id) return undefined
+    return order(block, drag.id) < order(block, id) ? 'below' : 'above'
+  }
   return (
     <div className={classes.segmentList} role="list" aria-label="Segments">
       {blocks.map((segments, block) => (
@@ -91,6 +122,9 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
                 tag={index === 0 ? blockInfo[block]?.tag : undefined}
                 warning={index === 0 ? blockInfo[block]?.warning : undefined}
                 readOnly={!!blockInfo[block]?.readOnly}
+                dragging={drag?.id === segment.id}
+                drop={dropAt(block, segment.id)}
+                dragProps={dragProps(block, segment, index === 0)}
               />
             ))}
           </div>
@@ -117,8 +151,14 @@ function Times({ segment }: { segment: PanelSegment }) {
   )
 }
 
-function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false }: {
+function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
   segment: PanelSegment
+  /** Being dragged to another place in its block */
+  dragging?: boolean
+  /** Where a dragged segment would land: above or below this one */
+  drop?: 'above' | 'below'
+  /** Makes the row draggable (a child in a block with other children) */
+  dragProps?: object
   root: boolean
   /** Times differ across the selected cells */
   mixed?: boolean
@@ -172,7 +212,16 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
   )
 
   return (
-    <div className={classes.row} data-root={root || undefined} data-selected={selected || undefined} data-cancelled={segment.cancelled || undefined}>
+    <div
+      className={classes.row}
+      data-root={root || undefined}
+      data-selected={selected || undefined}
+      data-cancelled={segment.cancelled || undefined}
+      data-draggable={dragProps && 'draggable' in dragProps ? true : undefined}
+      data-dragging={dragging || undefined}
+      data-drop={drop}
+      {...dragProps}
+    >
       <UnstyledButton
         className={classes.rowMain}
         onClick={onSelect}
@@ -211,5 +260,51 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
         </Popover>
       ) : menu}
     </div>
+  )
+}
+
+/**
+ * Below the list: Add segment, and Move up / Move down for the selected segment among its block's children (the root
+ * stays first). The arrows show when the selected segment's block has two or more children.
+ */
+export function SegmentActions({ blocks, selectedId, onAdd, onReorder, readOnly = false }: {
+  blocks: PanelSegment[][]
+  selectedId: string | null
+  onAdd: () => void
+  /** Moves segment `id` to where `targetId` is */
+  onReorder: (id: string, targetId: string) => void
+  /** The selected segment can't be moved (a locked assignment) */
+  readOnly?: boolean
+}) {
+  const block = blocks.find((segments) => segments.some((segment) => segment.id === selectedId)) ?? []
+  const index = block.findIndex((segment) => segment.id === selectedId)
+  const name = block[index] ? `${block[index].code || 'segment'} ${formatSpan(segmentHours(block[index]).start, segmentHours(block[index]).end)}` : ''
+  const arrow = (label: string, icon: ReactNode, target: PanelSegment | undefined) => (
+    <Tooltip label={label}>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        size="sm"
+        className={classes.reorderButton}
+        aria-label={`${label}: ${name}`}
+        disabled={readOnly || index < 1 || !target || target === block[0]}
+        onClick={() => target && selectedId && onReorder(selectedId, target.id)}
+      >
+        {icon}
+      </ActionIcon>
+    </Tooltip>
+  )
+  return (
+    <Group gap={4} justify="space-between" wrap="nowrap">
+      <Button variant="subtle" size="xs" leftSection={<Plus size={14} aria-hidden="true" />} onClick={onAdd}>
+        Add segment
+      </Button>
+      {block.length > 2 && (
+        <Group gap={2} wrap="nowrap">
+          {arrow('Move up', <ArrowUp size={14} aria-hidden="true" />, block[index - 1])}
+          {arrow('Move down', <ArrowDown size={14} aria-hidden="true" />, block[index + 1])}
+        </Group>
+      )}
+    </Group>
   )
 }

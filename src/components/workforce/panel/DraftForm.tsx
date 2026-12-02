@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { Button, Stack } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { Stack } from '@mantine/core'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { segmentHours } from '../../schedule/data'
 import type { WorkforceSegment } from '../data'
-import { flattenDay, regroupDay, type DaySegment } from '../model'
+import { flattenDay, regroupDay, reorderSegments, type DaySegment } from '../model'
 import { BranchSelect } from './BranchSelect'
 import { blankDetails, draftSegment, emptyDraft, type Draft } from './draft'
 import { activityOf, locationOf, workingActivityTree } from './options'
 import { SegmentFields } from './SegmentFields'
-import { SegmentList, type SegmentHandlers } from './SegmentList'
+import { SegmentActions, SegmentList, type SegmentHandlers } from './SegmentList'
 import { TimesCard } from './TimesCard'
-import classes from '../WorkforcePanel.module.css'
 
 /**
  * What blank cells show (one, or several that are all blank): Branch, the new assignment's segments with Add segment,
@@ -94,6 +92,7 @@ export function DraftForm({ value, onChange, branch, onBranch, seed, day, onPrev
     },
     onDelete: items.length > 1 ? (id) => { save(items.filter((entry) => entry.segment.id !== id)) } : undefined,
     onPreview,
+    onReorder: (id, targetId) => { save(reorderSegments(items, id, targetId)) },
   }
 
   return (
@@ -101,9 +100,7 @@ export function DraftForm({ value, onChange, branch, onBranch, seed, day, onPrev
       <BranchSelect value={branch} onChange={(next) => next && setBranch(next)} />
       <Stack gap={4}>
         <SegmentList blocks={blocks} selectedId={selected.id} onSelect={setSelectedId} handlers={handlers} />
-        <Button variant="subtle" size="xs" leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={addSegment}>
-          Add segment
-        </Button>
+        <SegmentActions blocks={blocks} selectedId={selected.id} onAdd={addSegment} onReorder={handlers.onReorder!} />
       </Stack>
       <TimesCard
         key={selected.id}

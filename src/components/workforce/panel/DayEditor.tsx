@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Select, Stack } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { Select, Stack } from '@mantine/core'
 import { formatHeader, segmentHours, segmentKind, type Segment } from '../../schedule/data'
 import { dayKey, HOME_BRANCH, shortName, type SegmentDetails, type WorkforceSegment } from '../data'
 import { usePanelPeople } from './people'
-import { flattenDay, regroupDay, type AssignSource, type DaySegment, type PanelItem } from '../model'
+import { flattenDay, regroupDay, reorderSegments, type AssignSource, type DaySegment, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
-import { SegmentList, type BlockInfo, type PanelSegment, type SegmentHandlers } from './SegmentList'
+import { SegmentActions, SegmentList, type BlockInfo, type PanelSegment, type SegmentHandlers } from './SegmentList'
 import { TimesCard } from './TimesCard'
 import { EmployeeRow } from './EmployeeRow'
 import { SegmentFields } from './SegmentFields'
@@ -109,6 +108,7 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
       if (selectedId === id) setSelectedId(null)
     },
     onPreview,
+    onReorder: (id, targetId) => { save(reorderSegments(items, id, targetId)) },
   }
 
   /** The working segment that ends last, among `entries` */
@@ -326,9 +326,7 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
               blockActions={{ day, onMove: moveBlock, onDelete: deleteBlock }}
               blockInfo={blockInfo}
             />
-            <Button variant="subtle" size="xs" leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={addSegment}>
-              Add segment
-            </Button>
+            <SegmentActions blocks={blocks} selectedId={selected?.id ?? null} onAdd={addSegment} onReorder={handlers.onReorder!} readOnly={readOnly} />
           </Stack>
           {leaveOpen
             ? <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} />
