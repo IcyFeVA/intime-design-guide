@@ -36,6 +36,9 @@ export const SHOW_TAG_LABELS = false
 /** The panel's Branch field on cells that hold an assignment (one cell or several). Off for now (user, 2026-12-01): only blank cells and open shifts show it. */
 export const SHOW_ASSIGNMENT_BRANCH = false
 
+/** The demo bar's Overnight overlap switch. Hidden for now; overnight overlap stays on. */
+export const SHOW_OVERNIGHT_SWITCH = false
+
 export const cellLayouts: { key: CellLayout; label: string; minWidth: number; shows: string; status: TokenStatus }[] = [
   { key: 'comfortable', label: 'Full', minWidth: 96, shows: 'Full codes, dividers between assignments, OT (clock) and OU (arrow) icons. Usually one week.', status: 'confirmed' },
   { key: 'compact', label: 'Compact', minWidth: 48, shows: 'Up to two codes stacked, OU as an icon. Usually two or three weeks.', status: 'confirmed' },
@@ -71,6 +74,16 @@ export const viewDensities: { key: ViewDensity; label: string; description: stri
   { key: 'detailed', label: 'Detailed', description: 'Activity names and times, with overtime split out. Needs wide days, usually one week.', available: true, status: 'confirmed' },
   { key: 'compact', label: 'Compact', description: 'Shift codes only, so any range reads at a glance. The default.', available: true, status: 'confirmed' },
   { key: 'stacked', label: 'Stacked', description: 'Colored bars without text, one per assignment, with overtime split out. Fits the most people on screen, at any range.', available: true, status: 'confirmed' },
+]
+
+/** How the header arranges its buttons, switched in the demo bar to compare with the header before the View menu. */
+export type HeaderLayout = 'current' | 'old'
+
+export const DEFAULT_HEADER_LAYOUT: HeaderLayout = 'current'
+
+export const headerLayouts: { key: HeaderLayout; label: string; description: string; status: TokenStatus }[] = [
+  { key: 'current', label: 'Current', description: 'Current header: Sort, Collapse all, Density and Legend are in the View menu. Approvals and Posts show only their icon and count.', status: 'confirmed' },
+  { key: 'old', label: 'Old', description: 'Old header: ten buttons, with the view settings as icons in the title row and labels on every status button.', status: 'review' },
 ]
 
 /* ------------------------------------------------------------------ */

@@ -85,6 +85,13 @@
   background: var(--background-primary-light);
 }
 
+/* A demo setting that isn't a proposal (the Header switch): no badge, neutral border */
+.proposal[data-plain] {
+  padding-inline-start: 10px;
+  border-color: var(--border-default);
+  background: none;
+}
+
 /* ---------- Resizable panel (Mantine Splitter) ---------- */
 
 .splitter {

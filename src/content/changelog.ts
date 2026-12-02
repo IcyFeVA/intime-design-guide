@@ -10,6 +10,18 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
+    summary: 'A calmer header: view settings in one View menu.',
+    changes: [
+      'The title row keeps Undo and the panel toggle. Sort, Collapse all, Density and Legend move into a View menu between them.',
+      'Approvals and Posts show only their icon and count, with the name in a tooltip. Understaffed and Mandate keep their labels.',
+      'Header in the demo bar switches between Current and Old, the earlier ten-button header, to compare.',
+      'Employee View gets the same header. It has no densities, so Legend stays an icon.',
+      'Overnight overlap stays on, and its switch is hidden from the demo bar.',
+    ],
+  },
+  {
     date: '2026-12-01',
     page: '/patterns/workforce-scheduling',
     summary: 'Custom tags belong to a category.',

@@ -1,7 +1,7 @@
 import { CircleDashed, Radio } from 'lucide-react'
 import { shiftCodeMap } from '../../tokens/schedule'
 import {
-  PARTIAL_OVERTIME_HOURS, coverageLevel, formatHour, dayOf, formatHeader, rand, segmentHours, segmentKind, weekdayIndex, type Chip, type DayCoverage, type Segment,
+  MOCK_TODAY, PARTIAL_OVERTIME_HOURS, coverageLevel, formatHour, dayOf, formatHeader, rand, segmentHours, segmentKind, weekdayIndex, type Chip, type DayCoverage, type Segment,
 } from '../schedule/data'
 import type { EmployeeProfile } from '../schedule/profiles'
 import { courtDate, emptyDayAttachments, haddadFriday, noAttachments, type Attachments, type WorkforceChip } from './attachments'
@@ -599,3 +599,9 @@ export function workforceProfile(id: string): EmployeeProfile | null {
 
 /** "Fri, Jun 5, 2026" */
 export const formatLongDay = (day: number) => `${formatHeader(day)}, ${new Date(day * 86_400_000).getUTCFullYear()}`
+
+/** Shifts posted for sign-up (the Posts button). Mock: two posts in the demo week. */
+export const postedShifts: { id: string; watch: string; day: number; time: string; signedUp: number; places: number; closes: string }[] = [
+  { id: 'post-night-sat', watch: 'Night watch', day: MOCK_TODAY + 1, time: '22:00–08:00', signedUp: 1, places: 2, closes: 'Closes Fri 18:00' },
+  { id: 'post-day-sun', watch: 'Day watch', day: MOCK_TODAY + 2, time: '06:00–14:00', signedUp: 0, places: 1, closes: 'Closes Sat 12:00' },
+]

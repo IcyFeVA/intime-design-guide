@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ActionIcon, Popover, Text, Tooltip } from '@mantine/core'
 import { BookOpen, TriangleAlert } from 'lucide-react'
 import ShiftChip from '../schedule/ShiftChip'
@@ -61,17 +62,40 @@ function Specimen({ item, view }: { item: LegendKey; view: ViewDensity }) {
   return <ShiftChip chip={chip} interactive={false} tagLabels={SHOW_TAG_LABELS} />
 }
 
-/** Legend button for the title row: a popover that explains each kind of cell, drawn in the current view density. */
-export default function WorkforceLegend({ view }: { view: ViewDensity }) {
+/**
+ * Legend button for the title row: a popover that explains each kind of cell, drawn in the current view density.
+ * With `target` (e.g. the View menu's button, header proposals) the popover opens below it instead, controlled by `opened`.
+ */
+export default function WorkforceLegend({ view, target, opened, onChange, position = 'bottom-end' }: {
+  view: ViewDensity
+  /** Replaces the Legend button. The popover is placed against it; open it with `opened`. */
+  target?: ReactNode
+  opened?: boolean
+  onChange?: (opened: boolean) => void
+  position?: 'bottom-end' | 'bottom-start'
+}) {
   const label = viewDensities.find((item) => item.key === view)?.label
   return (
-    <Popover position="bottom-end" offset={6} width={440} shadow="md" trapFocus returnFocus middlewares={{ flip: true, shift: true, size: { padding: 16 } }}>
+    <Popover
+      position={position}
+      offset={6}
+      width={440}
+      shadow="md"
+      trapFocus
+      returnFocus
+      middlewares={{ flip: true, shift: true, size: { padding: 16 } }}
+      opened={opened}
+      onChange={onChange}
+      withRoles={!target}
+    >
       <Popover.Target>
-        <Tooltip label="Legend">
-          <ActionIcon variant="default" size={36} aria-label="Legend" aria-haspopup="dialog">
-            <BookOpen size={18} />
-          </ActionIcon>
-        </Tooltip>
+        {target ? <span className={classes.legendAnchor}>{target}</span> : (
+          <Tooltip label="Legend">
+            <ActionIcon variant="default" size={36} aria-label="Legend" aria-haspopup="dialog">
+              <BookOpen size={18} />
+            </ActionIcon>
+          </Tooltip>
+        )}
       </Popover.Target>
       <Popover.Dropdown p={0} className={classes.legendDropdown} aria-labelledby="workforce-legend-title" tabIndex={-1}>
         <div className={classes.alertsHeader}>

@@ -4,12 +4,15 @@ import {
   ArrowUpDown, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Inbox, Megaphone, PanelRightClose, PanelRightOpen, Rows3, Search, Undo2, UserRoundPlus,
 } from 'lucide-react'
 import { PickerMenu, RangeStepper, ToolbarDivider } from '../schedule/ScheduleChrome'
-import { DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type ViewDensity, type WorkforceRange } from '../../tokens/workforce'
-import { findUnit, savedFilters } from './data'
+import {
+  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type HeaderLayout, type ViewDensity, type WorkforceRange,
+} from '../../tokens/workforce'
+import { findUnit, postedShifts, savedFilters } from './data'
 import type { UnderAlert } from './model'
 import CoverageAlerts from './CoverageAlerts'
 import WorkforceLegend from './WorkforceLegend'
 import UnitPicker from './UnitPicker'
+import { ViewMenu } from './ViewMenu'
 import classes from './Workforce.module.css'
 
 /** View density: Compact (the default), Detailed and Stacked. */
@@ -101,10 +104,12 @@ interface StatusButtonsProps {
   approvalsRef?: Ref<HTMLButtonElement>
   /** A control that is not built yet was used */
   onPreview: (action: string) => void
+  /** `current` shows Approvals and Posts as icon and count; `old` labels them (demo-bar Header switch) */
+  layout?: HeaderLayout
 }
 
 /** Understaffed, Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
-export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
+export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -120,12 +125,39 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
       {label}
     </Button>
   )
+  // The icon and its count, with the name in a tooltip
+  const counted = (label: string, Icon: typeof Search, count: number, color?: string, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
+    <Tooltip label={label}>
+      <Button
+        ref={ref}
+        variant="default"
+        size="sm"
+        fw={400}
+        px={10}
+        aria-label={count ? `${label}: ${count}` : label}
+        leftSection={<Icon size={16} aria-hidden="true" />}
+        onClick={onClick}
+        classNames={{ section: classes.countedSection }}
+      >
+        {count > 0 && <Count value={count} color={color} />}
+      </Button>
+    </Tooltip>
+  )
+  if (layout === 'current') return (
+    <>
+      <div className={classes.spacer} />
+      <CoverageAlerts alerts={underAlerts} unit={unit} onPreview={onPreview} />
+      {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef)}
+      {counted('Posts', Megaphone, postedShifts.length)}
+      {labelled('Mandate', UserRoundPlus)}
+    </>
+  )
   return (
     <>
       <div className={classes.spacer} />
       <CoverageAlerts alerts={underAlerts} unit={unit} onPreview={onPreview} />
       {labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)}
-      {labelled('Posts', Megaphone, <Count value={2} />)}
+      {labelled('Posts', Megaphone, <Count value={postedShifts.length} />)}
       {labelled('Mandate', UserRoundPlus)}
     </>
   )
@@ -155,8 +187,13 @@ export function WorkforceToolbar({
   )
 }
 
-/** Sort, collapse/expand all, density, undo, legend and the panel toggle: the right side of the title row. */
-export function WorkforceViewActions({ density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo }: {
+/**
+ * Undo, the View menu (Sort, Collapse all, Density and Legend) and the panel toggle: the right side of the title row.
+ * Without a density (Employee View) Legend stays an icon. `old` (demo-bar Header switch) shows each one as an icon.
+ */
+export function WorkforceViewActions({
+  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, layout = DEFAULT_HEADER_LAYOUT,
+}: {
   /** Missing (with `onDensity`): no density menu, e.g. on Employees, which has one layout */
   density?: ViewDensity
   onDensity?: (density: ViewDensity) => void
@@ -170,11 +207,31 @@ export function WorkforceViewActions({ density = DEFAULT_VIEW_DENSITY, onDensity
   onCollapseAll?: (collapse: boolean) => void
   /** Reverts the last saved change. Missing: nothing to undo, the button is disabled. */
   onUndo?: () => void
+  /** Demo-bar Header switch */
+  layout?: HeaderLayout
 }) {
   const icon = (label: string, Icon: typeof Search, onClick: () => void, disabled = false) => (
     <Tooltip label={label}>
       <ActionIcon variant="default" size={36} aria-label={label} onClick={onClick} disabled={disabled}><Icon size={18} /></ActionIcon>
     </Tooltip>
+  )
+  const undo = icon(onUndo ? 'Undo' : 'Nothing to undo', Undo2, () => onUndo?.(), !onUndo)
+  const panel = (
+    <Tooltip label={panelOpen ? 'Close details panel' : 'Open details panel'}>
+      <ActionIcon variant={panelOpen ? 'light' : 'default'} color={panelOpen ? 'intime' : undefined} size={36} aria-label="Details panel" aria-pressed={panelOpen} onClick={onTogglePanel}>
+        {panelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+      </ActionIcon>
+    </Tooltip>
+  )
+  if (layout === 'current') return (
+    <Group gap={8} wrap="nowrap">
+      {undo}
+      {onDensity
+        ? <ViewMenu density={density} onDensity={onDensity} onSort={onSort} allCollapsed={allCollapsed} onCollapseAll={onCollapseAll} />
+        : <WorkforceLegend view={density} />}
+      <ToolbarDivider />
+      {panel}
+    </Group>
   )
   return (
     <Group gap={8} wrap="nowrap">

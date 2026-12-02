@@ -1058,6 +1058,15 @@
   }
 }
 
+/* Approvals and Posts as icon and count */
+.countedSection[data-position='left'] {
+  margin-inline-end: 6px;
+}
+
+.countedSection[data-position='left']:only-child {
+  margin-inline-end: 0;
+}
+
 /* Then “understaffed” keeps only its count */
 @container (max-width: 1150px) {
   .collapsibleText {
@@ -1349,4 +1358,9 @@
     --found-tint: var(--background-primary-light);
     animation: none;
   }
+}
+
+/* Legend popover anchored to another control (the View menu) */
+.legendAnchor {
+  display: inline-flex;
 }

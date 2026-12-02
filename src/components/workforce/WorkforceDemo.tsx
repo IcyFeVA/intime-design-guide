@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Button, Splitter, Switch, Text, Tooltip, Transition } from '@mantine/core'
+import { Badge, Button, SegmentedControl, Splitter, Switch, Text, Tooltip, Transition } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { CalendarClock } from 'lucide-react'
 import { DesktopDemoFrame, FramePage } from '../schedule/ScheduleChrome'
@@ -12,7 +12,10 @@ import { CoverageDrawer, type CoverageSelection } from '../schedule/ScheduleDeta
 import { SortModal, type SortField } from '../sort/SortModal'
 import type { SortDirection } from '../schedule/FilterSheet'
 import { MOCK_TODAY, formatHeader, rangeDays, segmentHours, type Chip } from '../schedule/data'
-import { DEFAULT_VIEW_DENSITY, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, workforceRanges, type ViewDensity, type WorkforceRange } from '../../tokens/workforce'
+import {
+  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
+  type WorkforceRange,
+} from '../../tokens/workforce'
 import {
   applyEdits, dayKey, findUnit, findWatch, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
@@ -107,6 +110,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
   const [menuTarget, setMenuTarget] = useState<GridContextTarget | null>(null)
   const [assign, setAssign] = useState<AssignSource | null>(null)
   const [overnight, setOvernight] = useState(true)
+  const [header, setHeader] = useState<HeaderLayout>(DEFAULT_HEADER_LAYOUT)
   const [found, setFound] = useState<string | null>(null)
   const [clipboard, setClipboard] = useState<ScheduleClipboard | null>(null)
   const [fillTarget, setFillTarget] = useState<{ id: string; day: number } | null>(null)
@@ -407,10 +411,16 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     return next
   }
 
+  const allCollapsed = collapsed.size === ALL_WATCHES.size
+  const collapseAll = (collapse: boolean) => {
+    setCollapsed(collapse ? ALL_WATCHES : new Set())
+    setStaffingCollapsed(collapse ? ALL_WATCHES : new Set())
+  }
+
   const reset = () => {
     setRange('week'); setAnchor(MOCK_TODAY); setView(DEFAULT_VIEW_DENSITY); setSort('watch'); setDirection('asc')
     setSortOpen(false); setCollapsed(new Set()); setStaffingCollapsed(DEFAULT_STAFFING); setPanelOpen(false); setPanelWidth(PANEL_WIDTH); setFocusTick(0); setHint(null)
-    setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
+    setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setHeader(DEFAULT_HEADER_LAYOUT); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
     setClipboard(null); setFillTarget(null); setReveal(null)
     setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
   }
@@ -422,21 +432,41 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       onReset={reset}
       targetWidth={TARGET_WIDTH}
       controls={(
-        <Tooltip label="Proposal: a shift that ends after midnight stays on its start day and points into the next day" multiline w={260}>
-          <div className={classes.proposal}>
-            <Badge size="xs" variant="filled" color="intime">Proposal</Badge>
-            <Switch
-              size="xs"
-              label="Overnight overlap"
-              checked={overnight}
-              onChange={(event) => {
-                const on = event.currentTarget.checked
-                setOvernight(on)
-                setHint(on ? OVERNIGHT_ON : OVERNIGHT_OFF)
-              }}
-            />
-          </div>
-        </Tooltip>
+        <>
+          {!onEmployees && (
+            <div className={classes.proposal} data-plain>
+              <Text size="xs" id="header-layout-label">Header</Text>
+              <SegmentedControl
+                size="xs"
+                aria-labelledby="header-layout-label"
+                value={header}
+                onChange={(value) => {
+                  const layout = value as HeaderLayout
+                  setHeader(layout)
+                  setHint(headerLayouts.find((item) => item.key === layout)!.description)
+                }}
+                data={headerLayouts.map(({ key, label }) => ({ value: key, label }))}
+              />
+            </div>
+          )}
+          {SHOW_OVERNIGHT_SWITCH && (
+            <Tooltip label="Proposal: a shift that ends after midnight stays on its start day and points into the next day" multiline w={260}>
+              <div className={classes.proposal}>
+                <Badge size="xs" variant="filled" color="intime">Proposal</Badge>
+                <Switch
+                  size="xs"
+                  label="Overnight overlap"
+                  checked={overnight}
+                  onChange={(event) => {
+                    const on = event.currentTarget.checked
+                    setOvernight(on)
+                    setHint(on ? OVERNIGHT_ON : OVERNIGHT_OFF)
+                  }}
+                />
+              </div>
+            </Tooltip>
+          )}
+        </>
       )}
       overlayOpen={approvalsOpen}
       overlay={(
@@ -462,12 +492,10 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           panelOpen={panelOpen}
           onTogglePanel={() => (panelOpen ? closePanel() : setPanelOpen(true))}
           onSort={() => setSortOpen(true)}
-          allCollapsed={collapsed.size === ALL_WATCHES.size}
-          onCollapseAll={(collapse) => {
-            setCollapsed(collapse ? ALL_WATCHES : new Set())
-            setStaffingCollapsed(collapse ? ALL_WATCHES : new Set())
-          }}
+          allCollapsed={allCollapsed}
+          onCollapseAll={collapseAll}
           onUndo={schedule.canUndo ? schedule.undo : undefined}
+          layout={header}
         />
       )}
       toolbar={onEmployees ? (
@@ -497,6 +525,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
           approvalsRef={approvalsButton}
           onPreview={preview}
+          layout={header}
         />
       )}
     >
