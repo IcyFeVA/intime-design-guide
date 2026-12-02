@@ -1380,8 +1380,3 @@
     animation: none;
   }
 }
-
-/* Legend popover anchored to another control (the View menu) */
-.legendAnchor {
-  display: inline-flex;
-}

@@ -21,6 +21,11 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
+    summary: 'Legend is its own button again, to the right of the View menu, instead of an item inside it.',
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
     summary: 'Setting an assignment’s Unit to another watch in the panel makes it out of unit, and the person gets a row in that watch too.',
     changes: [
       'In the person’s own row the cell turns striped, as any out of unit assignment. In the other watch’s section the person gets a row of their own with a striped name, showing just the cells they work there, as ordinary assignments. Selecting either cell opens the same day in the panel.',
