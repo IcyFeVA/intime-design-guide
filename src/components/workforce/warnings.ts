@@ -1,5 +1,5 @@
 import { formatDuration, formatHeader, formatMonthDay, segmentHours, segmentKind, weekdayIndex, type Chip, type Segment } from '../schedule/data'
-import { subtract, type Span, type WorkforceMember, type WorkforceSegment } from './data'
+import { ownSpans, spanHours, subtract, type Span, type WorkforceMember, type WorkforceSegment } from './data'
 import { activityOf } from './panel/options'
 import { formatSpan } from './panel/format'
 
@@ -34,12 +34,14 @@ const place = (chip: Chip) => (chip.branch ? chip.branch.split(' - ')[0] : chip.
 /** What's left of `span` once the leave is taken off */
 const minusLeave = (span: Span, leave: Span[]) => leave.reduce<Span[]>((spans, off) => spans.flatMap((part) => subtract(part, off)), [span])
 
-/** Hours worked on a day, wherever they're worked: working segments minus any leave over them */
+/** Hours worked on a day, wherever they're worked: working segments (nested ones counted once) minus any leave over them */
 export function workedHours(chips: Chip[]): number {
   const segments = chips.flatMap((chip) => chip.segments)
   const leave = segments.filter(isLeave).map(segmentHours)
-  return segments.filter(isWork).reduce((total, segment) =>
-    total + minusLeave(segmentHours(segment), leave).reduce((sum, part) => sum + part.end - part.start, 0), 0)
+  const own = ownSpans(segments)
+  return segments.reduce((total, segment, index) => (isWork(segment)
+    ? total + spanHours(own[index].flatMap((span) => minusLeave(span, leave)))
+    : total), 0)
 }
 
 /** Double booked (working twice at once) or on leave for a whole assignment */

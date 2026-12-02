@@ -11,7 +11,7 @@ import { BulkFields } from './BulkFields'
 import { BranchSelect } from './BranchSelect'
 import { SHOW_ASSIGNMENT_BRANCH } from '../../../tokens/workforce'
 import { DraftForm } from './DraftForm'
-import { draftChips, draftLabel, newDraft, type Draft } from './draft'
+import { draftChips, draftLabel, draftReady, newDraft, type Draft } from './draft'
 import { HOME_BRANCH } from '../data'
 import { SegmentList, type PanelSegment, type SegmentHandlers } from './SegmentList'
 import {
@@ -29,8 +29,12 @@ type Preview = (action: string) => void
  * change the selected row's segment on every cell. Leave takes the fields' place, as for one cell. Each action is one save, so one Undo reverts it. The grid shows which cells
  * are selected, so the panel doesn't list them.
  */
-export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
+export function BulkEditor({ items, defaultActivity = null, onActivity, onEdit, onPreview, onStatus, onPaste }: {
   items: PanelItem[]
+  /** What blank cells' new assignment starts with: the last activity selected (none: empty) */
+  defaultActivity?: string | null
+  /** The shared row's Activity (cells with the same segments), so blank cells can start with it */
+  onActivity?: (code: string) => void
   onEdit: (commit: EditCommit) => void
   onPreview: Preview
   /** Says what an action did, in the demo's status line */
@@ -42,7 +46,7 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
   const people = selection.days.length
   const blank = items.every((item) => item.kind === 'day' && !item.blocks.length)
   const own = ownChips(selection)
-  const [draft, setDraft] = useState<Draft>(() => newDraft(items[0]?.key ?? 'bulk'))
+  const [draft, setDraft] = useState<Draft>(() => newDraft(items[0]?.key ?? 'bulk', defaultActivity))
   const [mode, setMode] = useState<'leave' | 'delete' | null>(null)
   const deletable = deletableCount(selection)
   /* Branch: the selected cells' shared branch ("Mixed" when they differ). Blank cells: the new assignment's branch. */
@@ -54,6 +58,11 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
   const [row, setRow] = useState(0)
   const selectedRow = shape ? Math.min(row, shape.rows - 1) : 0
   const pick = shape ? rowPick(shape, selectedRow) : undefined
+  /* The shared row's Activity is what the next blank cells start with */
+  const rowCode = shape ? rowSegments(shape, selectedRow)[0]?.code : null
+  useEffect(() => {
+    if (rowCode) onActivity?.(rowCode)
+  }, [rowCode, onActivity])
 
   /** Save one action and say what it did */
   const run = (result: BulkResult, done: (count: string) => string): boolean => {
@@ -71,7 +80,7 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
   const assignAll = () => {
     const days: EditCommit['days'] = selection.days.map((day) => [day.key, draftChips(draft, pickedBranch)])
     run({ changed: days.length, commit: { days }, skipped: [] }, (count) => `Assigned ${draftLabel(draft)} to ${count}.`)
-    setDraft(newDraft(items[0]?.key ?? 'bulk'))
+    setDraft(newDraft(items[0]?.key ?? 'bulk', defaultActivity))
   }
 
   const setBranch = (value: string | null) => {
@@ -159,6 +168,7 @@ export function BulkEditor({ items, onEdit, onPreview, onStatus, onPaste }: {
         onPreview={onPreview}
         onAssign={blank && mode !== 'leave' ? assignAll : undefined}
         assignLabel={`Assign to ${people}`}
+        canAssign={draftReady(draft)}
         onLeave={openLeave}
         canLeave={people > 0 && mode !== 'leave'}
         deleteLabel="Delete all…"

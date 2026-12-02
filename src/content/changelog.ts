@@ -12,6 +12,21 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
+    summary: 'Blank cells start empty, or with the last activity you selected. Segments can overlap.',
+    changes: [
+      'A segment whose times fall inside another one’s is nested in it instead of refused: it joins that assignment as one of its segments.',
+      'A nested segment takes that part of the outer one’s time, so hours count once: PatD 07:00–17:00 with C-AM 10:00–12:00 is 10h in all.',
+      'Selecting blank cells before any filled one shows the new assignment empty: one segment with no activity, every field empty, Location included.',
+      'After selecting a filled cell or open shift, blank cells start with its activity, with that activity’s usual times and Location. Branch still shows, since nothing is assigned yet.',
+      'Picking another branch for a new assignment clears it the same way.',
+      'A segment with no activity shows a dashed placeholder in the list. Assign stays disabled until every segment has an activity.',
+      'No more note when a segment’s times move it to its own line or join it to another. The list already shows it.',
+      'A new segment takes the activity of its assignment’s first segment, not the last one. A segment added before that has an activity takes it once it’s picked.',
+    ],
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
     summary: 'A calmer header: view settings in one View menu.',
     changes: [
       'The title row keeps Undo and the panel toggle. Sort, Collapse all, Density and Legend move into a View menu between them.',

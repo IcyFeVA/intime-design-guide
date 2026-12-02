@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Select, Stack } from '@mantine/core'
 import { Plus } from 'lucide-react'
-import { formatHeader, segmentHours, segmentKind, type Chip, type Segment } from '../../schedule/data'
+import { formatHeader, segmentHours, segmentKind, type Segment } from '../../schedule/data'
 import { dayKey, HOME_BRANCH, shortName, type SegmentDetails, type WorkforceSegment } from '../data'
 import { usePanelPeople } from './people'
 import { flattenDay, regroupDay, type AssignSource, type DaySegment, type PanelItem } from '../model'
@@ -20,7 +20,7 @@ import { BranchSelect } from './BranchSelect'
 import { SHOW_ASSIGNMENT_BRANCH } from '../../../tokens/workforce'
 import { formatSpan } from './format'
 import { DraftForm } from './DraftForm'
-import { blankDetails, draftChips, draftLabel, newDraft, type Draft } from './draft'
+import { blankDetails, draftChips, draftLabel, draftReady, newDraft, type Draft } from './draft'
 import { AttachmentsHint, AttachmentsTab } from './AttachmentsTab'
 import { attachmentCount, attachmentsOf, EMPTY_DAY_KINDS, type Attachments } from '../attachments'
 import classes from '../WorkforcePanel.module.css'
@@ -37,28 +37,18 @@ const spanOf = (segments: WorkforceSegment[]) => {
   return formatSpan(Math.min(...hours.map((item) => item.start)), Math.max(...hours.map((item) => item.end)))
 }
 
-/** After a save: did the edited segment leave its block, or join another one? */
-function moveNote(before: DaySegment[], after: Chip[], next: DaySegment[], id: string): string | null {
-  const old = before.find((item) => item.segment.id === id)
-  if (!old) return null
-  const oldMates = before.filter((item) => item.from === old.from && item.segment.id !== id).map((item) => item.segment.id)
-  const block = after.find((chip) => chip.segments.some((segment: WorkforceSegment) => segment.id === id))
-  const mates = (block?.segments ?? []).map((segment: WorkforceSegment) => segment.id!).filter((mate) => mate !== id)
-  const segmentsOf = (ids: string[]) => next.filter((item) => ids.includes(item.segment.id)).map((item) => item.segment)
-  if (oldMates.length && !oldMates.some((mate) => mates.includes(mate))) return `Doesn’t touch ${spanOf(segmentsOf(oldMates))}. It shows on its own line.`
-  const joined = mates.filter((mate) => !oldMates.includes(mate))
-  if (joined.length) return `Touches ${spanOf(segmentsOf(joined))}, so it joins that line.`
-  return null
-}
-
 /**
  * A person's day in the panel: every segment of the day in one list (each assignment's first segment as the root,
  * the segments that touch it indented), and one form below for the selected segment. Every change saves at once
  * and the grid follows; times that stop touching move the segment to a line of its own. A blank day shows a new
  * assignment instead (`DraftForm`), which the footer's Assign saves.
  */
-export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, onCopy }: {
+export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, onUndo, onPreview, onStatus, copying, onCopy }: {
   item: DayItem
+  /** What a blank day's new assignment starts with: the last activity selected (none: empty) */
+  defaultActivity?: string | null
+  /** The selected segment's Activity (a filled day), so blank cells can start with it */
+  onActivity?: (code: string) => void
   onEdit: (commit: EditCommit) => void
   onUndo: () => void
   onPreview: Preview
@@ -92,18 +82,17 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
   const [note, setNote] = useState<{ id: string; text: string; undo: boolean } | null>(null)
   const [leaveOpen, setLeaveOpen] = useState(false)
   /** A blank day's new assignment, until Assign saves it, and the branch picked for it (null: the home branch) */
-  const [draft, setDraft] = useState<Draft>(() => newDraft(dayKey(item.member.id, item.day)))
+  const [draft, setDraft] = useState<Draft>(() => newDraft(dayKey(item.member.id, item.day), defaultActivity))
   const [newBranch, setNewBranch] = useState<string | null>(null)
   const blank = item.blocks.length === 0
 
   const selected = items.find((entry) => entry.segment.id === selectedId)?.segment ?? items[0]?.segment ?? null
 
   /** Regroup and save. Returns an error and saves nothing when segments clash. */
-  const save = (next: DaySegment[], focusId?: string): string | null => {
-    const result = regroupDay(item.blocks, next, focusId)
+  const save = (next: DaySegment[]): string | null => {
+    const result = regroupDay(item.blocks, next)
     if (result.error) return result.error
-    const text = focusId ? moveNote(items, result.chips, next, focusId) : null
-    setNote(text && focusId ? { id: focusId, text, undo: true } : null)
+    setNote(null)
     onEdit({ days: [[key, result.chips]] })
     return null
   }
@@ -127,17 +116,24 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
     .filter((entry) => !isLeave(entry.segment))
     .reduce<DaySegment | null>((last, entry) => (!last || segmentHours(entry.segment).end > segmentHours(last.segment).end ? entry : last), null)
 
-  /** A new segment touches the day's last one, unless that is locked: then it starts an hour later. */
+  const inheritedCode = (root: WorkforceSegment | undefined, last: WorkforceSegment) => (root && !isLeave(root) ? root.code : last.code)
+  /** A block's first segment: its root, whose Activity new segments take */
+  const rootOf = (block: number) => items.find((entry) => entry.from === block)?.segment
+
+  /**
+   * A new segment touches the day's last one, unless that is locked: then it starts an hour later. It takes the
+   * Activity of the block it joins (its root; the last segment's when the root is leave).
+   */
   const addSegment = () => {
     const id = newId('n')
     const last = latest(items.filter((entry) => !item.blocks[entry.from].locked))
     const other = last ? null : latest(items)
     const segment: PanelSegment = last
-      ? { id, code: last.segment.code, start: segmentHours(last.segment).end, end: segmentHours(last.segment).end + 1 }
+      ? { id, code: inheritedCode(rootOf(last.from), last.segment), start: segmentHours(last.segment).end, end: segmentHours(last.segment).end + 1 }
       : other
         ? { id, code: watch.code, start: segmentHours(other.segment).end + 1, end: segmentHours(other.segment).end + 2 }
         : { id, code: watch.code, start: watch.start, end: watch.end }
-    const error = save([...items, { segment, from: last ? last.from : item.blocks.length }], id)
+    const error = save([...items, { segment, from: last ? last.from : item.blocks.length }])
     if (error) onPreview(`Add segment (${error})`)
     else selectSegment(id)
   }
@@ -210,6 +206,12 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
   const selectedChip = item.blocks[selectedBlock] ?? null
   /** Set outside scheduling (e.g. a court date): shown, not edited */
   const readOnly = !!selectedChip?.locked
+
+  /* The selected segment's Activity is what the next blank cell starts with */
+  const selectedCode = blank ? null : selected?.code
+  useEffect(() => {
+    if (selectedCode) onActivity?.(selectedCode)
+  }, [selectedCode, onActivity])
   const noteBlock = note ? blockOf(note.id) : -1
   const warnings = dayWarnings(member, day)
   const blockInfo: BlockInfo[] = item.blocks.map((chip, index) => {
@@ -254,7 +256,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
 
   /** Assign: save a blank day's new assignment. The panel then shows it like any filled day. */
   const assign = () => {
-    setDraft(newDraft(key))
+    setDraft(newDraft(key, defaultActivity))
     setNewBranch(null)
     onEdit({ days: [[key, draftChips(draft, newBranch)]] })
     onStatus(`Assigned ${draftLabel(draft)} to ${shortName(member)}, ${formatHeader(day)}. Undo reverts it.`)
@@ -274,7 +276,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
           start={hours.start}
           end={hours.end}
           day={day}
-          onTimes={(start, end) => save(items.map((entry) => (entry.segment.id === selected.id ? { ...entry, segment: { ...entry.segment, start, end } } : entry)), selected.id)}
+          onTimes={(start, end) => save(items.map((entry) => (entry.segment.id === selected.id ? { ...entry, segment: { ...entry.segment, start, end } } : entry)))}
           onMoveDay={(to) => moveBlock(selectedBlock, to)}
           actual={leave ? null : details.actual}
           warnLong={!leave}
@@ -384,6 +386,7 @@ export function DayEditor({ item, onEdit, onUndo, onPreview, onStatus, copying, 
       <PanelFooter
         onPreview={onPreview}
         onAssign={blank && !leaveOpen ? assign : undefined}
+        canAssign={draftReady(draft)}
         onCopy={!blank && selectedChip && !readOnly ? (copying ? () => onCopy(null) : startCopy) : undefined}
         copying={copying}
         onLeave={() => setLeaveOpen(true)}

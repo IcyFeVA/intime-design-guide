@@ -449,7 +449,7 @@ export default function WorkforceScheduling() {
         </Stack>
       </Section>
 
-      <Section id="assignments" title="Assignments and segments" description="A person’s day is made of segments. Segments that touch, where one ends when the next starts, form one assignment, which the grid shows as one cell.">
+      <Section id="assignments" title="Assignments and segments" description="A person’s day is made of segments. Segments that touch, where one ends when the next starts, or overlap form one assignment, which the grid shows as one cell.">
         <Table.ScrollContainer minWidth={640} className="doc-table">
           <Table verticalSpacing="sm" horizontalSpacing="md">
             <Table.Thead><Table.Tr><Table.Th w={130}>Case</Table.Th><Table.Th>Example</Table.Th><Table.Th>In the grid</Table.Th><Table.Th>In the panel</Table.Th></Table.Tr></Table.Thead>
@@ -467,7 +467,8 @@ export default function WorkforceScheduling() {
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>Every line of the day.</strong> Whichever of a person’s lines you click, the panel lists every segment of their day, so a separate assignment is never missed. Each assignment starts with its first segment; the segments that touch it are indented below it.</Text>
-          <Text size="sm"><strong>Times decide the assignment.</strong> Change a segment’s times so it no longer touches and it moves to an assignment, and a grid line, of its own. A note says “Doesn’t touch 08:00–17:00. It shows on its own line.” with Undo. Make it touch another assignment and it joins that one.</Text>
+          <Text size="sm"><strong>Times decide the assignment.</strong> Change a segment’s times so it no longer touches and it moves to an assignment, and a grid line, of its own. Make it touch or overlap another assignment and it joins that one.</Text>
+          <Text size="sm"><strong>Segments can overlap.</strong> A segment inside another one’s times is nested in it and takes that part of its time: PatD 07:00–17:00 with C-AM 10:00–12:00 is 8h of PatD and 2h of C-AM, 10h in all. Hours are never counted twice.</Text>
           <Text size="sm"><strong>Add segment</strong> adds one that starts where the day’s last one ends, so it touches. On an empty day it adds the watch’s shift.</Text>
           <Text size="sm"><strong>Moving and deleting.</strong> The first segment’s menu moves the whole assignment to another day or deletes it. Changing Scheduled in the form moves it too. A move that would overlap on the new day is refused.</Text>
         </Stack>
@@ -641,7 +642,7 @@ export default function WorkforceScheduling() {
           { prop: 'onEscape', type: '() => boolean', description: 'Escape with one cell selected. Return true if it closed something.' },
         ]} />
         <Text size="sm" c="dimmed" mt="sm">The grid measures its own width: day columns are minmax(0, 1fr), and the cell layout and name column width follow from cellLayouts in src/tokens/workforce.ts.</Text>
-        <Text size="sm" c="dimmed" mt="sm">Blocks come from groupBlocks(segments) in workforce/model.ts: touching segments join, a gap starts a new block, overlapping working segments are an error and a leave that overlaps stays in its block (partial leave). regroupDay rebuilds a day’s cells from its segments after an edit.</Text>
+        <Text size="sm" c="dimmed" mt="sm">Blocks come from groupBlocks(segments) in workforce/model.ts: touching and overlapping segments join, a gap starts a new block, an overlapping working segment is nested (ownSpans in workforce/data.ts gives each segment the hours it has to itself, so totals count them once) and a leave that overlaps stays in its block (partial leave). regroupDay rebuilds a day’s cells from its segments after an edit.</Text>
         <Text size="sm" c="dimmed" mt="sm">The hook returns the selection (selected, ordered, active), helpers for the cells (isSelected, isTabStop, edges) and gridProps to spread on the grid element. Every focusable element in the grid carries data-row and data-day.</Text>
         <Text size="sm" fw={600} mb="xs" mt="lg">WorkforcePanel</Text>
         <PropsTable rows={[

@@ -4,7 +4,7 @@ import { DatePicker } from '@mantine/dates'
 import { ArrowUpRight, Ban, Lock, CalendarArrowUp, CornerDownRight, Ellipsis, History, Radio, RotateCcw, Trash2, TriangleAlert, UserSearch } from 'lucide-react'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { formatDuration, segmentHours, segmentKind } from '../../schedule/data'
-import type { WorkforceSegment } from '../data'
+import { ownSpans, spanHours, type WorkforceSegment } from '../data'
 import { codeFill, formatActual, formatSpan, fromIso, toIso } from './format'
 import classes from '../WorkforcePanel.module.css'
 
@@ -38,14 +38,15 @@ export interface BlockActions {
 
 const isLeave = (segment: WorkforceSegment) => segmentKind(segment) === 'leave'
 
-/** The whole block, hours first so they survive truncation: "12h total · 07:00–19:00", or "5h worked · 3h leave · 08:00–16:00" */
+/**
+ * The whole block, hours first so they survive truncation: "12h total · 07:00–19:00", or "5h worked · 3h leave · 08:00–16:00".
+ * A nested segment's hours count once (`ownSpans`).
+ */
 function blockTotal(segments: WorkforceSegment[]) {
   const hours = segments.map(segmentHours)
+  const own = ownSpans(segments)
   const span = formatSpan(Math.min(...hours.map((item) => item.start)), Math.max(...hours.map((item) => item.end)))
-  const sum = (list: WorkforceSegment[]) => list.reduce((total, segment) => {
-    const { start, end } = segmentHours(segment)
-    return total + (end - start)
-  }, 0)
+  const sum = (list: WorkforceSegment[]) => list.reduce((total, segment) => total + spanHours(own[segments.indexOf(segment)]), 0)
   const working = segments.filter((segment) => !isLeave(segment) && !segment.cancelled)
   const leave = segments.filter(isLeave)
   if (!working.length || !leave.length) return `${formatDuration(sum(working.length ? working : leave))} total · ${span}`
@@ -133,7 +134,7 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
 }) {
   const [moving, setMoving] = useState(false)
   const { start, end } = segmentHours(segment)
-  const name = shiftCodeMap[segment.code]?.label ?? segment.code
+  const name = segment.code ? shiftCodeMap[segment.code]?.label ?? segment.code : 'No activity'
   const span = mixed ? 'mixed times' : formatSpan(start, end)
 
   const action = (label: string, icon: ReactNode, onClick = () => handlers.onPreview(label)) => (
@@ -146,7 +147,7 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
     <Menu position="bottom-end">
       <Menu.Target>
         <Tooltip label="More actions">
-          <ActionIcon variant="subtle" color="gray" size={28} aria-label={`More actions for ${segment.code} ${span}`}><Ellipsis size={16} /></ActionIcon>
+          <ActionIcon variant="subtle" color="gray" size={28} aria-label={`More actions for ${segment.code || name} ${span}`}><Ellipsis size={16} /></ActionIcon>
         </Tooltip>
       </Menu.Target>
       <Menu.Dropdown>
@@ -179,7 +180,9 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
         aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}`}
       >
         {!root && <CornerDownRight size={14} className={classes.indentMark} aria-hidden="true" />}
-        <span className={classes.code} style={codeFill(segment.code)}>{segment.code}</span>
+        {segment.code
+          ? <span className={classes.code} style={codeFill(segment.code)}>{segment.code}</span>
+          : <span className={classes.code} data-empty aria-hidden="true">—</span>}
         <span className={classes.rowText}>
           {mixed ? <span className={classes.time}>Mixed</span> : <Times segment={segment} />}
           {total && <span className={classes.total}>{total}</span>}

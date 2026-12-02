@@ -292,13 +292,16 @@ function regroupDays(shape: SegmentShape, edit: (day: BulkDay, items: DaySegment
   return { commit: { days }, changed, skipped: problems }
 }
 
-/** Add segment, on every cell: after its last segment, with that segment's activity, for an hour */
+/** Add segment, on every cell: after its last segment, for an hour, with the block's root activity (the last segment's when the root is leave) */
 export function addSegmentToCells(shape: SegmentShape): BulkResult {
   return regroupDays(shape, (day, items) => {
     const added = shape.cells.filter((cell) => cell.day.key === day.key).map((cell) => {
-      const last = cell.day.blocks[cell.line].segments[cell.order[cell.order.length - 1]]
+      const segments = cell.day.blocks[cell.line].segments
+      const last = segments[cell.order[cell.order.length - 1]]
+      const root = segments[cell.order[0]]
       const end = segmentHours(last).end
-      return { segment: { id: newId('n'), code: last.code, start: end, end: end + 1 }, from: cell.line }
+      const code = isLeave(root) ? last.code : root.code
+      return { segment: { id: newId('n'), code, start: end, end: end + 1 }, from: cell.line }
     })
     return [...items, ...added]
   })

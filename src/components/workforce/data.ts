@@ -295,6 +295,29 @@ export const subtract = (span: Span, off: Span): Span[] => (off.end <= span.star
   ? [span]
   : [{ start: span.start, end: off.start }, { start: off.end, end: span.end }].filter((part) => part.end > part.start))
 
+/** A segment comes first in its block: it starts earlier, or at the same time and runs longer */
+export const byStart = (a: Span, b: Span) => a.start - b.start || b.end - a.end
+
+/**
+ * The hours each segment has to itself. A working segment that overlaps another one is nested in it: it takes
+ * that part of the outer segment's time (PatD 07:00–17:00 with C-AM 10:00–12:00 is 8h PatD and 2h C-AM). The
+ * later-starting one is inner; at the same start, the shorter one. Leave and cancelled segments keep their hours
+ * and take none.
+ */
+export function ownSpans(segments: Segment[]): Span[][] {
+  const hours = segments.map(segmentHours)
+  const working = (index: number) => !isLeave(segments[index]) && !segments[index].cancelled
+  return segments.map((_, index) => {
+    if (!working(index)) return [hours[index]]
+    const inner = segments.map((__, other) => other).filter((other) => other !== index && working(other)
+      && (byStart(hours[index], hours[other]) < 0 || (byStart(hours[index], hours[other]) === 0 && other > index)))
+    return inner.reduce<Span[]>((spans, other) => spans.flatMap((part) => subtract(part, hours[other])), [hours[index]])
+  })
+}
+
+/** Hours in a list of spans */
+export const spanHours = (spans: Span[]) => spans.reduce((sum, span) => sum + span.end - span.start, 0)
+
 /**
  * When someone is on the street for the watch: working segments (not cancelled, not lent to another unit or
  * precinct), minus a partial leave in the same cell.

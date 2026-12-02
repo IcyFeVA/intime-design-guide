@@ -12,12 +12,14 @@ type Preview = (action: string) => void
  * Assign saves blank cells' new assignment; Copy (one filled cell or open shift) starts copy mode, where each cell
  * clicked or dragged across gets the assignment. While copy mode is on, the button shows pressed and ends it.
  */
-export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', onCopy, copying = false, onLeave, onDelete, deleteLabel = 'Delete', canLeave = true, moreItems }: {
+export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', canAssign = true, onCopy, copying = false, onLeave, onDelete, deleteLabel = 'Delete', canLeave = true, moreItems }: {
   onPreview: Preview
   /** Saves the new assignment. Missing: no Assign button. */
   onAssign?: () => void
   /** "Assign to 3" for several cells */
   assignLabel?: string
+  /** False: Assign is disabled (a segment has no Activity yet) */
+  canAssign?: boolean
   /** Starts copy mode, or ends it while `copying`. Missing: no Copy button. */
   onCopy?: () => void
   copying?: boolean
@@ -33,7 +35,7 @@ export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', onCop
   return (
     <div className={classes.footer}>
       {onAssign && (
-        <Button color="intime" className={classes.grow} leftSection={<Plus size={16} aria-hidden="true" />} onClick={onAssign}>
+        <Button color="intime" className={classes.grow} leftSection={<Plus size={16} aria-hidden="true" />} onClick={onAssign} disabled={!canAssign}>
           {assignLabel}
         </Button>
       )}

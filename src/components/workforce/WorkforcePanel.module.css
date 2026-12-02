@@ -374,6 +374,15 @@
   background: var(--code-fill);
 }
 
+.code[data-empty] {
+  min-width: 40px;
+  padding: 2px 7px;
+  text-align: center;
+  color: var(--text-dimmed);
+  background: none;
+  border: 1px dashed var(--border-default);
+}
+
 .time {
   min-width: 0;
   overflow: hidden;

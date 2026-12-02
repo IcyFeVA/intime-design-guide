@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { ActionIcon, Group, Text, Tooltip } from '@mantine/core'
 import { Check, MousePointerClick, Pin, X } from 'lucide-react'
 import type { PanelPlacement } from '../../tokens/workforce'
@@ -9,6 +9,7 @@ import { DayEditor } from './panel/DayEditor'
 import { OpenShiftEditor } from './panel/OpenShiftEditor'
 import { BulkEditor } from './panel/BulkEditor'
 import { PanelPeopleContext, type PanelPeople } from './panel/people'
+import { startingActivity } from './panel/draft'
 import classes from './WorkforcePanel.module.css'
 
 /* ------------------------------------------------------------------ */
@@ -55,16 +56,23 @@ export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, save
     if (focusTick > 0) headingRef.current?.focus({ preventScroll: true })
   }, [focusTick])
 
+  /** The last activity selected on a filled cell or open shift: what blank cells' new assignment starts with */
+  const [lastActivity, setLastActivity] = useState<string | null>(null)
+  const remember = useCallback((code: string | null | undefined) => {
+    const next = startingActivity(code)
+    if (next) setLastActivity(next)
+  }, [])
+
   const { title, subtitle } = heading(content)
   const contentKey = content.mode === 'single' ? itemKey(content) : content.mode
 
   const editors = (
     <>
-      {content.mode === 'single' && content.kind === 'day' && <DayEditor item={content} onEdit={onEdit} onUndo={onUndo} onPreview={onPreview} onStatus={onStatus} copying={copying} onCopy={onCopy} key={contentKey} />}
-      {content.mode === 'single' && content.kind === 'open-shift' && <OpenShiftEditor item={content} onEdit={onEdit} onPreview={onPreview} copying={copying} onCopy={onCopy} key={contentKey} />}
+      {content.mode === 'single' && content.kind === 'day' && <DayEditor item={content} defaultActivity={lastActivity} onActivity={remember} onEdit={onEdit} onUndo={onUndo} onPreview={onPreview} onStatus={onStatus} copying={copying} onCopy={onCopy} key={contentKey} />}
+      {content.mode === 'single' && content.kind === 'open-shift' && <OpenShiftEditor item={content} onActivity={remember} onEdit={onEdit} onPreview={onPreview} copying={copying} onCopy={onCopy} key={contentKey} />}
 
       {content.mode === 'bulk' && (
-        <BulkEditor items={content.items} onEdit={onEdit} onPreview={onPreview} onStatus={onStatus} onPaste={onPaste} key={content.items.map((item) => item.key).join()} />
+        <BulkEditor items={content.items} defaultActivity={lastActivity} onActivity={remember} onEdit={onEdit} onPreview={onPreview} onStatus={onStatus} onPaste={onPaste} key={content.items.map((item) => item.key).join()} />
       )}
     </>
   )

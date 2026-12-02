@@ -1,6 +1,6 @@
 import { formatHour, segmentHours, segmentKind, type Chip, type Segment } from '../schedule/data'
 import {
-  daysUnder, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
+  byStart, daysUnder, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
   type WorkforceSort,
 } from './data'
 import { dayWarnings } from './warnings'
@@ -165,26 +165,19 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
 /* ------------------------------------------------------------------ */
 
 const isLeave = (segment: Segment) => segmentKind(segment) === 'leave'
-const span = (segment: Segment) => `${segment.code} ${formatHour(segmentHours(segment).start)}–${formatHour(segmentHours(segment).end)}`
 
 /**
  * Groups a day's segments into blocks (indexes into `segments`, each block in time order, blocks by start).
- * Touching = one ends when the next starts. Working segments may not overlap; a leave that overlaps a working
- * segment stays in its block (a partial leave). `focus` is the segment being edited: errors name what it clashes with.
+ * Segments that touch (one ends when the next starts) or overlap make one block. An overlapping segment is nested in
+ * the one it overlaps and takes that part of its time (`ownSpans`); the block's first segment (earliest, then longest)
+ * is its root. A leave that overlaps a working segment stays in its block (a partial leave).
  */
-export function groupBlocks(segments: Segment[], focus?: number): { blocks: number[][]; error?: string } {
+export function groupBlocks(segments: Segment[]): { blocks: number[][]; error?: string } {
   const hours = segments.map(segmentHours)
   const zero = segments.findIndex((_, index) => hours[index].end <= hours[index].start)
   if (zero >= 0) return { blocks: [], error: `Starts and ends at ${formatHour(hours[zero].start)}` }
 
-  const working = segments.map((_, index) => index).filter((index) => !isLeave(segments[index])).sort((a, b) => hours[a].start - hours[b].start)
-  for (const a of working) {
-    for (const b of working) {
-      if (a >= b || hours[a].start >= hours[b].end || hours[b].start >= hours[a].end) continue
-      const other = focus === b ? a : b
-      return { blocks: [], error: `Overlaps ${span(segments[other])}` }
-    }
-  }
+  const working = segments.map((_, index) => index).filter((index) => !isLeave(segments[index])).sort((a, b) => byStart(hours[a], hours[b]))
 
   const blocks: { items: number[]; start: number; end: number }[] = []
   for (const index of working) {
@@ -202,7 +195,7 @@ export function groupBlocks(segments: Segment[], focus?: number): { blocks: numb
   return {
     blocks: blocks
       .sort((a, b) => a.start - b.start)
-      .map((block) => block.items.sort((a, b) => hours[a].start - hours[b].start || Number(isLeave(segments[a])) - Number(isLeave(segments[b])))),
+      .map((block) => block.items.sort((a, b) => hours[a].start - hours[b].start || Number(isLeave(segments[a])) - Number(isLeave(segments[b])) || hours[b].end - hours[a].end)),
   }
 }
 
@@ -224,9 +217,8 @@ export function flattenDay(chips: Chip[]): DaySegment[] {
  * Rebuilds a day's cells from its segments. Each new block keeps the cell flags (out of unit, branch, locked…) of its
  * first segment's old block. A locked assignment (e.g. a court date) can't take in segments, or lose them to another block.
  */
-export function regroupDay(chips: Chip[], items: DaySegment[], focusId?: string): { chips: Chip[]; error?: string } {
-  const focus = focusId === undefined ? undefined : items.findIndex((item) => item.segment.id === focusId)
-  const { blocks, error } = groupBlocks(items.map((item) => item.segment), focus)
+export function regroupDay(chips: Chip[], items: DaySegment[]): { chips: Chip[]; error?: string } {
+  const { blocks, error } = groupBlocks(items.map((item) => item.segment))
   if (error) return { chips, error }
   const lockedBy = (index: number) => chips[items[index].from]?.locked
   for (const block of blocks) {

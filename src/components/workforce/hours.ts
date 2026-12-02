@@ -1,5 +1,5 @@
 import { MOCK_TODAY, PERIOD_DAYS, chipParts, periodStartOf, segmentHours, segmentKind, startOfWeek, type Chip } from '../schedule/data'
-import { allMembers, findWatch, type WorkforceMember, type WorkforceSegment } from './data'
+import { allMembers, findWatch, ownSpans, spanHours, type WorkforceMember, type WorkforceSegment } from './data'
 import { WEEKLY_HOURS_CAP, workedHours } from './warnings'
 
 /* ------------------------------------------------------------------ */
@@ -88,21 +88,25 @@ function totals(member: WorkforceMember, from: number, days: number): HoursTotal
     for (const part of chips.flatMap(chipParts)) {
       if (part.overtime && !part.cancelled) result.overtime += part.end - part.start
     }
-    for (const segment of chips.flatMap((chip) => chip.segments) as WorkforceSegment[]) {
+    const segments = chips.flatMap((chip) => chip.segments) as WorkforceSegment[]
+    /* A nested segment takes its part of the outer one's time, so each hour counts once */
+    const own = ownSpans(segments)
+    for (const [index, segment] of segments.entries()) {
       const { start, end } = segmentHours(segment)
       if (segmentKind(segment) === 'leave') {
         leave += end - start >= 24 ? leaveDay : end - start
         continue
       }
       if (!isWork(segment)) continue
+      const hours = spanHours(own[index])
       const actual = segment.details?.actual
-      actualWork += actual ? actual.end - actual.start : end - start
-      result.differential += nightHours(start, end)
-      if (segment.code === 'ExP') result.extra += end - start
+      actualWork += actual ? actual.end - actual.start : hours
+      result.differential += own[index].reduce((sum, span) => sum + nightHours(span.start, span.end), 0)
+      if (segment.code === 'ExP') result.extra += hours
       if (segment.details?.bank) result.banked += segment.details.bank.amount
       const modifier = segment.details?.modifier
-      if (modifier === 'Standby' || modifier === 'On call') result.standby += end - start
-      if (modifier === 'Unpaid time') result.unpaid += end - start
+      if (modifier === 'Standby' || modifier === 'On call') result.standby += hours
+      if (modifier === 'Unpaid time') result.unpaid += hours
     }
     result.leave += leave
     if (result.actual !== null && day < MOCK_TODAY) result.actual += actualWork + leave

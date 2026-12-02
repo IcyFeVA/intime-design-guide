@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Menu } from '@mantine/core'
 import { UserPlus } from 'lucide-react'
 import { findWatch, HOME_BRANCH, type OpenShiftEdit, type SegmentDetails } from '../data'
@@ -22,14 +23,19 @@ type OpenItem = Extract<PanelItem, { kind: 'open-shift' }>
  * An open or live shift: one segment, no employee yet. Changes save at once; picking an employee gives them a place,
  * and Copy to other cells gives it to each person clicked on its day.
  */
-export function OpenShiftEditor({ item, onEdit, onPreview, copying, onCopy }: {
+export function OpenShiftEditor({ item, onActivity, onEdit, onPreview, copying, onCopy }: {
   item: OpenItem
+  /** The shift's Activity, so blank cells can start with it */
+  onActivity?: (code: string) => void
   onEdit: (commit: EditCommit) => void
   onPreview: (action: string) => void
   copying: boolean
   onCopy: (source: AssignSource | null) => void
 }) {
   const { shift } = item
+  useEffect(() => {
+    onActivity?.(shift.code)
+  }, [shift.code, onActivity])
   const people = usePanelPeople()
   const segment: PanelSegment = { id: 'open', code: shift.code, start: shift.start, end: shift.end, details: shift.details }
   const details = segmentDetails(segment, findWatch(shift.watch).unit, shift.id, shift.location)
