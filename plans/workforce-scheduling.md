@@ -580,7 +580,7 @@ Decided with the user: **buttons that can't be used are hidden, not disabled.** 
 
 One person's schedule as a calendar. First built as a second tab (Schedule / Employees) beside the title; **the tabs were removed the same day (user: the boss didn't like them)**. Now each view is its own page: Work Scheduling (`<WorkforceDemo />`) and Employee View (`<WorkforceDemo view="employees" />`). Decisions (user, 2026-12-01):
 - **Weeks start Monday** (the screenshot had Sunday), so the Hours column matches the weekly cap.
-- **Date button** names the months on screen ("May 2026 – Aug 2026") and opens a month picker; arrows = previous/next month; Today = this week at the top; Jump to month lists ±12 months around today.
+- **Date button** names the months on screen ("May 2026 – Aug 2026") and opens a month picker; arrows = previous/next month; Today = this week at the top. (Jump to month removed 2026-12-02, user.)
 - **Selection as on Schedule** (click, Shift, Ctrl/⌘, drag, keys, bulk panel, copy mode, copy/paste, right-click menu). Ranges run in date order across weeks; Up/Down move between a day's blocks, then a week.
 - **Title-row actions**: Undo, Legend, panel toggle only (no Sort, Collapse all, Density).
 - **Shared data** (while tabs existed): one edit history across tabs. Without tabs, View schedule (grid) and Find in schedule (Employee View) show a hint pointing to the other page.
@@ -588,7 +588,7 @@ One person's schedule as a calendar. First built as a second tab (Schedule / Emp
 
 Built without asking: chips show code + times ("PatD 07–17"; all-day leave just the code) at 28px; the employee picker groups by watch with the rank; Under staffed lists the person's watch for the months on screen; Reset demo goes back to J. Anderson.
 
-Own page (2026-12-01, user): Employee View under Patterns (`src/pages/patterns/EmployeeView.tsx`), the same demo with `view="employees"`; it documents that Understaffed follows the months on screen.
+Own page (2026-12-01, user): Employee View under Patterns (`src/pages/patterns/EmployeeView.tsx`), the same demo with `view="employees"`; it documented that Understaffed follows the months on screen. 2026-12-02 (user): Understaffed and Jump to month removed from its toolbar, the frame title reads Employee View.
 
 Not yet: overnight tips and the attachments/warnings legend in Employee View; leave icons in chips (the screenshot has them); Ctrl/⌘ A; the employee search icon and Sort from the screenshot's toolbar.
 

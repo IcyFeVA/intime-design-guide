@@ -427,7 +427,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
 
   return (
     <DesktopDemoFrame
-      title="Work Scheduling"
+      title={onEmployees ? 'Employee View' : 'Work Scheduling'}
       status={approvalsOpen ? approvals.hint ?? APPROVALS_STATUS : hint ?? (onEmployees ? EMPLOYEES_STATUS : DEFAULT_STATUS)}
       onReset={reset}
       targetWidth={TARGET_WIDTH}
@@ -504,8 +504,6 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           watches={edited}
           employee={employee}
           onEmployee={(id) => { setEmployee(id); calendarSelection.reset(); setHint(null) }}
-          underAlerts={employeeModel.underAlerts.filter((alert) => monthOf(alert.day) >= months.visible.first && monthOf(alert.day) <= months.visible.last)}
-          unit={findUnit('patrol')?.label ?? ''}
           approvals={pendingApprovals}
           onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
           approvalsRef={approvalsButton}

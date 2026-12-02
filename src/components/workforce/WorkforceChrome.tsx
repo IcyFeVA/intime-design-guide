@@ -92,10 +92,10 @@ const Count = ({ value, color = 'gray' }: { value: number; color?: string }) => 
 )
 
 interface StatusButtonsProps {
-  /** Watch-days below target in the range */
-  underAlerts: UnderAlert[]
+  /** Watch-days below target in the range. Missing: no Understaffed button (Employee View). */
+  underAlerts?: UnderAlert[]
   /** The unit, for the coverage alerts */
-  unit: string
+  unit?: string
   /** Requests waiting for a decision, shown on the Approvals button */
   approvals: number
   /** Opens Approvals on top of the schedule */
@@ -108,7 +108,7 @@ interface StatusButtonsProps {
   layout?: HeaderLayout
 }
 
-/** Understaffed, Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
+/** Understaffed (with `underAlerts`), Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
 export function StatusButtons({ underAlerts, unit, approvals, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
@@ -146,7 +146,7 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
   if (layout === 'current') return (
     <>
       <div className={classes.spacer} />
-      <CoverageAlerts alerts={underAlerts} unit={unit} onPreview={onPreview} />
+      {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
       {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef)}
       {counted('Posts', Megaphone, postedShifts.length)}
       {labelled('Mandate', UserRoundPlus)}
@@ -155,7 +155,7 @@ export function StatusButtons({ underAlerts, unit, approvals, onApprovals, appro
   return (
     <>
       <div className={classes.spacer} />
-      <CoverageAlerts alerts={underAlerts} unit={unit} onPreview={onPreview} />
+      {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
       {labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)}
       {labelled('Posts', Megaphone, <Count value={postedShifts.length} />)}
       {labelled('Mandate', UserRoundPlus)}

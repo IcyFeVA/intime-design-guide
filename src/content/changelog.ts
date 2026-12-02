@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
+    page: '/patterns/employee-view',
+    summary: 'Employee View: a simpler toolbar and its own title.',
+    changes: [
+      'The demo’s title reads Employee View instead of Work Scheduling.',
+      'The Understaffed button and Jump to month are gone. Coverage is checked in Work Scheduling; the month stepper and its picker move through months.',
+    ],
+  },
+  {
+    date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
     summary: 'Setting an assignment’s Unit to another watch in the panel makes it out of unit, and the person gets a row in that watch too.',
     changes: [
