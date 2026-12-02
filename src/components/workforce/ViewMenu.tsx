@@ -1,12 +1,10 @@
-import { useState } from 'react'
 import { Badge, Button, Menu, Text } from '@mantine/core'
-import { ArrowUpDown, BookOpen, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, SlidersHorizontal } from 'lucide-react'
 import { viewDensities, type ViewDensity } from '../../tokens/workforce'
-import WorkforceLegend from './WorkforceLegend'
 
 /**
- * The title row's View menu: Sort, Collapse all (when given), Density and Legend.
- * Legend opens its popover below the View button.
+ * The title row's View menu: Sort, Collapse all (when given) and Density.
+ * Legend is its own button to its right (`WorkforceLegend`).
  */
 export function ViewMenu({ density, onDensity, onSort, allCollapsed = false, onCollapseAll, position = 'bottom-end' }: {
   density: ViewDensity
@@ -18,9 +16,8 @@ export function ViewMenu({ density, onDensity, onSort, allCollapsed = false, onC
   onCollapseAll?: (collapse: boolean) => void
   position?: 'bottom-end' | 'bottom-start'
 }) {
-  const [legendOpen, setLegendOpen] = useState(false)
   const current = viewDensities.find((item) => item.key === density)!
-  const menu = (
+  return (
     <Menu position={position} offset={6} width={300}>
       <Menu.Target>
         <Button
@@ -64,10 +61,7 @@ export function ViewMenu({ density, onDensity, onSort, allCollapsed = false, onC
             <Text size="xs" c="dimmed">{item.description}</Text>
           </Menu.Item>
         ))}
-        <Menu.Divider />
-        <Menu.Item leftSection={<BookOpen size={16} aria-hidden="true" />} onClick={() => setLegendOpen(true)}>Legend</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   )
-  return <WorkforceLegend view={density} target={menu} opened={legendOpen} onChange={setLegendOpen} position={position} />
 }

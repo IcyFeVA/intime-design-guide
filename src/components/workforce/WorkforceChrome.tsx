@@ -226,9 +226,8 @@ export function WorkforceViewActions({
   if (layout === 'current') return (
     <Group gap={8} wrap="nowrap">
       {undo}
-      {onDensity
-        ? <ViewMenu density={density} onDensity={onDensity} onSort={onSort} allCollapsed={allCollapsed} onCollapseAll={onCollapseAll} />
-        : <WorkforceLegend view={density} />}
+      {onDensity && <ViewMenu density={density} onDensity={onDensity} onSort={onSort} allCollapsed={allCollapsed} onCollapseAll={onCollapseAll} />}
+      <WorkforceLegend view={density} />
       <ToolbarDivider />
       {panel}
     </Group>
