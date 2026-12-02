@@ -358,6 +358,38 @@
   bottom: -5px;
 }
 
+/* An all-day leave: apart from the day's activities, with a leave-colored edge, then a labeled divider */
+.dayLeave {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row[data-day-leave] {
+  border-left: 4px solid var(--schedule-leave);
+  background: var(--background-body-alt);
+}
+
+.row[data-day-leave][data-selected] {
+  border-left-color: var(--schedule-leave);
+}
+
+.dayLeaveDivider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dimmed);
+}
+
+.dayLeaveDivider::before,
+.dayLeaveDivider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-default);
+}
+
 .row[data-selected] {
   border-color: var(--text-primary-default);
   box-shadow: 0 0 0 1px var(--text-primary-default);

@@ -14,7 +14,7 @@ export const changelog: ChangelogEntry[] = [
     page: '/patterns/workforce-scheduling',
     summary: 'The panel shows leave as Day Details does: leave takes precedence over the activities it overlaps, and all-day leave comes first.',
     changes: [
-      'All-day leave no longer replaces the day’s assignments. It goes first in the day’s first assignment, with the activities indented below it as “Vacation from: PatD”. In the grid it adds no line: the day’s cells keep their codes and turn the full leave color. Deleting the leave gives them back.',
+      'All-day leave no longer replaces the day’s assignments. It sits on its own at the top of the panel’s list, with a leave-colored edge, and the activities follow under an “Activities on leave” divider, as “Vacation from: PatD”. In the grid it adds no line: the day’s cells keep their codes and turn the full leave color. Deleting the leave gives them back.',
       'An activity that leave takes part of shows the hours it keeps (“08:00–13:00”) and which leave took the rest (“Sick leave 13:00–16:00”). One that leave takes all of keeps its hours, in the leave fill.',
       'Each leave says what it replaces (“Replaces PatG, PatD”), and an assignment’s total counts the hours worked and on leave across the whole day.',
       'Staffing no longer counts an activity under an all-day leave.',

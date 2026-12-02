@@ -211,7 +211,10 @@ export function groupBlocks(segments: Segment[], canHost: (index: number) => boo
   return {
     blocks: blocks
       .sort((a, b) => allDay(b) - allDay(a) || a.start - b.start)
-      .map(({ items: [root, ...rest] }) => [root, ...rest.sort((a, b) => a - b)]),
+      // An all-day leave goes before the block's own root, which stays second (the panel shows the leave apart)
+      .map(({ items: [root, ...rest] }) => (isAllDayLeave(segments[root]) && rest.length
+        ? [root, rest[0], ...rest.slice(1).sort((a, b) => a - b)]
+        : [root, ...rest.sort((a, b) => a - b)])),
   }
 }
 

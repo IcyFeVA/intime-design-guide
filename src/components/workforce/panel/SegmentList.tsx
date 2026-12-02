@@ -45,6 +45,8 @@ export interface BlockActions {
 const isLeave = (segment: WorkforceSegment) => segmentKind(segment) === 'leave'
 
 const leaveName = (code: string) => shiftCodeMap[code]?.label ?? code
+/** A block without its all-day leave (shown apart, above it): the activities, with their own root first */
+const activities = (block: PanelSegment[]) => (block[0] && isAllDayLeave(block[0]) ? block.slice(1) : block)
 const spansLabel = (spans: Span[]) => spans.map((span) => formatSpan(span.start, span.end)).join(', ')
 
 /**
@@ -93,7 +95,7 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
   const [drag, setDrag] = useState<{ block: number; id: string; over: string } | null>(null)
   const order = (block: number, id: string) => blocks[block].findIndex((segment) => segment.id === id)
   const dragProps = (block: number, segment: PanelSegment, root: boolean) => {
-    if (root || !handlers.onReorder || blockInfo[block]?.readOnly || blocks[block].length < 3) return {}
+    if (root || !handlers.onReorder || blockInfo[block]?.readOnly || activities(blocks[block]).length < 3) return {}
     return {
       draggable: true,
       onDragStart: (event: DragEvent) => {
@@ -133,8 +135,29 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
   }
   return (
     <div className={classes.segmentList} role="list" aria-label="Segments">
-      {blocks.map((segments, block) => (
-        <Fragment key={segments[0].id}>
+      {blocks.map((all, block) => {
+        /* An all-day leave sits apart, above the activities it takes precedence over, which keep their own root */
+        const dayLeave = isAllDayLeave(all[0]) ? all[0] : null
+        const segments = activities(all)
+        return (
+        <Fragment key={all[0].id}>
+          {dayLeave && (
+            <div className={classes.dayLeave} role="listitem" aria-label={`All-day ${leaveName(dayLeave.code)}`}>
+              <SegmentRow
+                segment={dayLeave}
+                root
+                dayLeave
+                total={null}
+                leave={rowLeave(dayLeave)}
+                selected={dayLeave.id === selectedId}
+                onSelect={() => onSelect(dayLeave.id)}
+                handlers={handlers}
+                readOnly={!!blockInfo[block]?.readOnly}
+              />
+              {segments.length > 0 && <div className={classes.dayLeaveDivider}><span>Activities on leave</span></div>}
+            </div>
+          )}
+          {segments.length > 0 && (
           <div className={classes.blockGroup} role="listitem" aria-label={`Assignment ${blockTotal(segments, coverOf)}`}>
             {segments.map((segment, index) => (
               <SegmentRow
@@ -148,7 +171,7 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
                 onSelect={() => onSelect(segment.id)}
                 handlers={handlers}
                 blockMenu={index === 0 && blockActions ? { ...blockActions, block } : undefined}
-                hasChildren={index === 0 && segments.length > 1 && !isAllDayLeave(segment)}
+                hasChildren={index === 0 && segments.length > 1}
                 childIds={index === 0 ? segments.slice(1).filter((item) => !isLeave(item)).map((item) => item.id) : []}
                 tag={index === 0 ? blockInfo[block]?.tag : undefined}
                 warning={index === 0 ? blockInfo[block]?.warning : undefined}
@@ -159,6 +182,7 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
               />
             ))}
           </div>
+          )}
           {note?.block === block && (
             <div className={classes.note} role="status">
               <Text size="sm" span>{note.text}</Text>
@@ -166,7 +190,8 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
             </div>
           )}
         </Fragment>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -184,10 +209,12 @@ function Times({ segment, remaining }: { segment: PanelSegment; remaining?: Span
   )
 }
 
-function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, leave, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
+function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, childIds = [], total, leave, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
   segment: PanelSegment
   /** What the day's leave does to it, or what a leave takes precedence over */
   leave?: RowLeave
+  /** An all-day leave, shown apart above the day's activities */
+  dayLeave?: boolean
   /** A root with segments below it: it can't be deleted until they are */
   hasChildren?: boolean
   /** On a root: the working segments below it, which Cancel and Restore change along with it */
@@ -270,6 +297,7 @@ function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, 
       data-selected={selected || undefined}
       data-cancelled={segment.cancelled || undefined}
       data-on-leave={leave?.kind === 'on-leave' || undefined}
+      data-day-leave={dayLeave || undefined}
       data-draggable={dragProps && 'draggable' in dragProps ? true : undefined}
       data-dragging={dragging || undefined}
       data-drop={drop}
@@ -330,7 +358,7 @@ export function SegmentActions({ blocks, selectedId, onAdd, onReorder, readOnly 
   /** The selected segment can't be moved (a locked assignment) */
   readOnly?: boolean
 }) {
-  const block = blocks.find((segments) => segments.some((segment) => segment.id === selectedId)) ?? []
+  const block = activities(blocks.find((segments) => segments.some((segment) => segment.id === selectedId)) ?? [])
   const index = block.findIndex((segment) => segment.id === selectedId)
   const name = block[index] ? `${block[index].code || 'segment'} ${formatSpan(segmentHours(block[index]).start, segmentHours(block[index]).end)}` : ''
   const arrow = (label: string, icon: ReactNode, target: PanelSegment | undefined) => (
