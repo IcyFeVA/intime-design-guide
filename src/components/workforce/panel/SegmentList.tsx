@@ -1,7 +1,7 @@
 import { Fragment, useState, type DragEvent, type ReactNode } from 'react'
 import { ActionIcon, Anchor, Button, Group, Menu, Popover, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
-import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, History, Radio, RotateCcw, Trash2, TriangleAlert, UserSearch } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TriangleAlert, UserSearch } from 'lucide-react'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { formatDuration, segmentHours, segmentKind } from '../../schedule/data'
 import { ownSpans, spanHours, type WorkforceSegment } from '../data'
@@ -35,7 +35,6 @@ export interface BlockInfo {
 export interface BlockActions {
   day: number
   onMove: (block: number, toDay: number) => void
-  onDelete: (block: number) => void
 }
 
 const isLeave = (segment: WorkforceSegment) => segmentKind(segment) === 'leave'
@@ -118,7 +117,8 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
                 selected={segment.id === selectedId}
                 onSelect={() => onSelect(segment.id)}
                 handlers={handlers}
-                blockMenu={index === 0 && blockActions ? { ...blockActions, block, label: blockTotal(segments) } : undefined}
+                blockMenu={index === 0 && blockActions ? { ...blockActions, block } : undefined}
+                hasChildren={index === 0 && segments.length > 1}
                 tag={index === 0 ? blockInfo[block]?.tag : undefined}
                 warning={index === 0 ? blockInfo[block]?.warning : undefined}
                 readOnly={!!blockInfo[block]?.readOnly}
@@ -151,8 +151,10 @@ function Times({ segment }: { segment: PanelSegment }) {
   )
 }
 
-function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
+function SegmentRow({ segment, root, hasChildren = false, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
   segment: PanelSegment
+  /** A root with segments below it: it can't be deleted until they are */
+  hasChildren?: boolean
   /** Being dragged to another place in its block */
   dragging?: boolean
   /** Where a dragged segment would land: above or below this one */
@@ -167,7 +169,7 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
   selected: boolean
   onSelect: () => void
   handlers: SegmentHandlers
-  blockMenu?: BlockActions & { block: number; label: string }
+  blockMenu?: BlockActions & { block: number }
   tag?: string
   warning?: string
   readOnly: boolean
@@ -193,19 +195,18 @@ function SegmentRow({ segment, root, total, selected, onSelect, handlers, blockM
       <Menu.Dropdown>
         {blockMenu && (
           <>
-            <Menu.Label>Assignment {blockMenu.label}</Menu.Label>
             <Menu.Item leftSection={<CalendarArrowUp size={16} aria-hidden="true" />} onClick={() => setMoving(true)}>Move to another day…</Menu.Item>
-            <Menu.Item color="red" leftSection={<Trash2 size={16} aria-hidden="true" />} onClick={() => blockMenu.onDelete(blockMenu.block)}>Delete assignment</Menu.Item>
             <Menu.Divider />
-            <Menu.Label>This segment</Menu.Label>
           </>
         )}
-        <Menu.Item leftSection={<History size={16} aria-hidden="true" />} onClick={() => handlers.onPreview('Segment history')}>History</Menu.Item>
         {!isLeave(segment) && (segment.cancelled
           ? <Menu.Item leftSection={<RotateCcw size={16} aria-hidden="true" />} onClick={() => handlers.onPatch(segment.id, { cancelled: false })}>Restore segment</Menu.Item>
           : <Menu.Item leftSection={<Ban size={16} aria-hidden="true" />} onClick={() => handlers.onPatch(segment.id, { cancelled: true })}>Cancel segment</Menu.Item>)}
         {handlers.onDelete && (
-          <Menu.Item color="red" leftSection={<Trash2 size={16} aria-hidden="true" />} onClick={() => handlers.onDelete?.(segment.id)}>Delete segment</Menu.Item>
+          <Menu.Item color="red" leftSection={<Trash2 size={16} aria-hidden="true" />} onClick={() => handlers.onDelete?.(segment.id)} disabled={hasChildren}>
+            Delete segment
+            {hasChildren && <Text size="xs" c="dimmed">Delete the segments below it first</Text>}
+          </Menu.Item>
         )}
       </Menu.Dropdown>
     </Menu>

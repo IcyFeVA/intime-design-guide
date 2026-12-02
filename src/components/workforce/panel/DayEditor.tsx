@@ -323,7 +323,7 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
               onSelect={selectSegment}
               handlers={handlers}
               note={note && noteBlock >= 0 ? { block: noteBlock, text: note.text, onUndo: note.undo ? () => { setNote(null); onUndo() } : undefined } : null}
-              blockActions={{ day, onMove: moveBlock, onDelete: deleteBlock }}
+              blockActions={{ day, onMove: moveBlock }}
               blockInfo={blockInfo}
             />
             <SegmentActions blocks={blocks} selectedId={selected?.id ?? null} onAdd={addSegment} onReorder={handlers.onReorder!} readOnly={readOnly} />
