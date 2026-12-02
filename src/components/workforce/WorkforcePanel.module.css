@@ -811,3 +811,14 @@ button.taskRow:hover {
     transition: none;
   }
 }
+
+/* Punched actual times: accepted or outside the agency's window */
+.mono[data-punch='accepted'] {
+  border-color: var(--border-success-default);
+  color: var(--text-success-default);
+}
+
+.mono[data-punch='outside'] {
+  border-color: var(--border-error-default);
+  color: var(--text-error-default);
+}

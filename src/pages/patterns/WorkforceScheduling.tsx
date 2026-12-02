@@ -16,7 +16,9 @@ import StackedChip from '../../components/workforce/StackedChip'
 import { openStatus, type OpenShift } from '../../components/workforce/data'
 import { MOCK_TODAY, PARTIAL_OVERTIME_HOURS, formatDuration, type Chip } from '../../components/schedule/data'
 import { TimeField } from '../../components/workforce/panel/TimeField'
-import { formatSpan, normalizeEnd, parseTime } from '../../components/workforce/panel/format'
+import { formatSpan, fromIso, normalizeEnd, parseTime } from '../../components/workforce/panel/format'
+import { TimesCard } from '../../components/workforce/panel/TimesCard'
+import type { PunchWindow } from '../../components/workforce/panel/punch'
 import {
   DAY_MAX_WIDTH, LABEL_WIDTH, LABEL_WIDTH_NARROW, NARROW_LABEL_BELOW, PANEL_WIDTH, SHOW_TAG_LABELS, cellLayouts, fitColumns, viewDensities, workforceRanges, workforceTokens,
 } from '../../tokens/workforce'
@@ -86,6 +88,39 @@ const elsewhereRows: [string, string, string, string][] = [
   ['In the panel', 'Editable as usual. Unit shows Special Ops.', 'Editable as usual. Branch shows 84th Precinct.', 'Read-only: the values as plain text, no form. No Copy to other cells, Delete is off, and copying skips it.'],
   ['Staffing', 'Not counted: they are on the other unit’s street.', 'Not counted: they are at the other precinct.', 'Counted, like any assignment.'],
 ]
+
+/** The agency's Punch Acceptance Interval in the examples: 10 min either side of the start, 5 min either side of the end */
+const punchWindow: PunchWindow = { start: { before: 10, after: 10 }, end: { before: 5, after: 5 } }
+const punchDay = fromIso('2026-06-06')
+const punchExamples: { title: string; note: string; start: number; end: number; actual: { start: number; end: number } }[] = [
+  { title: 'Both punches accepted', note: 'In 4 min late and out 3 min late: both inside their window.', start: 7, end: 17, actual: { start: 7 + 4 / 60, end: 17 + 3 / 60 } },
+  { title: 'Late punch in', note: 'In 18 min late is past the 10 min allowed. The end is checked on its own and is fine.', start: 7, end: 17, actual: { start: 7 + 18 / 60, end: 17 + 2 / 60 } },
+  { title: 'Early in, late out, overnight', note: 'Early counts too. The end is the next morning, checked against the scheduled 05:00.', start: 19, end: 29, actual: { start: 18 + 42 / 60, end: 29 + 12 / 60 } },
+]
+
+/** Static examples of punched actual times, in the panel's times card (read-only, nothing saves) */
+function PunchExamples() {
+  return (
+    <Preview title="Examples" align="start">
+      {punchExamples.map((example) => (
+        <Stack key={example.title} gap={6} w={360} maw="100%">
+          <Text size="sm" fw={600}>{example.title}</Text>
+          <TimesCard
+            start={example.start}
+            end={example.end}
+            day={punchDay}
+            onTimes={() => null}
+            actual={example.actual}
+            onActual={() => {}}
+            punch={punchWindow}
+            readOnly
+          />
+          <Text size="xs" c="dimmed">{example.note}</Text>
+        </Stack>
+      ))}
+    </Preview>
+  )
+}
 
 const typedTimes: [string, string][] = [
   ['8 or 08', '08:00'],
@@ -514,6 +549,29 @@ export default function WorkforceScheduling() {
           <Text size="sm"><strong>An end before the start is the next day:</strong> 20:00 to 0400 is 8h and shows “+1”.</Text>
           <Text size="sm"><strong>Mistakes aren’t saved.</strong> Anything that isn’t a time stays as typed, and the card says “Type times like 0800, 830 or 17:30. Not saved.”</Text>
           <Text size="sm" c="dimmed">For developers: TimeField (src/components/workforce/panel/TimeField.tsx) is a plain text input with a numeric keyboard on touch screens. parseTime in panel/format.ts reads the formats above. Times are stored as hours; an end past 24 is the next day.</Text>
+        </Stack>
+      </Section>
+
+      <Section id="punch" title="Punch times" description="Some staff clock in and out with a punch. Their actual times are the punches, and each one is checked against the scheduled time: accepted within the agency’s window, marked when outside it.">
+        <PunchExamples />
+        <Table.ScrollContainer minWidth={420} className="doc-table" mt="md">
+          <Table verticalSpacing="xs" horizontalSpacing="md">
+            <Table.Thead><Table.Tr><Table.Th>Punch acceptance interval</Table.Th><Table.Th>Before</Table.Th><Table.Th>After</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
+              <Table.Tr><Table.Td>Assignment start (punch in)</Table.Td><Table.Td className="tabular">{punchWindow.start.before} min</Table.Td><Table.Td className="tabular">{punchWindow.start.after} min</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>Assignment end (punch out)</Table.Td><Table.Td className="tabular">{punchWindow.end.before} min</Table.Td><Table.Td className="tabular">{punchWindow.end.after} min</Table.Td></Table.Tr>
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+        <Stack gap="xs" mt="md">
+          <Text size="sm"><strong>The agency sets the window:</strong> how many minutes before and after the scheduled start a punch in is accepted, and the same for the end. The examples use the values above.</Text>
+          <Text size="sm"><strong>Start and end are checked separately.</strong> A late punch in doesn’t mark the punch out, and the other way round.</Text>
+          <Text size="sm"><strong>Accepted punches are green</strong> with a check: “Punched in 4 min late, within the 10 min allowed.” <strong>Punches outside the window are red</strong> with an alert, and say by how much: “Punched in 18 min late, 8 min past the 10 min allowed.”</Text>
+          <Text size="sm"><strong>Early counts too.</strong> A punch in 18 min before a 10 min window is marked, just like a late one.</Text>
+          <Text size="sm"><strong>A marked punch is still recorded.</strong> The mark is there for whoever reviews the time; nothing is blocked.</Text>
+          <Text size="sm"><strong>Correcting a punch</strong> rechecks it as you type: the colors follow the times in the fields.</Text>
+          <Text size="sm"><strong>Staff who don’t punch</strong> keep plain actual times, with no colors.</Text>
+          <Text size="sm" c="dimmed">For developers: pass the window as TimesCard’s punch prop ({'{ start: { before, after }, end: { before, after } }'}, minutes). checkPunch and punchMessage are in src/components/workforce/panel/punch.ts.</Text>
         </Stack>
       </Section>
 

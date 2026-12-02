@@ -12,6 +12,15 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
+    summary: 'New section: Punch times. Punched actual times are checked against the agency’s window, start and end separately.',
+    changes: [
+      'A punch within the window is green with a check, one outside it is red with an alert, and a line under the times says how early or late it was and by how much it missed the window.',
+      'Three static examples in the panel’s times card: both accepted, a late punch in, and an early punch in with a late punch out overnight.',
+    ],
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
     summary: 'Blank cells start empty, or with the last activity you selected. Segments can overlap and be reordered.',
     changes: [
       'Shorter segment menus: no headings and no History. The first segment’s menu has Move to another day…, Cancel segment and Delete segment, which waits until the segments below it are deleted. Delete assignment is gone from it; the footer’s Delete still removes the whole assignment.',

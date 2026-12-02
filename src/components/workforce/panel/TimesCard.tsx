@@ -1,19 +1,21 @@
 import { useRef, useState } from 'react'
-import { ActionIcon, Button, SimpleGrid, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, SimpleGrid, Stack, Text, Tooltip } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
-import { Plus, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, Plus, X } from 'lucide-react'
 import { formatDuration, formatHour } from '../../schedule/data'
 import type { SegmentDetails } from '../data'
 import { endValue, fromIso, longSpanWarning, normalizeEnd, parseTime, timeValue, toIso } from './format'
 import { TimeField } from './TimeField'
+import { checkPunch, punchMessage, type PunchCheck, type PunchWindow } from './punch'
 import classes from '../WorkforcePanel.module.css'
 
 /**
  * The selected segment's times: the scheduled day (moves its whole assignment), start, end and hours, and the
  * actual times once set. Each time saves when focus leaves its field (or on Enter). Without a `day` (a new
- * assignment for several days) there's no date field.
+ * assignment for several days) there's no date field. With a `punch` window, the actual times are punches: each is
+ * checked against the scheduled time and marked accepted (green) or outside the window (red).
  */
-export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMoveDay, actual, onActual, warnLong = true, readOnly = false }: {
+export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMoveDay, actual, onActual, punch, warnLong = true, readOnly = false }: {
   start: number
   end: number
   /** Missing: no Scheduled date field (several days) */
@@ -25,6 +27,8 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
   actual: SegmentDetails['actual']
   /** Missing: no actual times (e.g. leave) */
   onActual?: (actual: SegmentDetails['actual']) => void
+  /** The agency's punch acceptance window. Set for staff who punch in and out: their actual times are checked against it. */
+  punch?: PunchWindow
   /** Warn about spans over 16h. Off for leave, which can last all day. */
   warnLong?: boolean
   readOnly?: boolean
@@ -79,7 +83,7 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
       {error && <Text size="xs" mt={6} c="var(--text-error-default)" role="alert">{error}. Not saved.</Text>}
       {!error && warning && <Text size="xs" mt={6} c="var(--text-warning-default)">{warning}</Text>}
       {!onActual ? null : actual
-        ? <ActualTimes key={`${actual.start}:${actual.end}:${actual.day}`} actual={actual} day={day} onChange={onActual} readOnly={readOnly} />
+        ? <ActualTimes key={`${actual.start}:${actual.end}:${actual.day}`} actual={actual} day={day} scheduled={{ start: savedStart, end: savedEnd }} punch={punch} onChange={onActual} readOnly={readOnly} />
         : !readOnly && (
           <Button variant="subtle" size="xs" mt={6} leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={() => onActual({ start: savedStart, end: savedEnd })}>
             Actual
@@ -91,9 +95,17 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
 
 /**
  * Actual times: the date (the scheduled day unless changed), start, end and the hours they add up to. Without a `day`
- * (a new assignment for several days) there's no date field: each day's actual times are on that day.
+ * (a new assignment for several days) there's no date field: each day's actual times are on that day. With a `punch`
+ * window, start and end are checked separately against the scheduled times, as typed.
  */
-function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<SegmentDetails['actual']>; day?: number; onChange: (actual: SegmentDetails['actual']) => void; readOnly: boolean }) {
+function ActualTimes({ actual, day, scheduled, punch, onChange, readOnly }: {
+  actual: NonNullable<SegmentDetails['actual']>
+  day?: number
+  scheduled: { start: number; end: number }
+  punch?: PunchWindow
+  onChange: (actual: SegmentDetails['actual']) => void
+  readOnly: boolean
+}) {
   const [start, setStart] = useState(timeValue(actual.start))
   const [end, setEnd] = useState(endValue(actual.start, actual.end))
   const from = parseTime(start)
@@ -105,7 +117,11 @@ function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<
     if (pickingDate.current) return
     if (draft && (draft.start !== actual.start || draft.end !== actual.end)) onChange({ ...draft, day: actual.day })
   }
-  return (
+  // An actual date after the scheduled one moves both punches by whole days
+  const dayOffset = day !== undefined && actual.day !== undefined ? actual.day - day : 0
+  const punchIn = punch && from !== null ? checkPunch(scheduled.start, from, punch.start, dayOffset) : null
+  const punchOut = punch && draft ? checkPunch(scheduled.end, draft.end, punch.end, dayOffset) : null
+  const row = (
     <SimpleGrid
       cols={day === undefined ? 3 : 4}
       spacing={8}
@@ -131,8 +147,8 @@ function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<
           popoverProps={{ onOpen: () => { pickingDate.current = true }, onClose: () => { pickingDate.current = false } }}
         />
       )}
-      <TimeField label={day === undefined ? 'Actual start' : 'Start'} aria-label="Actual start" value={start} onChange={setStart} readOnly={readOnly} />
-      <TimeField label={day === undefined ? 'Actual end' : 'End'} aria-label="Actual end" value={end} onChange={setEnd} readOnly={readOnly} />
+      <TimeField label={day === undefined ? 'Actual start' : 'Start'} aria-label="Actual start" value={start} onChange={setStart} readOnly={readOnly} {...punchProps(punchIn)} />
+      <TimeField label={day === undefined ? 'Actual end' : 'End'} aria-label="Actual end" value={end} onChange={setEnd} readOnly={readOnly} {...punchProps(punchOut)} />
       <div className={classes.hoursValue}>
         <Hours span={draft} />
         {!readOnly && (
@@ -142,6 +158,30 @@ function ActualTimes({ actual, day, onChange, readOnly }: { actual: NonNullable<
         )}
       </div>
     </SimpleGrid>
+  )
+  if (!punch) return row
+  return (
+    <>
+      {row}
+      <Stack gap={4} mt={8}>
+        {punchIn && <PunchNote check={punchIn} message={punchMessage('in', punchIn, punch.start)} />}
+        {punchOut && <PunchNote check={punchOut} message={punchMessage('out', punchOut, punch.end)} />}
+      </Stack>
+    </>
+  )
+}
+
+/** Marks a punched time's field: green when accepted, red when outside the window */
+const punchProps = (check: PunchCheck | null) => (check ? { 'data-punch': check.accepted ? 'accepted' : 'outside' } : {})
+
+/** One punch, said in words with an icon, so the color isn't the only sign */
+function PunchNote({ check, message }: { check: PunchCheck; message: string }) {
+  const Icon = check.accepted ? CircleCheck : CircleAlert
+  return (
+    <Group gap={6} wrap="nowrap" align="flex-start" c={check.accepted ? 'var(--text-success-default)' : 'var(--text-error-default)'}>
+      <Icon size={14} strokeWidth={1.75} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+      <Text size="xs" c="inherit">{message}</Text>
+    </Group>
   )
 }
 
