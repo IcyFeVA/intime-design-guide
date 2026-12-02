@@ -210,6 +210,11 @@ function SharedSegments({ shape, row, onRow, run, onPreview }: {
       run(changeSegments({ days: shape.cells.map((cell) => cell.day), open: [] }, () => ({ cancelled: change.cancelled }), rowPick(shape, rowOf(id))),
         (count) => `${change.cancelled ? 'Cancelled' : 'Restored'} the segment on ${count}.`)
     },
+    onCancel: (ids, cancelled) => {
+      const pick = new Set(ids.flatMap((id) => [...rowPick(shape, rowOf(id))]))
+      run(changeSegments({ days: shape.cells.map((cell) => cell.day), open: [] }, () => ({ cancelled }), pick),
+        (count) => `${cancelled ? 'Cancelled' : 'Restored'} ${ids.length > 1 ? 'the assignment' : 'the segment'} on ${count}.`)
+    },
     onDelete: shape.rows > 1 ? (id) => { run(deleteRow(shape, rowOf(id)), (count) => `Deleted the segment on ${count}.`) } : undefined,
     onPreview,
   }

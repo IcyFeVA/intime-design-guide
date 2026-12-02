@@ -103,6 +103,9 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
 
   const handlers: SegmentHandlers = {
     onPatch: patch,
+    onCancel: (ids, cancelled) => {
+      save(items.map((entry) => (ids.includes(entry.segment.id) ? { ...entry, segment: { ...entry.segment, cancelled } } : entry)))
+    },
     onDelete: (id) => {
       save(items.filter((entry) => entry.segment.id !== id))
       if (selectedId === id) setSelectedId(null)

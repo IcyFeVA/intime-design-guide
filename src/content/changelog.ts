@@ -15,6 +15,8 @@ export const changelog: ChangelogEntry[] = [
     summary: 'Blank cells start empty, or with the last activity you selected. Segments can overlap and be reordered.',
     changes: [
       'Shorter segment menus: no headings and no History. The first segment’s menu has Move to another day…, Cancel segment and Delete segment, which waits until the segments below it are deleted. Delete assignment is gone from it; the footer’s Delete still removes the whole assignment.',
+      'Cancelling an assignment’s first segment cancels the segments below it too, and Restore brings them all back. Leave stays as it is.',
+      '+ Set actual is now + Actual.',
       'Reorder an assignment’s segments by dragging them, or with the up and down arrows next to Add segment. The first segment stays first, and the order no longer follows start times.',
       'A segment whose times fall inside another one’s is nested in it instead of refused: it joins that assignment as one of its segments.',
       'A nested segment takes that part of the outer one’s time, so hours count once: PatD 07:00–17:00 with C-AM 10:00–12:00 is 10h in all.',

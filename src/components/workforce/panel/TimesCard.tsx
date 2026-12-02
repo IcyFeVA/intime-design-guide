@@ -82,7 +82,7 @@ export function TimesCard({ start: savedStart, end: savedEnd, day, onTimes, onMo
         ? <ActualTimes key={`${actual.start}:${actual.end}:${actual.day}`} actual={actual} day={day} onChange={onActual} readOnly={readOnly} />
         : !readOnly && (
           <Button variant="subtle" size="xs" mt={6} leftSection={<Plus size={14} aria-hidden="true" />} className={classes.linkButton} onClick={() => onActual({ start: savedStart, end: savedEnd })}>
-            Set actual
+            Actual
           </Button>
         )}
     </div>

@@ -17,6 +17,11 @@ export interface SegmentHandlers {
   onPreview: (action: string) => void
   /** Find an employee (e.g. the Fill dialog for an open shift). Missing: preview only. */
   onFind?: () => void
+  /**
+   * Cancels or restores these segments in one save: a root and the segments below it (leave stays as it is).
+   * Missing: `onPatch` on the one segment.
+   */
+  onCancel?: (ids: string[], cancelled: boolean) => void
   /** Moves a child segment to where another child of its block is (drag and drop). Missing: no dragging. */
   onReorder?: (id: string, targetId: string) => void
 }
@@ -119,6 +124,7 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
                 handlers={handlers}
                 blockMenu={index === 0 && blockActions ? { ...blockActions, block } : undefined}
                 hasChildren={index === 0 && segments.length > 1}
+                childIds={index === 0 ? segments.slice(1).filter((item) => !isLeave(item)).map((item) => item.id) : []}
                 tag={index === 0 ? blockInfo[block]?.tag : undefined}
                 warning={index === 0 ? blockInfo[block]?.warning : undefined}
                 readOnly={!!blockInfo[block]?.readOnly}
@@ -151,10 +157,12 @@ function Times({ segment }: { segment: PanelSegment }) {
   )
 }
 
-function SegmentRow({ segment, root, hasChildren = false, total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
+function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
   segment: PanelSegment
   /** A root with segments below it: it can't be deleted until they are */
   hasChildren?: boolean
+  /** On a root: the working segments below it, which Cancel and Restore change along with it */
+  childIds?: string[]
   /** Being dragged to another place in its block */
   dragging?: boolean
   /** Where a dragged segment would land: above or below this one */
@@ -175,6 +183,11 @@ function SegmentRow({ segment, root, hasChildren = false, total, selected, onSel
   readOnly: boolean
 }) {
   const [moving, setMoving] = useState(false)
+  /** Cancel or Restore: a root takes the segments below it along */
+  const setCancelled = (cancelled: boolean) => {
+    if (handlers.onCancel) handlers.onCancel([segment.id, ...childIds], cancelled)
+    else handlers.onPatch(segment.id, { cancelled })
+  }
   const { start, end } = segmentHours(segment)
   const name = segment.code ? shiftCodeMap[segment.code]?.label ?? segment.code : 'No activity'
   const span = mixed ? 'mixed times' : formatSpan(start, end)
@@ -200,8 +213,8 @@ function SegmentRow({ segment, root, hasChildren = false, total, selected, onSel
           </>
         )}
         {!isLeave(segment) && (segment.cancelled
-          ? <Menu.Item leftSection={<RotateCcw size={16} aria-hidden="true" />} onClick={() => handlers.onPatch(segment.id, { cancelled: false })}>Restore segment</Menu.Item>
-          : <Menu.Item leftSection={<Ban size={16} aria-hidden="true" />} onClick={() => handlers.onPatch(segment.id, { cancelled: true })}>Cancel segment</Menu.Item>)}
+          ? <Menu.Item leftSection={<RotateCcw size={16} aria-hidden="true" />} onClick={() => setCancelled(false)}>Restore segment</Menu.Item>
+          : <Menu.Item leftSection={<Ban size={16} aria-hidden="true" />} onClick={() => setCancelled(true)}>Cancel segment</Menu.Item>)}
         {handlers.onDelete && (
           <Menu.Item color="red" leftSection={<Trash2 size={16} aria-hidden="true" />} onClick={() => handlers.onDelete?.(segment.id)} disabled={hasChildren}>
             Delete segment

@@ -91,6 +91,9 @@ export function DraftForm({ value, onChange, branch, onBranch, seed, day, onPrev
       if (error) onPreview(error)
     },
     onDelete: items.length > 1 ? (id) => { save(items.filter((entry) => entry.segment.id !== id)) } : undefined,
+    onCancel: (ids, cancelled) => {
+      save(items.map((entry) => (ids.includes(entry.segment.id) ? { ...entry, segment: { ...entry.segment, cancelled } } : entry)))
+    },
     onPreview,
     onReorder: (id, targetId) => { save(reorderSegments(items, id, targetId)) },
   }

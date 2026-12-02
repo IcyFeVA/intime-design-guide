@@ -210,7 +210,7 @@ function BulkTimesCard({ segments, onTimes, onMoveDay, onActual }: {
             className={classes.linkButton}
             onClick={() => onActual(({ details, start: own, end: ownEnd }) => (details.actual ? null : { details: { ...details, actual: { start: own, end: ownEnd } } }), 'Actual times set on')}
           >
-            Set actual
+            Actual
           </Button>
         )}
     </div>
