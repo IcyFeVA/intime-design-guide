@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-02',
+    page: '/patterns/employee-view',
+    summary: 'Employee View: a simpler toolbar and its own title.',
+    changes: [
+      'The demo’s title reads Employee View instead of Work Scheduling.',
+      'The Understaffed button and Jump to month are gone. Coverage is checked in Work Scheduling; the month stepper and its picker move through months.',
+    ],
+  },
+  {
     date: '2026-12-01',
     page: '/patterns/employee-view',
     summary: 'Employee View is confirmed.',
