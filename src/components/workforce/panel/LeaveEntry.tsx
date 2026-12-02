@@ -23,12 +23,12 @@ export function LeaveTypeField({ code, onCode, label = 'Leave type' }: { code: s
 
 /**
  * Inline leave entry, opened by the footer's Leave button. Part of the day starts on the selected assignment's
- * times and goes inside it (a partial leave); All day replaces the day's assignments, which Undo brings back.
+ * times and goes inside it (a partial leave); All day goes first in the day, and the day's assignments stay, on leave.
  */
 export function LeaveEntry({ span, replaces, onAdd, onCancel, defaultCode = 'Sick', defaultAllDay = !replaces, title = 'Add leave' }: {
   /** Where part-of-the-day leave starts: the selected assignment, or the watch's hours on an empty day */
   span: { start: number; end: number }
-  /** What All day replaces ("PatD 08:00–16:00"), or null when the day has nothing to replace */
+  /** What All day takes precedence over ("PatD 08:00–16:00"), or null when the day has nothing on it */
   replaces: string | null
   /** Save the leave. Returns an error to show, or null when saved. */
   onAdd: (leave: LeaveRequest) => string | null
@@ -97,7 +97,7 @@ export function LeaveEntry({ span, replaces, onAdd, onCancel, defaultCode = 'Sic
           </>
         )}
       </SimpleGrid>
-      {allDay && replaces && <Text size="xs" c="dimmed" mt={8}>Replaces {replaces}. Undo brings it back.</Text>}
+      {allDay && replaces && <Text size="xs" c="dimmed" mt={8}>Takes precedence over {replaces}, which stays listed, on leave.</Text>}
       {error && <Text size="xs" mt={6} c="var(--text-error-default)" role="alert">{error}. Not saved.</Text>}
       <Group gap={8} mt={12} justify="flex-end">
         <Button variant="default" size="xs" onClick={onCancel}>Cancel</Button>

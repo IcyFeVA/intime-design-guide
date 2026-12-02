@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Select, Stack } from '@mantine/core'
 import { formatHeader, segmentHours, segmentKind, type Segment } from '../../schedule/data'
-import { dayKey, HOME_BRANCH, shortName, type SegmentDetails, type WorkforceSegment } from '../data'
+import { dayKey, HOME_BRANCH, isAllDayLeave, shortName, type SegmentDetails, type WorkforceSegment } from '../data'
 import { usePanelPeople } from './people'
 import { flattenDay, regroupDay, reorderSegments, type AssignSource, type DaySegment, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
@@ -231,22 +231,22 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
   const leaveBlock = !readOnly && selectedBlock >= 0 ? selectedBlock : ownBlocks[0] ?? -1
   const leaveSpan = leaveBlock >= 0
     ? (() => {
-      const hours = blocks[leaveBlock].map(segmentHours)
+      const working = blocks[leaveBlock].filter((segment) => !isAllDayLeave(segment))
+      const hours = (working.length ? working : blocks[leaveBlock]).map(segmentHours)
       return { start: Math.min(...hours.map((h) => h.start)), end: Math.max(...hours.map((h) => h.end)) }
     })()
     : { start: watch.start, end: watch.end }
   const replaces = ownBlocks.length ? ownBlocks.map((index) => `${blocks[index][0].code} ${spanOf(blocks[index])}`).join(' and ') : null
 
+  /**
+   * Part of the day nests in the assignment it overlaps. All day goes first in the day's first assignment (no new
+   * line); the day's assignments stay, on leave (leave takes precedence, as on Day Details).
+   */
   const addLeave = (leave: LeaveRequest): string | null => {
     const id = newId('l')
-    if (leave.allDay) {
-      const segment: PanelSegment = { id, code: leave.code, start: 0, end: 24 }
-      setNote(null)
-      onEdit({ days: [[key, [{ segments: [segment] }, ...item.blocks.filter((chip) => chip.locked)]]] })
-    } else {
-      const error = save([...items, { segment: { id, code: leave.code, start: leave.start, end: leave.end }, from: item.blocks.length }])
-      if (error) return error
-    }
+    const segment: PanelSegment = leave.allDay ? { id, code: leave.code, start: 0, end: 24 } : { id, code: leave.code, start: leave.start, end: leave.end }
+    const error = save([...items, { segment, from: item.blocks.length }])
+    if (error) return error
     selectSegment(id)
     setLeaveOpen(false)
     return null

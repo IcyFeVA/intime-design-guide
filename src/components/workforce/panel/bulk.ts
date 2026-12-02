@@ -392,18 +392,14 @@ export function deleteAll(selection: BulkSelection): BulkResult {
 }
 
 /**
- * Leave on every selected person-day. All day replaces the day's assignments (locked ones stay), as for one cell.
- * Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.
+ * Leave on every selected person-day, as for one cell. All day goes first in the day's first cell; the day's assignments
+ * stay, on leave. Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.
  */
 export function addLeave(selection: BulkSelection, leave: LeaveRequest): BulkResult {
   const days: [string, Chip[]][] = []
   const problems: string[] = []
   for (const day of selection.days) {
     const segment: WorkforceSegment = { id: newId('l'), code: leave.code, start: leave.allDay ? 0 : leave.start, end: leave.allDay ? 24 : leave.end }
-    if (leave.allDay) {
-      days.push([day.key, [{ segments: [segment] }, ...day.blocks.filter((chip) => chip.locked)]])
-      continue
-    }
     const result = regroupDay(day.blocks, [...flattenDay(day.blocks), { segment: { ...segment, id: segment.id! }, from: day.blocks.length }])
     if (result.error) problems.push(`${shortName(day.member)}, ${formatHeader(day.day)} (${lowerFirst(result.error)})`)
     else days.push([day.key, result.chips])

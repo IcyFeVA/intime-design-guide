@@ -204,10 +204,12 @@ type Spec = [id: string, first: string, last: string, rank: WorkforceRank, offse
 
 const specs: Record<WatchId, Spec[]> = {
   day: [
-    // Scenario 3, leave: on vacation all day Tue. Locked court dates (set by the court): Nguyen Wed, Kowalski Tue, Garcia Fri
-    ['nguyen', 'Thomas', 'Nguyen', 'PO', 0, { 1: [cell([c('Vac', { start: 0, end: 24 })])], 2: [court(8, 12, '#PKXD393', 'Testifying in People v. Marsh, Part 14. Bring the arrest report.')] }],
+    // Scenario 3, leave: on vacation all day Tue, over his PatD (which stays, on leave). Locked court dates (set by the
+    // court): Nguyen Wed, Kowalski Tue, Garcia Fri
+    ['nguyen', 'Thomas', 'Nguyen', 'PO', 0, { 1: [cell([c('Vac', { start: 0, end: 24 }), c('PatD')])], 2: [court(8, 12, '#PKXD393', 'Testifying in People v. Marsh, Part 14. Bring the arrest report.')] }],
     ['kowalski', 'Sofia', 'Kowalski', 'PO', 1, { 1: [court(13, 17, '#PKXD402', 'Grand jury, room 512. Wear the dress uniform.')] }],
-    ['okafor', 'Raymond', 'Okafor', 'Cpl', 2],
+    // Leave on one activity that overlaps another (as on Day Details): Vac over PatG 03:00–08:00, so PatD starts at 08:00
+    ['okafor', 'Raymond', 'Okafor', 'Cpl', 2, { 2: [cell([c('PatG', { start: 3, end: 8 }), c('PatD', { start: 7, end: 12 }), c('Vac', { start: 3, end: 8 })])] }],
     ['alvarez', 'Marco', 'Alvarez', 'Sgt', 3, { 0: [cell([c('C-AM'), c('PatD', { start: 12 })])] }],
     // Scenario 7, out of unit: lent to Special Ops on Tue
     ['garcia', 'Lucia', 'Garcia', 'PO', 4, { 1: [ou([c('PatD')], 'Special Ops')], 4: [court(13, 17, '#QRTB118', 'Suppression hearing, Part 3. The ADA will call by 12:00.')] }],
@@ -318,17 +320,88 @@ export function ownSpans(segments: Segment[]): Span[][] {
 /** Hours in a list of spans */
 export const spanHours = (spans: Span[]) => spans.reduce((sum, span) => sum + span.end - span.start, 0)
 
+/** `spans` without the hours of any of `off` */
+const minus = (spans: Span[], off: Span[]) => off.reduce<Span[]>((parts, cut) => parts.flatMap((part) => subtract(part, cut)), spans)
+
+/**
+ * Leave for the whole day (00:00–24:00). It takes precedence over every activity that day: it goes first in the day's
+ * first cell (no line of its own), and every cell that day shows in the leave fill.
+ */
+export const isAllDayLeave = (segment: Segment) => {
+  if (!isLeave(segment)) return false
+  const { start, end } = segmentHours(segment)
+  return start <= 0 && end >= 24
+}
+
+/** The day's all-day leave, when it is over activities: then each of the day's cells shows in the leave fill */
+export function allDayLeaveOver(chips: Chip[]): string | null {
+  const segments = chips.flatMap((chip) => chip.segments)
+  const leave = segments.find(isAllDayLeave)
+  return leave && segments.some((segment) => !isLeave(segment)) ? leave.code : null
+}
+
+/** A cell as the grid shows it under all-day leave: its activities (not the leave's own code), in the leave fill */
+export function onLeaveChip(chip: Chip, leave: string): Chip {
+  const segments = chip.segments.filter((segment) => !isAllDayLeave(segment))
+  return segments.length ? { ...chip, segments, onLeave: leave } : chip
+}
+
+/** What the day's leave does to one segment. Leave always takes precedence over the activities it overlaps. */
+export interface LeaveCover {
+  /** A working segment's scheduled hours that leave leaves it (empty: all of it is on leave) */
+  remaining: Span[]
+  /** The hours leave takes from it */
+  taken: Span[]
+  /** The leave over it (the first, when several) */
+  leave: string | null
+  /** The hours it has to itself (`ownSpans`), and how many of them are still worked */
+  own: number
+  worked: number
+  /** On a leave segment: the working segments it takes hours from, by index */
+  covers: number[]
+}
+
+/**
+ * The day's segments as the Day Details page shows them: leave keeps its hours, and a working segment it overlaps
+ * loses those hours (all of them: it is on leave; some: it is cut back). Leave in any of the day's cells counts.
+ */
+export function leaveCover(segments: Segment[]): LeaveCover[] {
+  const hours = segments.map(segmentHours)
+  const own = ownSpans(segments)
+  const leave = segments.map((_, index) => index).filter((index) => isLeave(segments[index]))
+  const working = (index: number) => !isLeave(segments[index]) && !segments[index].cancelled
+  const overlaps = (a: Span, b: Span) => a.start < b.end && b.start < a.end
+  return segments.map((_, index) => {
+    if (!working(index)) {
+      const covers = leave.includes(index) ? segments.map((__, other) => other).filter((other) => working(other) && overlaps(hours[other], hours[index])) : []
+      return { remaining: [hours[index]], taken: [], leave: null, own: spanHours(own[index]), worked: 0, covers }
+    }
+    const over = leave.filter((other) => overlaps(hours[index], hours[other]))
+    const remaining = minus([hours[index]], over.map((other) => hours[other]))
+    return {
+      remaining,
+      taken: minus([hours[index]], remaining),
+      leave: over.length ? segments[over[0]].code : null,
+      own: spanHours(own[index]),
+      worked: spanHours(minus(own[index], over.map((other) => hours[other]))),
+      covers: [],
+    }
+  })
+}
+
 /**
  * When someone is on the street for the watch: working segments (not cancelled, not lent to another unit or
- * precinct), minus a partial leave in the same cell.
+ * precinct), minus any leave that day (it takes precedence, in whichever cell it is).
  */
-const workingSpans = (chips: Chip[]): Span[] => chips.flatMap((chip) => {
-  if (chip.outOfUnit || chip.branch) return []
-  const leave = chip.segments.filter(isLeave).map(segmentHours)
-  return chip.segments
-    .filter((segment) => !segment.cancelled && !isLeave(segment))
-    .flatMap((segment) => leave.reduce<Span[]>((spans, off) => spans.flatMap((span) => subtract(span, off)), [segmentHours(segment)]))
-})
+const workingSpans = (chips: Chip[]): Span[] => {
+  const leave = chips.flatMap((chip) => chip.segments.filter(isLeave).map(segmentHours))
+  return chips.flatMap((chip) => {
+    if (chip.outOfUnit || chip.branch) return []
+    return chip.segments
+      .filter((segment) => !segment.cancelled && !isLeave(segment))
+      .flatMap((segment) => minus([segmentHours(segment)], leave))
+  })
+}
 
 function watchCoverage(members: WorkforceMember[], id: WatchId, start: number, end: number) {
   const cache = new Map<number, WatchCoverage>()

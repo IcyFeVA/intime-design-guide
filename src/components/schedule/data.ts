@@ -30,6 +30,8 @@ export interface Chip {
   locked?: string
   /** Part of the day is this kind without its own code (e.g. leave), shown as a diagonal split */
   partialKind?: ShiftKind
+  /** All of it is on this leave (an all-day leave that day): shown in the leave fill, with its own codes */
+  onLeave?: string
 }
 
 export interface ScheduleMember {
@@ -178,6 +180,7 @@ export const segmentHours = (segment: Segment) => {
 
 /** The two fills of a cell: the same twice for a solid cell, two kinds for a diagonal split. */
 export function chipFills(chip: Chip): [ShiftKind, ShiftKind] {
+  if (chip.onLeave) return ['leave', 'leave']
   const kinds: ShiftKind[] = []
   for (const segment of chip.segments) {
     kinds.push(segmentKind(segment))
@@ -188,7 +191,7 @@ export function chipFills(chip: Chip): [ShiftKind, ShiftKind] {
   return [unique[0], unique[unique.length - 1]]
 }
 
-export const chipHasOvertime = (chip: Chip) => chip.segments.some((segment) => segment.overtime)
+export const chipHasOvertime = (chip: Chip) => !chip.onLeave && chip.segments.some((segment) => segment.overtime)
 
 /** One assignment in a cell with its own times. Overtime is always a part of its own. */
 export interface ChipPart {
@@ -211,6 +214,7 @@ export const PARTIAL_OVERTIME_HOURS = 2
  * so it isn't a part (it stays in the description).
  */
 export function chipParts(chip: Chip): ChipPart[] {
+  if (chip.onLeave) return chipParts({ ...chip, onLeave: undefined }).map((part) => ({ ...part, kind: 'leave', overtime: false }))
   return chip.segments.flatMap((segment): ChipPart[] => {
     const { start, end } = segmentHours(segment)
     const base = {
@@ -245,7 +249,8 @@ export function describeChip(chip: Chip): string {
     return `${segment.label ? `${segment.label}, ` : ''}${code?.label ?? segment.code} ${formatHours(start, end)}${extras.length ? ` (${extras.join(', ')})` : ''}`
   })
   const unit = chip.outOfUnit ? `. Out of unit${chip.unit ? `, for ${chip.unit}` : ''}` : ''
-  return `${parts.join(', ')}${chip.partialKind ? `. Partly ${chip.partialKind}` : ''}${unit}${chip.branch ? `. At ${chip.branch}` : ''}${chip.locked ? `. Locked, set by ${chip.locked}` : ''}`
+  const leave = chip.onLeave ? `. On ${shiftCodeMap[chip.onLeave]?.label ?? chip.onLeave}, all day` : ''
+  return `${parts.join(', ')}${leave}${chip.partialKind && !chip.onLeave ? `. Partly ${chip.partialKind}` : ''}${unit}${chip.branch ? `. At ${chip.branch}` : ''}${chip.locked ? `. Locked, set by ${chip.locked}` : ''}`
 }
 
 

@@ -12,6 +12,18 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
+    summary: 'The panel shows leave as Day Details does: leave takes precedence over the activities it overlaps, and all-day leave comes first.',
+    changes: [
+      'All-day leave no longer replaces the day’s assignments. It goes first in the day’s first assignment, with the activities indented below it as “Vacation from: PatD”. In the grid it adds no line: the day’s cells keep their codes and turn the full leave color. Deleting the leave gives them back.',
+      'An activity that leave takes part of shows the hours it keeps (“08:00–13:00”) and which leave took the rest (“Sick leave 13:00–16:00”). One that leave takes all of keeps its hours, in the leave fill.',
+      'Each leave says what it replaces (“Replaces PatG, PatD”), and an assignment’s total counts the hours worked and on leave across the whole day.',
+      'Staffing no longer counts an activity under an all-day leave.',
+      'New example: R. Okafor on Wed, Jun 3, with Vac over PatG, which overlaps PatD. T. Nguyen’s all-day Vac on Tue, Jun 2 now sits over PatD, in one cell.',
+    ],
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
     summary: 'New section: Punch times. Punched actual times are checked against the agency’s window, start and end separately.',
     changes: [
       'A punch within the window is green with a check, one outside it is red with an alert, and a line under the times says how early or late it was and by how much it missed the window.',

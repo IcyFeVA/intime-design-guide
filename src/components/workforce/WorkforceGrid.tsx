@@ -436,7 +436,7 @@ export default function WorkforceGrid({
                 <VisuallyHidden>{name}, additional assignments</VisuallyHidden>
               </div>
             )}
-            {row.cells.map((chip, index) => (
+            {row.shown.map((chip, index) => (
               <MemberCell
                 key={days[index]}
                 chip={chip}

@@ -139,7 +139,7 @@ export default function EmployeeCalendar({ window: win, member, model, selection
               key={row.key}
               row={row.key}
               day={day}
-              chip={row.cells[at]}
+              chip={row.shown[at]}
               warning={row.warnings[at]}
               selected={selection.isSelected(row.key, day)}
               active={multiple && active?.row === row.key && active.day === day}

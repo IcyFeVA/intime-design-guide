@@ -1,6 +1,6 @@
 import { formatHour, segmentHours, segmentKind, type Chip, type Segment } from '../schedule/data'
 import {
-  byStart, daysUnder, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
+  allDayLeaveOver, byStart, daysUnder, isAllDayLeave, onLeaveChip, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
   type WorkforceSort,
 } from './data'
 import { dayWarnings } from './warnings'
@@ -36,6 +36,8 @@ export type GridRow =
   | { kind: 'staffing'; key: string; watch: Watch; metric: StaffingMetric }
   | {
     kind: 'member'; key: string; watch: Watch; member: WorkforceMember; line: number; overflow: boolean; cells: (Chip | null)[]
+    /** What the grid draws per day: `cells`, in the leave fill on a day with all-day leave (`onLeaveChip`) */
+    shown: (Chip | null)[]
     /** Per day: an empty day's tasks and note (first line only), or null when there are none */
     held: (Attachments | null)[]
     /** Per day: the warnings about this line's cell (see `dayWarnings`), joined for its label, or null */
@@ -106,6 +108,7 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
     for (const member of members) {
       const chipsByDay = days.map((day) => member.chips(day))
       const warningsByDay = days.map((day) => dayWarnings(member, day))
+      const leaveByDay = chipsByDay.map(allDayLeaveOver)
       const lines = Math.max(1, ...chipsByDay.map((chips) => chips.length))
       for (let line = 0; line < lines; line += 1) {
         const warnings = warningsByDay.map((list) => {
@@ -117,7 +120,9 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
           const attachments = member.dayAttachments(day)
           return attachmentCount(attachments) ? attachments : null
         })
-        rows.push({ kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells: chipsByDay.map((chips) => chips[line] ?? null), held, warnings })
+        const cells = chipsByDay.map((chips) => chips[line] ?? null)
+        const shown = cells.map((chip, index) => (chip && leaveByDay[index] ? onLeaveChip(chip, leaveByDay[index]) : chip))
+        rows.push({ kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells, shown, held, warnings })
       }
     }
   }
@@ -171,9 +176,10 @@ const isLeave = (segment: Segment) => segmentKind(segment) === 'leave'
  * the next starts) or overlap make one block. An overlapping segment is nested in the one it overlaps and takes that
  * part of its time (`ownSpans`). Each block starts with its root (earliest, then longest); the other segments keep
  * their order in `segments`, so a manual order (`reorderSegments`) stays. A leave that overlaps a working segment
- * stays in its block (a partial leave).
+ * stays in its block (a partial leave). All-day leave is the root of the day's first block that `canHost` (not locked),
+ * so it adds no line; the activities it takes precedence over stay where they are.
  */
-export function groupBlocks(segments: Segment[]): { blocks: number[][]; error?: string } {
+export function groupBlocks(segments: Segment[], canHost: (index: number) => boolean = () => true): { blocks: number[][]; error?: string } {
   const hours = segments.map(segmentHours)
   const zero = segments.findIndex((_, index) => hours[index].end <= hours[index].start)
   if (zero >= 0) return { blocks: [], error: `Starts and ends at ${formatHour(hours[zero].start)}` }
@@ -189,13 +195,22 @@ export function groupBlocks(segments: Segment[]): { blocks: number[][]; error?: 
     } else blocks.push({ items: [index], start: hours[index].start, end: hours[index].end })
   }
   for (const index of segments.map((_, i) => i).filter((i) => isLeave(segments[i]))) {
+    // All-day leave goes first in the day's first cell that can take it; other leave nests in the block it overlaps
+    if (isAllDayLeave(segments[index])) {
+      const host = blocks.find((block) => block.items.every(canHost))
+      if (host) host.items.unshift(index)
+      else blocks.push({ items: [index], start: hours[index].start, end: hours[index].end })
+      continue
+    }
     const host = blocks.find((block) => hours[index].start < block.end && hours[index].end > block.start)
     if (host) host.items.push(index)
     else blocks.push({ items: [index], start: hours[index].start, end: hours[index].end })
   }
+  // An all-day leave with no cell to join (only locked ones) comes first
+  const allDay = (block: { items: number[] }) => Number(isAllDayLeave(segments[block.items[0]]))
   return {
     blocks: blocks
-      .sort((a, b) => a.start - b.start)
+      .sort((a, b) => allDay(b) - allDay(a) || a.start - b.start)
       .map(({ items: [root, ...rest] }) => [root, ...rest.sort((a, b) => a - b)]),
   }
 }
@@ -233,9 +248,9 @@ export function flattenDay(chips: Chip[]): DaySegment[] {
  * first segment's old block. A locked assignment (e.g. a court date) can't take in segments, or lose them to another block.
  */
 export function regroupDay(chips: Chip[], items: DaySegment[]): { chips: Chip[]; error?: string } {
-  const { blocks, error } = groupBlocks(items.map((item) => item.segment))
-  if (error) return { chips, error }
   const lockedBy = (index: number) => chips[items[index].from]?.locked
+  const { blocks, error } = groupBlocks(items.map((item) => item.segment), (index) => !lockedBy(index))
+  if (error) return { chips, error }
   for (const block of blocks) {
     const locked = block.map(lockedBy).find(Boolean)
     if (locked && block.some((index) => lockedBy(index) !== locked)) {

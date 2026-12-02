@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MIN_REST_HOURS, WEEKLY_HOURS_CAP } from '../../components/workforce/warnings'
-import { Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
+import { Anchor, Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
+import { Link } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
 import Preview from '../../components/Preview'
@@ -63,9 +64,10 @@ const modes: { mode: string; when: string; shows: string; footer: string }[] = [
 const assignmentCases: [string, string, string, string][] = [
   ['Touching', 'PatD 07:00–17:00, then PatD 17:00–18:00', 'One cell', 'The first segment, with the second indented below it. The first shows the total: 11h total · 07:00–18:00.'],
   ['With a gap', 'PatD 07:00–17:00, then Spe 19:00–20:00', 'A second line for that day', 'Two assignments, each starting a new row.'],
-  ['Partial leave', 'PatD 08:00–16:00, with Sick 13:00–16:00', 'One cell, split diagonally', 'The leave indented under PatD: 5h worked · 3h leave.'],
+  ['Partial leave', 'PatD 08:00–16:00, with Sick 13:00–16:00', 'One cell, split diagonally', 'The leave indented under PatD: 5h worked · 3h leave. PatD shows the hours it keeps, 08:00–13:00, and “Sick leave 13:00–16:00”.'],
+  ['Leave over overlapping activities', 'PatG 03:00–08:00 and PatD 07:00–12:00, with Vac 03:00–08:00', 'One cell, split diagonally', 'PatG in the leave fill as “Vacation from: PatG”. PatD loses the hour they share and shows 08:00–12:00. The leave says what it replaces.'],
   ['Overnight', 'PatN 20:00–04:00', 'One cell, on the day it starts', '20:00–04:00 +1, 8h.'],
-  ['All-day leave', 'Sick, all day', 'One leave cell', 'Sick, All day, 24h. The form shows only its times and leave type.'],
+  ['All-day leave', 'Vac all day, over PatD 07:00–17:00', 'The PatD cell in the full leave fill, on its own line', 'Vac, All day, first in the list, with PatD indented below it as “Vacation from: PatD”. A leave’s form shows only its times and leave type.'],
   ['Out of unit', 'PatD for Special Ops', 'Striped, with an arrow', 'A banner, “Working for Special Ops (out of unit)”. Still editable; Unit shows Special Ops.'],
   ['Out of branch', 'PatD at 84th Precinct', 'Muted, with “↗”', 'A banner, “Working out of branch”. Still editable.'],
   ['Locked', 'Court 13:00–17:00, set by Kings County Court', 'Muted, with a lock', 'A banner, “Set by Kings County Court. You can’t change it here.”, and its values as plain text. Nothing can be changed.'],
@@ -74,6 +76,7 @@ const assignmentCases: [string, string, string, string][] = [
 /** Days in the demo that show each case (week of Jun 1–7) */
 const scenarioDays: [string, string][] = [
   ['Partial leave', 'E. Rodriguez, Wed, Jun 3'],
+  ['Leave over overlapping activities', 'R. Okafor, Wed, Jun 3'],
   ['Two assignments in a day', 'J. Anderson, Wed, Jun 3'],
   ['Out of unit', 'L. Garcia, Tue, Jun 2'],
   ['Out of branch', 'D. Patel, Thu, Jun 4'],
@@ -577,8 +580,9 @@ export default function WorkforceScheduling() {
 
       <Section id="leave" title="Adding leave" description="Leave in the panel opens a short form below the day’s segments: the leave type, then part of the day or all day.">
         <Stack gap="xs">
-          <Text size="sm"><strong>Part of the day</strong> starts on the selected assignment’s times. Leave that overlaps an assignment stays in its cell, as a partial leave: indented under the segment and counted as “5h worked · 3h leave”. The grid splits the cell diagonally, and staffing hours drop by the leave.</Text>
-          <Text size="sm"><strong>All day</strong> replaces the day’s assignments with one leave cell. The form says what it replaces (“Replaces PatD 07:00–17:00. Undo brings it back.”).</Text>
+          <Text size="sm"><strong>Leave always takes precedence</strong> over the activities it overlaps, as on <Anchor component={Link} to="/patterns/day-details" inherit>Day Details</Anchor>. The list shows the day that results: the leave keeps its hours and says what it replaces (“Replaces PatD”), and the activities under it give up theirs.</Text>
+          <Text size="sm"><strong>Part of the day</strong> starts on the selected assignment’s times. Leave that overlaps an assignment stays in its cell, as a partial leave: indented under the segment and counted as “5h worked · 3h leave”. The segment shows the hours it keeps (“08:00–13:00”) and which leave took the rest (“Sick leave 13:00–16:00”). An activity the leave takes all of keeps its hours in the leave fill, as “Vacation from: PatG”. The grid splits the cell diagonally, and staffing hours drop by the leave.</Text>
+          <Text size="sm"><strong>All day</strong> goes first in the day’s first assignment, and the activities stay indented below it, each as “Vacation from: PatD”, so you can see what the leave replaced. The grid adds no line: every cell that day keeps its codes and turns the full leave color. Deleting the leave (its own Delete segment) gives the activities back.</Text>
           <Text size="sm"><strong>A leave segment</strong> shows only its times and leave type: no activity, location or customer, and no post or cancel actions. Delete in the footer reads “Delete leave”.</Text>
           <Text size="sm"><strong>Cancel or Escape</strong> closes the form without saving. Leave over a locked assignment (e.g. a court date) leaves it as it is.</Text>
         </Stack>
@@ -614,7 +618,7 @@ export default function WorkforceScheduling() {
           <Text size="sm"><strong>All blank:</strong> the panel shows Branch and a new assignment’s segments and fields instead, and “Assign to N” in the footer gives it to every selected day (see Assigning a shift).</Text>
           <Text size="sm"><strong>Same segments:</strong> when every selected cell holds the same activities in the same order (all PatS, or all PatD then ExP), their segments show as one list, as for one cell. Times that differ read “Mixed”. Select a segment to change it on every cell; Add segment adds one after each cell’s last segment, and Delete or Cancel segment acts on all of them.</Text>
           <Text size="sm"><strong>The fields</strong> are the same as for one cell, right under Branch (or the list): times, actual times, activity, location, customer, hours modifier, Bank this time, unit and acting rank. A field shows the shared value, or “Mixed” when the cells differ, and a change saves on every selected assignment. Typing only a start keeps each cell’s own end. Picking a scheduled date moves every selected cell to that day; a person whose cells would clash there keeps them where they are. Leave and locked cells stay as they are; open shifts take the value too. Times skip assignments split into several segments.</Text>
-          <Text size="sm"><strong>Leave</strong> takes the fields’ place, as for one cell, until the leave is added or cancelled. It adds leave to every selected day, All day by default (it replaces the day’s assignments, as for one cell). Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.</Text>
+          <Text size="sm"><strong>Leave</strong> takes the fields’ place, as for one cell, until the leave is added or cancelled. It adds leave to every selected day, All day by default (first on the day, over its assignments, as for one cell). Part of the day nests inside an assignment it overlaps; a day where it would clash is skipped.</Text>
           <Text size="sm"><strong>More</strong> holds Load from template, Paste, History and Delete all. Delete all asks first, then removes every selected assignment, leave and open shift. Locked cells stay.</Text>
           <Text size="sm">After each action, the status line says how many cells changed and which were skipped, and why.</Text>
           <Text size="sm" c="dimmed">Try it: drag from T. Nguyen on Mon, Jun 1 to R. Okafor on Wed, Jun 3 and change Location: the two locked court dates stay. Or Ctrl/⌘-click M. Alvarez on Sat and Sun and M. Williams on Sat, then pick an Activity and select Assign to 3.</Text>

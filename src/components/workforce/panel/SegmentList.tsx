@@ -1,10 +1,10 @@
 import { Fragment, useState, type DragEvent, type ReactNode } from 'react'
 import { ActionIcon, Anchor, Button, Group, Menu, Popover, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
-import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TriangleAlert, UserSearch } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TreePalm, TriangleAlert, UserSearch } from 'lucide-react'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { formatDuration, segmentHours, segmentKind } from '../../schedule/data'
-import { ownSpans, spanHours, type WorkforceSegment } from '../data'
+import { isAllDayLeave, leaveCover, spanHours, type LeaveCover, type Span, type WorkforceSegment } from '../data'
 import { codeFill, formatActual, formatSpan, fromIso, toIso } from './format'
 import classes from '../WorkforcePanel.module.css'
 
@@ -44,21 +44,32 @@ export interface BlockActions {
 
 const isLeave = (segment: WorkforceSegment) => segmentKind(segment) === 'leave'
 
+const leaveName = (code: string) => shiftCodeMap[code]?.label ?? code
+const spansLabel = (spans: Span[]) => spans.map((span) => formatSpan(span.start, span.end)).join(', ')
+
 /**
  * The whole block, hours first so they survive truncation: "12h total · 07:00–19:00", or "5h worked · 3h leave · 08:00–16:00".
- * A nested segment's hours count once (`ownSpans`).
+ * A nested segment's hours count once (`ownSpans`), and leave anywhere that day takes its hours off the work it overlaps.
  */
-function blockTotal(segments: WorkforceSegment[]) {
+function blockTotal(segments: PanelSegment[], cover: (segment: PanelSegment) => LeaveCover) {
   const hours = segments.map(segmentHours)
-  const own = ownSpans(segments)
   const span = formatSpan(Math.min(...hours.map((item) => item.start)), Math.max(...hours.map((item) => item.end)))
-  const sum = (list: WorkforceSegment[]) => list.reduce((total, segment) => total + spanHours(own[segments.indexOf(segment)]), 0)
   const working = segments.filter((segment) => !isLeave(segment) && !segment.cancelled)
-  const leave = segments.filter(isLeave)
-  if (!working.length || !leave.length) return `${formatDuration(sum(working.length ? working : leave))} total · ${span}`
-  const leaveHours = Math.min(sum(leave), sum(working))
-  return `${formatDuration(sum(working) - leaveHours)} worked · ${formatDuration(leaveHours)} leave · ${span}`
+  const sum = (list: PanelSegment[], hoursOf: (item: LeaveCover) => number) => list.reduce((total, segment) => total + hoursOf(cover(segment)), 0)
+  if (!working.length) return `${formatDuration(sum(segments.filter(isLeave), (item) => item.own))} total · ${span}`
+  const worked = sum(working, (item) => item.worked)
+  const leave = sum(working, (item) => item.own - item.worked)
+  return leave ? `${formatDuration(worked)} worked · ${formatDuration(leave)} leave · ${span}` : `${formatDuration(worked)} total · ${span}`
 }
+
+/** How leave shows on a row, as on Day Details */
+type RowLeave =
+  /** A working segment that leave takes all of: it keeps its hours, in the leave fill, as "Vacation from: PatD" */
+  | { kind: 'on-leave'; leave: string }
+  /** A working segment that leave takes part of: the hours that remain */
+  | { kind: 'cut'; leave: string; remaining: Span[]; taken: Span[] }
+  /** A leave segment: the activities it takes precedence over */
+  | { kind: 'replaces'; codes: string[] }
 
 /**
  * A day's segments as a list. Each block (touching segments, one grid cell) starts with its first segment as the
@@ -107,23 +118,37 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
     if (drag?.block !== block || drag.over !== id || drag.id === id) return undefined
     return order(block, drag.id) < order(block, id) ? 'below' : 'above'
   }
+  /* Leave takes precedence over the activities it overlaps, in any block of the day (Day Details) */
+  const all = blocks.flat()
+  const covers = leaveCover(all)
+  const coverOf = (segment: PanelSegment) => covers[all.indexOf(segment)]
+  const rowLeave = (segment: PanelSegment): RowLeave | undefined => {
+    const cover = coverOf(segment)
+    if (isLeave(segment)) {
+      const codes = [...new Set(cover.covers.map((index) => all[index].code).filter(Boolean))]
+      return codes.length ? { kind: 'replaces', codes } : undefined
+    }
+    if (!cover.leave || mixedTimes) return undefined
+    return cover.remaining.length ? { kind: 'cut', leave: cover.leave, remaining: cover.remaining, taken: cover.taken } : { kind: 'on-leave', leave: cover.leave }
+  }
   return (
     <div className={classes.segmentList} role="list" aria-label="Segments">
       {blocks.map((segments, block) => (
         <Fragment key={segments[0].id}>
-          <div className={classes.blockGroup} role="listitem" aria-label={`Assignment ${blockTotal(segments)}`}>
+          <div className={classes.blockGroup} role="listitem" aria-label={`Assignment ${blockTotal(segments, coverOf)}`}>
             {segments.map((segment, index) => (
               <SegmentRow
                 key={segment.id}
                 segment={segment}
                 root={index === 0}
-                total={index === 0 && segments.length > 1 && !segments.some((item) => mixedTimes?.has(item.id)) ? blockTotal(segments) : null}
+                total={index === 0 && segments.length > 1 && !segments.some((item) => mixedTimes?.has(item.id)) ? blockTotal(segments, coverOf) : null}
+                leave={rowLeave(segment)}
                 mixed={!!mixedTimes?.has(segment.id)}
                 selected={segment.id === selectedId}
                 onSelect={() => onSelect(segment.id)}
                 handlers={handlers}
                 blockMenu={index === 0 && blockActions ? { ...blockActions, block } : undefined}
-                hasChildren={index === 0 && segments.length > 1}
+                hasChildren={index === 0 && segments.length > 1 && !isAllDayLeave(segment)}
                 childIds={index === 0 ? segments.slice(1).filter((item) => !isLeave(item)).map((item) => item.id) : []}
                 tag={index === 0 ? blockInfo[block]?.tag : undefined}
                 warning={index === 0 ? blockInfo[block]?.warning : undefined}
@@ -146,19 +171,23 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
   )
 }
 
-function Times({ segment }: { segment: PanelSegment }) {
+/** Scheduled times (only what's left when leave takes part of them, as on Day Details), struck through next to actual ones */
+function Times({ segment, remaining }: { segment: PanelSegment; remaining?: Span[] }) {
   const { start, end } = segmentHours(segment)
+  const scheduled = remaining ? spansLabel(remaining) : formatSpan(start, end)
   const actual = segment.details?.actual
-  if (!actual) return <span className={classes.time}>{formatSpan(start, end)}</span>
+  if (!actual) return <span className={classes.time}>{scheduled}</span>
   return (
     <span className={classes.time}>
-      <s className={classes.scheduled}>{formatSpan(start, end)}</s> {formatActual(actual)}
+      <s className={classes.scheduled}>{scheduled}</s> {formatActual(actual)}
     </span>
   )
 }
 
-function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
+function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, leave, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
   segment: PanelSegment
+  /** What the day's leave does to it, or what a leave takes precedence over */
+  leave?: RowLeave
   /** A root with segments below it: it can't be deleted until they are */
   hasChildren?: boolean
   /** On a root: the working segments below it, which Cancel and Restore change along with it */
@@ -191,6 +220,15 @@ function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, 
   const { start, end } = segmentHours(segment)
   const name = segment.code ? shiftCodeMap[segment.code]?.label ?? segment.code : 'No activity'
   const span = mixed ? 'mixed times' : formatSpan(start, end)
+  const cut = leave?.kind === 'cut' ? leave : null
+  const leaveTag = !leave ? null
+    : leave.kind === 'on-leave' ? `${leaveName(leave.leave)} from: ${segment.code}`
+      : leave.kind === 'cut' ? `${leaveName(leave.leave)} ${spansLabel(leave.taken)}`
+        : `Replaces ${leave.codes.join(', ')}`
+  const leaveLabel = !leave ? ''
+    : leave.kind === 'on-leave' ? `, on ${leaveName(leave.leave)}`
+      : leave.kind === 'cut' ? `, cut back to ${spansLabel(leave.remaining)} by ${leaveName(leave.leave)}`
+        : `, replaces ${leave.codes.join(', ')}`
 
   const action = (label: string, icon: ReactNode, onClick = () => handlers.onPreview(label)) => (
     <Tooltip label={label}>
@@ -231,6 +269,7 @@ function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, 
       data-root={root || undefined}
       data-selected={selected || undefined}
       data-cancelled={segment.cancelled || undefined}
+      data-on-leave={leave?.kind === 'on-leave' || undefined}
       data-draggable={dragProps && 'draggable' in dragProps ? true : undefined}
       data-dragging={dragging || undefined}
       data-drop={drop}
@@ -240,19 +279,20 @@ function SegmentRow({ segment, root, hasChildren = false, childIds = [], total, 
         className={classes.rowMain}
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}`}
+        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${leaveLabel}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}`}
       >
         {!root && <CornerDownRight size={14} className={classes.indentMark} aria-hidden="true" />}
         {segment.code
-          ? <span className={classes.code} style={codeFill(segment.code)}>{segment.code}</span>
+          ? <span className={classes.code} style={codeFill(leave?.kind === 'on-leave' ? leave.leave : segment.code)}>{segment.code}</span>
           : <span className={classes.code} data-empty aria-hidden="true">—</span>}
         <span className={classes.rowText}>
-          {mixed ? <span className={classes.time}>Mixed</span> : <Times segment={segment} />}
+          {mixed ? <span className={classes.time}>Mixed</span> : <Times segment={segment} remaining={cut?.remaining} />}
           {total && <span className={classes.total}>{total}</span>}
+          {leaveTag && <span className={classes.rowTag} data-leave><TreePalm size={12} strokeWidth={2} aria-hidden="true" />{leaveTag}</span>}
           {tag && <span className={classes.rowTag}>{readOnly ? <Lock size={12} strokeWidth={2} aria-hidden="true" /> : <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />}{tag}</span>}
         </span>
         {warning && <TriangleAlert size={14} strokeWidth={2} className={classes.rowWarn} aria-hidden="true" />}
-        {!mixed && <span className={classes.duration}>{formatDuration(end - start)}</span>}
+        {!mixed && <span className={classes.duration}>{formatDuration(cut ? spanHours(cut.remaining) : end - start)}</span>}
       </UnstyledButton>
       {selected && !readOnly && !isLeave(segment) && (
         <>
