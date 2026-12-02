@@ -754,6 +754,27 @@
   color: var(--text-default);
 }
 
+/* Someone from another watch working for this one (out of unit): the name is striped like an out of unit cell */
+.label[data-guest] {
+  /* Quieter than on a cell: on the plain name column the full hatch would stand out more than the cells do */
+  --guest-stripes: repeating-linear-gradient(135deg, color-mix(in srgb, var(--schedule-hatch) 35%, transparent) 0 2px, transparent 2px 9px);
+  background: var(--guest-stripes), var(--mantine-color-body);
+}
+
+.label[data-guest][data-row-header]:hover {
+  background:
+    var(--guest-stripes),
+    linear-gradient(var(--background-default-hover), var(--background-default-hover)),
+    var(--mantine-color-body);
+}
+
+.label[data-guest]:is([data-active], [data-selected]) {
+  background:
+    var(--guest-stripes),
+    linear-gradient(var(--workforce-header-active-bg), var(--workforce-header-active-bg)),
+    var(--mantine-color-body);
+}
+
 .label[data-active] .name,
 .label[data-selected] .name {
   color: var(--workforce-header-active-text);

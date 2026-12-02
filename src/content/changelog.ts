@@ -12,6 +12,18 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-02',
     page: '/patterns/workforce-scheduling',
+    summary: 'Setting an assignment’s Unit to another watch in the panel makes it out of unit, and the person gets a row in that watch too.',
+    changes: [
+      'In the person’s own row the cell turns striped, as any out of unit assignment. In the other watch’s section the person gets a row of their own with a striped name, showing just the cells they work there, as ordinary assignments. Selecting either cell opens the same day in the panel.',
+      'Unit belongs to the whole assignment: picking one sets it on each of its segments. Picking the home unit again removes the extra row.',
+      'Staffing follows: the person counts for the watch they work for that day, not their own.',
+      'The out of unit banner names the unit: “Working for Swing Patrol (out of unit)”.',
+      'Example: S. Thompson (Swing) works for Day Patrol on Wed, Jun 3.',
+    ],
+  },
+  {
+    date: '2026-12-02',
+    page: '/patterns/workforce-scheduling',
     summary: 'The panel’s employee menu has Notify in place of Message and Call, and no longer repeats the person’s name as a heading.',
   },
   {

@@ -1,6 +1,6 @@
 import { useReducer } from 'react'
 import type { Chip } from '../schedule/data'
-import { baseDayAttachments, noEdits, syncOvertime, type OpenShiftEdit, type ScheduleEdits } from './data'
+import { baseDayAttachments, homeUnitOf, noEdits, syncOvertime, syncUnit, type OpenShiftEdit, type ScheduleEdits } from './data'
 import { noAttachments, withDayAttachments, type Attachments } from './attachments'
 
 /**
@@ -39,7 +39,8 @@ function reducer(state: State, action: Action): State {
     const held = nextHeld.get(key) ?? baseDayAttachments(key)
     const next = withDayAttachments(chips, held)
     if (next !== chips) nextHeld.set(key, noAttachments)
-    nextDays.set(key, syncOvertime(next))
+    const home = homeUnitOf(key)
+    nextDays.set(key, syncOvertime(home ? syncUnit(next, home) : next))
   }
   const nextOpen = new Map(state.edits.open)
   for (const [id, edit] of open) nextOpen.set(id, { ...nextOpen.get(id), ...edit })

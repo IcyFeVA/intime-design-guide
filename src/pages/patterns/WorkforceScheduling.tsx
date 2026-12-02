@@ -78,7 +78,8 @@ const scenarioDays: [string, string][] = [
   ['Partial leave', 'E. Rodriguez, Wed, Jun 3'],
   ['Leave over overlapping activities', 'R. Okafor, Wed, Jun 3'],
   ['Two assignments in a day', 'J. Anderson, Wed, Jun 3'],
-  ['Out of unit', 'L. Garcia, Tue, Jun 2'],
+  ['Out of unit', 'L. Garcia, Tue, Jun 2 (Special Ops)'],
+  ['Out of unit to another watch', 'S. Thompson (Swing) works for Day Patrol on Wed, Jun 3, and has a row in the Day section. To try it, set Unit to Swing Patrol on K. Brennan, Tue, Jun 2'],
   ['Out of branch', 'D. Patel, Thu, Jun 4'],
   ['Locked court date', 'T. Nguyen, Wed, Jun 3; S. Kowalski, Tue, Jun 2; L. Garcia, Fri, Jun 5'],
   ['All-day leave', 'T. Nguyen, Tue, Jun 2'],
@@ -86,10 +87,10 @@ const scenarioDays: [string, string][] = [
 
 const elsewhereRows: [string, string, string, string][] = [
   ['Example', 'L. Garcia works PatD for Special Ops.', 'D. Patel works PatD at the 84th Precinct.', 'S. Kowalski is due in court, set by Kings County Court.'],
-  ['In the grid', 'Striped, with an arrow where there is room.', 'Muted, with an arrow (“↗”).', 'Muted, with a lock.'],
+  ['In the grid', 'Striped, with an arrow where there is room. When the unit is a watch on the schedule, the person also gets a row there, with a striped name and just the cells worked for it.', 'Muted, with an arrow (“↗”).', 'Muted, with a lock.'],
   ['Banner', '“Working for Special Ops (out of unit)”', '“Working out of branch”', '“Set by Kings County Court. You can’t change it here.”'],
-  ['In the panel', 'Editable as usual. Unit shows Special Ops.', 'Editable as usual. Branch shows 84th Precinct.', 'Read-only: the values as plain text, no form. No Copy to other cells, Delete is off, and copying skips it.'],
-  ['Staffing', 'Not counted: they are on the other unit’s street.', 'Not counted: they are at the other precinct.', 'Counted, like any assignment.'],
+  ['In the panel', 'Editable as usual. Unit shows Special Ops. Picking another unit there makes an assignment out of unit; picking the home unit again undoes it.', 'Editable as usual. Branch shows 84th Precinct.', 'Read-only: the values as plain text, no form. No Copy to other cells, Delete is off, and copying skips it.'],
+  ['Staffing', 'Not counted here: they count for the unit they work for.', 'Not counted: they are at the other precinct.', 'Counted, like any assignment.'],
 ]
 
 /** The agency's Punch Acceptance Interval in the examples: 10 min either side of the start, 5 min either side of the end */

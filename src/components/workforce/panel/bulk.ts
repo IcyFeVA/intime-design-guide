@@ -56,7 +56,8 @@ export function bulkSelection(items: PanelItem[]): BulkSelection {
     }
     const key = dayKey(item.member.id, item.day)
     const entry = days.get(key) ?? { key, member: item.member, watch: item.watch, day: item.day, blocks: item.blocks, lines: [] }
-    if (item.chip && item.blocks[item.line]) entry.lines.push(item.line)
+    // A cell worked for another watch can be selected twice: in the person's row and in that watch's (a guest row)
+    if (item.chip && item.blocks[item.line] && !entry.lines.includes(item.line)) entry.lines.push(item.line)
     days.set(key, entry)
   }
   return { days: [...days.values()], open }

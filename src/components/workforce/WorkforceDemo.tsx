@@ -20,7 +20,7 @@ import {
   applyEdits, dayKey, findUnit, findWatch, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
 } from './data'
-import { HEADER_ROW, assignDay, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
+import { HEADER_ROW, assignDay, blockAt, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
 import { useGridSelection, type CellRef, type GridActivation, type GridContextTarget } from './useGridSelection'
 import { useScheduleEdits } from './useScheduleEdits'
 import WorkforceGrid from './WorkforceGrid'
@@ -166,7 +166,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       if (row?.kind !== 'member') continue
       const key = dayKey(row.member.id, cell.day)
       const entry = byDay.get(key) ?? { member: row.member, day: cell.day, lines: [] }
-      entry.lines.push(row.line)
+      entry.lines.push(blockAt(row, activeModel.days.indexOf(cell.day)) ?? row.line)
       byDay.set(key, entry)
     }
     if (!byDay.size) return
@@ -317,7 +317,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
   // Once the grid has the change (this render), select the revealed cell (the line that holds it) and move focus to the panel
   if (reveal && activeModel.days.includes(reveal.day)) {
     const index = activeModel.days.indexOf(reveal.day)
-    const lines = activeModel.rows.filter((row) => row.kind === 'member' && row.member.id === reveal.member)
+    const lines = activeModel.rows.filter((row) => row.kind === 'member' && !row.guest && row.member.id === reveal.member)
     const row = (reveal.line !== undefined ? lines.find((line) => line.kind === 'member' && line.line === reveal.line && (line.line === 0 || !!line.cells[index])) : undefined)
       ?? lines.find((line) => line.kind === 'member' && !!line.cells[index] && !!reveal.match?.(line.cells[index]!))
       ?? lines[0]

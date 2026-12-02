@@ -100,7 +100,7 @@ export const legendItems: { key: LegendKey; label: string; meaning: string; stat
   { key: 'partialOvertime', label: 'Runs into overtime', meaning: 'A regular segment and a touching overtime one. Split diagonally in Compact; Detailed and Stacked show the overtime part on its own. A cell that is all overtime is solid red.', status: 'draft' },
   { key: 'leave', label: 'Leave', meaning: 'Sick, PTO or vacation.', status: 'draft' },
   { key: 'partialLeave', label: 'Partial leave', meaning: 'Leave for part of a shift, in the same cell. Split diagonally in Compact.', status: 'draft' },
-  { key: 'outOfUnit', label: 'Out of unit', meaning: 'Working for another unit in this precinct: striped, with an arrow where there is room. You can still change it.', status: 'draft' },
+  { key: 'outOfUnit', label: 'Out of unit', meaning: 'Working for another unit in this precinct: striped, with an arrow where there is room. You can still change it. When that unit is a watch here, the person also has a row in it, with a striped name.', status: 'draft' },
   { key: 'outOfBranch', label: 'Out of branch', meaning: 'Working at another precinct: muted, with an arrow. You can still change it, but it doesn’t count towards staffing.', status: 'draft' },
   { key: 'locked', label: 'Locked', meaning: 'Set outside scheduling, such as a court date: muted, with a lock. You can’t change it here.', status: 'draft' },
   { key: 'warning', label: 'Warning', meaning: 'Over the weekly hours cap, too little rest, not certified, or double booked. Select the cell to see it in the panel. It never blocks a change.', status: 'draft' },

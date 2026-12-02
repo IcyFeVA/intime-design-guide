@@ -232,7 +232,8 @@ const specs: Record<WatchId, Spec[]> = {
   ],
   swing: [
     ['russo', 'Vincent', 'Russo', 'PO', 5],
-    ['thompson', 'Sarah', 'Thompson', 'Cpl', 6],
+    // Out of unit to another watch: working Day Patrol on Wed, so she also gets a row in the Day section
+    ['thompson', 'Sarah', 'Thompson', 'Cpl', 6, { 2: [ou([c('PatD')], 'Day Patrol')] }],
     ['fitzgerald', 'Patrick', 'Fitzgerald', 'Sgt', 0, { 1: [cell([c('Train', { start: 8, end: 11 }), c('C-PM'), ...holdover('PatS', { start: 16 })])] }],
     // Two warnings on Tue: a 06:00 event at Barclays Center 7h after Monday's late swing, and not certified for special details
     ['petrov', 'Oksana', 'Petrov', 'PO', 1, {
@@ -391,19 +392,24 @@ export function leaveCover(segments: Segment[]): LeaveCover[] {
 
 /**
  * When someone is on the street for the watch: working segments (not cancelled, not lent to another unit or
- * precinct), minus any leave that day (it takes precedence, in whichever cell it is).
+ * precinct), minus any leave that day (it takes precedence, in whichever cell it is). `unit` counts someone from
+ * another watch instead: only their cells lent to that unit.
  */
-const workingSpans = (chips: Chip[]): Span[] => {
+const workingSpans = (chips: Chip[], unit?: string): Span[] => {
   const leave = chips.flatMap((chip) => chip.segments.filter(isLeave).map(segmentHours))
   return chips.flatMap((chip) => {
-    if (chip.outOfUnit || chip.branch) return []
+    if (unit ? !(chip.outOfUnit && chip.unit === unit && !chip.branch) : chip.outOfUnit || chip.branch) return []
     return chip.segments
       .filter((segment) => !segment.cancelled && !isLeave(segment))
       .flatMap((segment) => minus([segmentHours(segment)], leave))
   })
 }
 
-function watchCoverage(members: WorkforceMember[], id: WatchId, start: number, end: number) {
+/**
+ * A watch's staffing per day: its own people, plus people from other watches lent to its unit that day (out of unit).
+ * `pool` is everyone, read lazily.
+ */
+function watchCoverage(members: WorkforceMember[], id: WatchId, unit: string, start: number, end: number, pool: () => WorkforceMember[]) {
   const cache = new Map<number, WatchCoverage>()
   return (day: number): WatchCoverage => {
     const cached = cache.get(day)
@@ -413,8 +419,9 @@ function watchCoverage(members: WorkforceMember[], id: WatchId, start: number, e
     let bodies = 0
     let supervisors = 0
     let hours = 0
-    for (const member of members) {
-      const spans = workingSpans(member.chips(day))
+    const counted = [...members.map((member) => ({ member, guest: false })), ...pool().filter((member) => member.watch !== id).map((member) => ({ member, guest: true }))]
+    for (const { member, guest } of counted) {
+      const spans = workingSpans(member.chips(day), guest ? unit : undefined)
       if (!spans.length) continue
       bodies += 1
       if (member.supervisor) supervisors += 1
@@ -448,7 +455,8 @@ function watchCoverage(members: WorkforceMember[], id: WatchId, start: number, e
 
 function watch(id: WatchId, title: string, code: Watch['code'], start: number, end: number): Watch {
   const members = buildMembers(id)
-  return { id, title, unit: `${title} Patrol`, code, start, end, members, coverage: watchCoverage(members, id, start, end) }
+  const unit = `${title} Patrol`
+  return { id, title, unit, code, start, end, members, coverage: watchCoverage(members, id, unit, start, end, () => allMembers) }
 }
 
 export const watches: Watch[] = [
@@ -481,20 +489,47 @@ export function syncOvertime(chips: Chip[]): Chip[] {
   })
 }
 
+/**
+ * The Unit field decides out of unit: a block whose segments are set to another unit than the person's watch is
+ * worked for that unit (striped in the person's row, and the person gets a row in that unit's section). Set back to
+ * the home unit, it's an ordinary assignment again. Blocks whose segments have no fields yet keep their flags.
+ */
+export function syncUnit(chips: Chip[], home: string): Chip[] {
+  return chips.map((chip) => {
+    const unit = chip.segments.map((segment: WorkforceSegment) => segment.details?.unit).find(Boolean)
+    if (!unit) return chip
+    if (unit === home) {
+      if (!chip.outOfUnit) return chip
+      const next = { ...chip }
+      delete next.outOfUnit
+      delete next.unit
+      return next
+    }
+    return chip.outOfUnit && chip.unit === unit ? chip : { ...chip, outOfUnit: true, unit }
+  })
+}
+
 export function applyEdits(edits: ScheduleEdits): Watch[] {
   if (!edits.days.size && !edits.dayAttachments.size) return watches
-  return watches.map((base) => {
-    const members = base.members.map((member) => ({
-      ...member,
-      chips: (day: number) => edits.days.get(dayKey(member.id, day)) ?? member.chips(day),
-      dayAttachments: (day: number) => edits.dayAttachments.get(dayKey(member.id, day)) ?? member.dayAttachments(day),
-    }))
-    return { ...base, members, coverage: watchCoverage(members, base.id, base.start, base.end) }
+  const edited = watches.map(({ members }) => members.map((member) => ({
+    ...member,
+    chips: (day: number) => edits.days.get(dayKey(member.id, day)) ?? member.chips(day),
+    dayAttachments: (day: number) => edits.dayAttachments.get(dayKey(member.id, day)) ?? member.dayAttachments(day),
+  })))
+  const pool = edited.flat()
+  return watches.map((base, index) => {
+    const members = edited[index]
+    return { ...base, members, coverage: watchCoverage(members, base.id, base.unit, base.start, base.end, () => pool) }
   })
 }
 
 export const allMembers = watches.flatMap((item) => item.members)
 export const findWatch = (id: WatchId) => watches.find((item) => item.id === id)!
+/** The unit of the person whose day `key` (`memberId@day`) is */
+export const homeUnitOf = (key: string) => {
+  const member = allMembers.find((item) => item.id === key.slice(0, key.lastIndexOf('@')))
+  return member ? findWatch(member.watch).unit : null
+}
 
 /** Days in the range where the watch has fewer people than it needs. */
 export const daysUnder = (item: Watch, days: number[]) => days.filter((day) => {

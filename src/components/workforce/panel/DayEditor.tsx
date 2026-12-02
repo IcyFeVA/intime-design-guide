@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Select, Stack } from '@mantine/core'
 import { formatHeader, segmentHours, segmentKind, type Segment } from '../../schedule/data'
-import { dayKey, HOME_BRANCH, isAllDayLeave, shortName, type SegmentDetails, type WorkforceSegment } from '../data'
+import { dayKey, HOME_BRANCH, isAllDayLeave, shortName, watches, type SegmentDetails, type WorkforceSegment } from '../data'
 import { usePanelPeople } from './people'
 import { flattenDay, regroupDay, reorderSegments, type AssignSource, type DaySegment, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
@@ -197,6 +197,29 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
     setNote({ id: blocks[selectedBlock][0].id, text: 'New branch, so its fields start over.', undo: true })
   }
 
+  /**
+   * Unit belongs to the assignment: picking one sets it on each of its segments. Another watch's unit makes it out of
+   * unit (striped here, and the person gets a row in that unit's section, `syncUnit`); the home unit makes it ordinary.
+   */
+  const setUnit = (unit: string, details: SegmentDetails) => {
+    const chip = item.blocks[selectedBlock]
+    onEdit({
+      days: [[key, item.blocks.map((block, index) => (index !== selectedBlock ? block : {
+        ...block,
+        segments: block.segments.map((segment: WorkforceSegment, at) => {
+          const { id } = blocks[index][at]
+          return id === selected?.id
+            ? { ...segment, id, details }
+            : { ...segment, id, details: { ...segmentDetails(segment, block.outOfUnit ? block.unit ?? watch.unit : watch.unit, `${key}:${id}`), unit } }
+        }),
+      }))]],
+    })
+    const home = unit === watch.unit
+    if (home === !chip.outOfUnit && (home || chip.unit === unit)) return
+    const section = watches.some((other) => other.unit === unit) ? ` ${shortName(member)} also shows in its section.` : ''
+    setNote({ id: blocks[selectedBlock][0].id, text: home ? `Back in ${watch.unit}.` : `Worked for ${unit} (out of unit).${section}`, undo: true })
+  }
+
   const blockOf = (id: string | undefined) => blocks.findIndex((segments) => segments.some((segment) => segment.id === id))
   const selectedBlock = blockOf(selected?.id)
   // After the panel picked a segment, the grid selects the line that holds it
@@ -270,7 +293,10 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
     const details = segmentDetails(selected, unit, `${key}:${selected.id}`)
     if (readOnly) return <ReadOnlyFields segment={selected} details={details} day={day} />
     const hours = segmentHours(selected)
-    const setDetails = (change: Partial<SegmentDetails>) => patch(selected.id, { details: { ...details, ...change } })
+    const setDetails = (change: Partial<SegmentDetails>) => {
+      if (change.unit && change.unit !== details.unit && selectedBlock >= 0) setUnit(change.unit, { ...details, ...change })
+      else patch(selected.id, { details: { ...details, ...change } })
+    }
     const leave = isLeave(selected)
     return (
       <>

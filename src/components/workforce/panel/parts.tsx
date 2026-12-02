@@ -118,7 +118,7 @@ export function PanelTabs({ details, attachments, count, note }: {
 export function AssignmentBanner({ chip }: { chip: Chip | null }) {
   if (chip?.locked) return <Banner icon={Lock}>Set by {chip.locked}. You can’t change it here.</Banner>
   if (chip?.branch) return <Banner icon={ArrowUpRight}>Working out of branch</Banner>
-  if (chip?.outOfUnit) return <Banner icon={ArrowUpRight}>Working out of unit</Banner>
+  if (chip?.outOfUnit) return <Banner icon={ArrowUpRight}>{chip.unit ? `Working for ${chip.unit} (out of unit)` : 'Working out of unit'}</Banner>
   return null
 }
 

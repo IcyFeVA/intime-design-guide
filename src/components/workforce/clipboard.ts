@@ -1,6 +1,6 @@
 import { formatHeader, type Chip } from '../schedule/data'
 import { dayKey, shortName, type WorkforceMember } from './data'
-import { assignDay, type GridModel } from './model'
+import { assignDay, blockAt, type GridModel } from './model'
 import type { CellRef } from './useGridSelection'
 
 /* ------------------------------------------------------------------ */
@@ -20,7 +20,7 @@ export interface ScheduleClipboard {
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 /** People in grid order (their first line) */
-const peopleOf = (model: GridModel) => model.rows.flatMap((row) => (row.kind === 'member' && row.line === 0 ? [row.member] : []))
+const peopleOf = (model: GridModel) => model.rows.flatMap((row) => (row.kind === 'member' && row.line === 0 && !row.guest ? [row.member] : []))
 
 /** The selected person-days and the lines selected on each */
 function personDays(model: GridModel, cells: CellRef[]) {
@@ -32,8 +32,9 @@ function personDays(model: GridModel, cells: CellRef[]) {
     if (row?.kind !== 'member') continue
     const key = dayKey(row.member.id, cell.day)
     const entry = byDay.get(key) ?? { member: row.member, day: cell.day, lines: [], chips: [] }
-    entry.lines.push(row.line)
-    const chip = row.cells[model.days.indexOf(cell.day)]
+    const index = model.days.indexOf(cell.day)
+    entry.lines.push(blockAt(row, index) ?? row.line)
+    const chip = row.cells[index]
     if (chip) entry.chips.push(chip)
     byDay.set(key, entry)
   }

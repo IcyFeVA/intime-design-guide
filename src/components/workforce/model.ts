@@ -42,6 +42,12 @@ export type GridRow =
     held: (Attachments | null)[]
     /** Per day: the warnings about this line's cell (see `dayWarnings`), joined for its label, or null */
     warnings: (string | null)[]
+    /**
+     * Set on a row for someone from another watch who works for this one (out of unit) in the range: `home` is their
+     * own watch, and `blocks` gives, per day, which of the person's cells this line shows (null: none). Only those
+     * cells show, as ordinary assignments here; the name is striped.
+     */
+    guest?: { home: Watch; blocks: (number | null)[] }
   }
 
 /** Key of the date row in the selection hook: its cells select a day, the corner selects everything */
@@ -81,7 +87,24 @@ export interface GridModelInput {
 }
 
 export const memberRowKey = (memberId: string, line: number) => `m:${memberId}:${line}`
-const fallbackRow = (row: string) => (/^m:.+:[1-9]\d*$/.test(row) ? row.replace(/:\d+$/, ':0') : null)
+const guestRowKey = (watch: WatchId, memberId: string, line: number) => `g:${watch}:${memberId}:${line}`
+/** A person's extra line falls back to their first; a guest row (gone once the cell is back in its unit) to their own row */
+const fallbackRow = (row: string) => {
+  const guest = /^g:[^:]+:(.+):\d+$/.exec(row)
+  if (guest) return memberRowKey(guest[1], 0)
+  return /^m:.+:[1-9]\d*$/.test(row) ? row.replace(/:\d+$/, ':0') : null
+}
+
+/** The person's cell a member row shows on a day (index into `member.chips(day)`), or null */
+export const blockAt = (row: Extract<GridRow, { kind: 'member' }>, index: number) => (row.guest ? row.guest.blocks[index] : row.line)
+
+/** A cell as a guest row shows it: an ordinary assignment of this unit (the name carries the stripes) */
+const asGuest = (chip: Chip): Chip => {
+  const next = { ...chip }
+  delete next.outOfUnit
+  delete next.unit
+  return next
+}
 
 export function buildGridModel({ watches, days, collapsed, staffingCollapsed, sort, direction, filter, openEdits }: GridModelInput): GridModel {
   const rows: GridRow[] = []
@@ -95,8 +118,13 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
   for (const watch of watches) {
     const members = sortWorkforce(watch.members, sort, direction).filter((member) =>
       filter === 'all' || (filter === 'supervisors' ? member.supervisor : days.some((day) => member.chips(day).length > 0)))
+    // People from other watches who work for this one (out of unit) on a day in the range, with those cells per day
+    const guests = watches.filter((other) => other.id !== watch.id).flatMap((home) => sortWorkforce(home.members, sort, direction).flatMap((member) => {
+      const blocks = days.map((day) => member.chips(day).flatMap((chip, index) => (chip.outOfUnit && chip.unit === watch.unit && !chip.branch ? [index] : [])))
+      return blocks.some((list) => list.length) ? [{ home, member, blocks }] : []
+    }))
     const expanded = !collapsed.has(watch.id)
-    rows.push({ kind: 'group', key: `group:${watch.id}`, watch, expanded, count: members.length })
+    rows.push({ kind: 'group', key: `group:${watch.id}`, watch, expanded, count: members.length + guests.length })
     if (!expanded) continue
 
     const staffingExpanded = !staffingCollapsed.has(watch.id)
@@ -125,6 +153,31 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
         rows.push({ kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells, shown, held, warnings })
       }
     }
+
+    for (const { home, member, blocks } of guests) {
+      const chipsByDay = days.map((day) => member.chips(day))
+      const warningsByDay = days.map((day) => dayWarnings(member, day))
+      const leaveByDay = chipsByDay.map(allDayLeaveOver)
+      const lines = Math.max(...blocks.map((list) => list.length))
+      for (let line = 0; line < lines; line += 1) {
+        const at = blocks.map((list) => list[line] ?? null)
+        const cells = at.map((block, index) => (block === null ? null : chipsByDay[index][block]))
+        const shown = cells.map((chip, index) => {
+          if (!chip) return null
+          const guest = asGuest(chip)
+          return leaveByDay[index] ? onLeaveChip(guest, leaveByDay[index]) : guest
+        })
+        const warnings = at.map((block, index) => {
+          if (block === null) return null
+          const titles = warningsByDay[index].filter((warning) => warning.blocks.includes(block)).map((warning) => warning.title)
+          return titles.length ? titles.join('; ') : null
+        })
+        rows.push({
+          kind: 'member', key: guestRowKey(watch.id, member.id, line), watch, member, line, overflow: line > 0, cells, shown,
+          held: days.map(() => null), warnings, guest: { home, blocks: at },
+        })
+      }
+    }
   }
 
   const underAlerts = watches.flatMap((watch) => days.flatMap((day) => {
@@ -135,7 +188,7 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
   const byKey = new Map(rows.map((row) => [row.key, row]))
   const groups = new Map<string, string[]>()
   for (const row of rows) {
-    const id = row.kind === 'member' ? `m:${row.member.id}` : row.kind === 'open' ? 'open' : row.key
+    const id = row.kind === 'member' ? (row.guest ? `g:${row.watch.id}:${row.member.id}` : `m:${row.member.id}`) : row.kind === 'open' ? 'open' : row.key
     groups.set(id, [...(groups.get(id) ?? []), row.key])
   }
   const groupOf = new Map<string, string[]>()
@@ -157,7 +210,8 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
       const row = byKey.get(key)
       const index = dayIndex.get(day)
       if (!row || index === undefined) return false
-      if (row.kind === 'member') return row.line === 0 || row.cells[index] !== null
+      // A guest row shows only the cells worked for this unit: its empty days belong to the person's own row
+      if (row.kind === 'member') return (row.line === 0 && !row.guest) || row.cells[index] !== null
       if (row.kind === 'open') return row.cells[index] !== null
       return false
     },
@@ -358,7 +412,10 @@ export function panelItem(model: GridModel, row: string, day: number): PanelItem
     return shift ? { kind: 'open-shift', key, day, shift } : null
   }
   if (gridRow.kind === 'member') {
-    const { member, watch, line } = gridRow
+    const { member } = gridRow
+    // A guest row edits the person's day as their own watch has it; `line` is the cell it shows
+    const watch = gridRow.guest?.home ?? gridRow.watch
+    const line = blockAt(gridRow, index) ?? 0
     return { kind: 'day', key, day, member, watch, blocks: member.chips(day), line, chip: gridRow.cells[index], held: member.dayAttachments(day) }
   }
   return null

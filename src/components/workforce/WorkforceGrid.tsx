@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react'
 import { useElementSize, useMergedRef, useReducedMotion } from '@mantine/hooks'
-import { Badge, CloseButton, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core'
+import { Badge, CloseButton, TextInput, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { ChevronDown, Megaphone, Plus, Search, ShieldCheck, Triangle, TriangleAlert } from 'lucide-react'
 import ShiftChip from '../schedule/ShiftChip'
 import { BodiesValue, HoursValue, TimeOfDayBar } from '../schedule/Coverage'
@@ -262,7 +262,7 @@ export default function WorkforceGrid({
   const activeRow = active ? model.byKey.get(active.row) : undefined
   const activeDay = activeRow && (activeRow.kind === 'member' || activeRow.kind === 'open') ? active?.day ?? null : null
   const reduceMotion = useReducedMotion()
-  const foundRow = found ? model.rows.find((row) => row.kind === 'member' && row.line === 0 && row.member.id === found)?.key : undefined
+  const foundRow = found ? model.rows.find((row) => row.kind === 'member' && row.line === 0 && !row.guest && row.member.id === found)?.key : undefined
 
   // Find in schedule: center the person's first line in the scroller (below the pinned header rows)
   useEffect(() => {
@@ -395,12 +395,14 @@ export default function WorkforceGrid({
         const rowActive = active?.row === row.key && activeDay !== null
         const rowSelected = selection.isRowSelected(row.key)
         const isFound = member.id === found || undefined
+        const guest = row.guest ? `, out of unit, from ${row.guest.home.unit}` : ''
         return (
           <div role="row" className={classes.row} key={row.key}>
             {row.line === 0 ? (
               <div
                 role="rowheader"
                 className={classes.label}
+                data-guest={row.guest ? '' : undefined}
                 data-row-header=""
                 data-active={rowActive || undefined}
                 data-selected={rowSelected || undefined}
@@ -409,10 +411,12 @@ export default function WorkforceGrid({
                 data-day="label"
                 {...esc}
                 tabIndex={selection.isTabStop(row.key, null) ? 0 : -1}
-                aria-label={`${name}, ${rankLabels[member.rank]}${member.supervisor ? ', supervisor' : ''}`}
+                aria-label={`${name}, ${rankLabels[member.rank]}${member.supervisor ? ', supervisor' : ''}${guest}`}
               >
                 <span className={classes.nameButton}>
-                  <span className={classes.name}>{name}</span>
+                  {row.guest
+                    ? <Tooltip label={`Out of unit, from ${row.guest.home.unit}`}><span className={classes.name}>{name}</span></Tooltip>
+                    : <span className={classes.name}>{name}</span>}
                   {member.rank !== 'PO' && <Badge size="xs" radius="xs" variant="default" className={classes.rank} aria-hidden="true">{member.rank}</Badge>}
                   {member.supervisor && (
                     <ShieldCheck size={15} strokeWidth={1.75} className={classes.supervisor} aria-hidden="true" />
@@ -424,6 +428,7 @@ export default function WorkforceGrid({
                 role="rowheader"
                 className={classes.label}
                 data-overflow=""
+                data-guest={row.guest ? '' : undefined}
                 data-row-header=""
                 data-active={rowActive || undefined}
                 data-selected={rowSelected || undefined}
@@ -433,7 +438,7 @@ export default function WorkforceGrid({
                 {...esc}
                 tabIndex={selection.isTabStop(row.key, null) ? 0 : -1}
               >
-                <VisuallyHidden>{name}, additional assignments</VisuallyHidden>
+                <VisuallyHidden>{name}, additional assignments{guest}</VisuallyHidden>
               </div>
             )}
             {row.shown.map((chip, index) => (
