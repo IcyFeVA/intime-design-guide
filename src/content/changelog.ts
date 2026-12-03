@@ -10,6 +10,11 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-03',
+    page: null,
+    summary: 'The Work in Progress group in the navigation is now called Q2.',
+  },
+  {
     date: '2026-12-02',
     page: '/patterns/employee-view',
     summary: 'Approvals counts and shows only the requests of the person on screen.',

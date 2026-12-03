@@ -6,7 +6,7 @@ import {
 import type { PageDef, PageGroup } from './types'
 import { isHiddenSection } from './flags'
 
-export const pageGroups: PageGroup[] = ['Getting started', 'Foundations', 'Components', 'MVP', 'Work in Progress', 'Resources']
+export const pageGroups: PageGroup[] = ['Getting started', 'Foundations', 'Components', 'MVP', 'Q2', 'Resources']
 
 /** Sections in page order. A third item `'group'` marks a group heading; the sections after it belong to it. */
 const s = (...items: ([string, string] | [string, string, 'group'])[]) =>
@@ -130,7 +130,7 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/LocationView')),
   },
   {
-    path: '/patterns/workforce-scheduling', title: 'Work Scheduling', group: 'Work in Progress', icon: Grid3x3, status: 'confirmed', updated: '2026-12-02',
+    path: '/patterns/workforce-scheduling', title: 'Work Scheduling', group: 'Q2', icon: Grid3x3, status: 'confirmed', updated: '2026-12-02',
     description: 'The scheduler’s grid: open shifts, watches with their staffing, and people’s shifts. Select cells like in a spreadsheet and edit them in a panel beside the grid.',
     keywords: ['work scheduling', 'workforce scheduling', 'workforce', 'scheduling', 'scheduler', 'grid', 'select', 'multi-select', 'range', 'drag', 'spreadsheet', 'excel', 'bulk edit', 'several cells', 'assign to all', 'change fields', 'delete all', 'assign', 'assign mode', 'copy shift', 'fill open shift', 'fill', 'auto fill', 'find list', 'candidates', 'copy', 'paste', 'clipboard', 'reassign', 'move assignment', 'warning', 'hours cap', 'overtime cap', 'minimum rest', 'qualification', 'certification', 'double booked', 'open shift', 'live shift', 'watch', 'day', 'swing', 'night', 'staffing', 'supervisors', 'details panel', 'editing', 'new activity', 'segment', 'assignment', 'autosave', 'undo', 'typing times', 'time entry', '24-hour', 'time format', 'actual times', 'punch', 'punch in', 'punch out', 'clock in', 'clock out', 'late punch', 'early punch', 'punch acceptance interval', 'threshold', 'bank time', 'leave', 'partial leave', 'sick', 'all day', 'out of unit', 'out of branch', 'another precinct', 'read-only', 'locked', 'court date', 'employee search', 'attachments', 'tags', 'assets', 'vehicle', 'radio', 'body camera', 'tasks', 'note', 'density', 'detailed', 'compact', 'stacked', 'day view', 'responsive', 'screen size', 'resolution', 'mini', 'column width', 'fit to width', 'horizontal scroll'],
     sections: s(
@@ -142,7 +142,7 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/WorkforceScheduling')),
   },
   {
-    path: '/patterns/employee-view', title: 'Employee View', group: 'Work in Progress', icon: UserRound, status: 'confirmed', updated: '2026-12-02',
+    path: '/patterns/employee-view', title: 'Employee View', group: 'Q2', icon: UserRound, status: 'confirmed', updated: '2026-12-02',
     description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. Edits work as in Work Scheduling.',
     keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'weekly hours', 'hours cap', 'employee picker', 'approvals', 'requests', 'pending requests', 'approval count', 'their requests'],
     sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['editing', 'Selecting and editing'], ['requests', 'Requests for this person'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),

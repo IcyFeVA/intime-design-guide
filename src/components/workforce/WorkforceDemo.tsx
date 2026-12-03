@@ -369,7 +369,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       const member = members.get(id)
       if (!member) return
       if (!onEmployees) {
-        setHint(`View schedule opens ${shortName(member)} in Employee View, a week per row. That view has its own page under Work in Progress.`)
+        setHint(`View schedule opens ${shortName(member)} in Employee View, a week per row. That view has its own page under Q2.`)
         return
       }
       const day = content.mode === 'single' && content.kind === 'day' && content.member.id === id ? content : null
