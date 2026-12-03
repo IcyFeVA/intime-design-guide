@@ -4,6 +4,7 @@
 - This is the InTime (intime.com) design guide for a police and fire workforce scheduling web app. It is iterated from Figma frames.
 - Build with Mantine components and Lucide React icons, the same stack as the product.
 - All schedule data is illustrative mock data. Do not add persistence, network requests, or authentication.
+- `intime-newweb-brief.md` explains the project to people joining it: what InTime's new web app ("newweb") is, who uses it, what the guide covers and how it's built. Keep it current when pages, groups, roles or the Figma workflow change.
 
 ## Content Model
 - Token values live only in `src/tokens/*`. `src/theme.ts` derives the Mantine theme from them.
