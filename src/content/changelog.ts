@@ -11,6 +11,11 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    page: null,
+    summary: 'Target resolution button on the desktop demos of Team View, Location View, Calendar, Approvals, Vacation Bidding and Shift Bidding, as on Work Scheduling: full screen, but no wider than 1512px.',
+  },
+  {
+    date: '2026-12-03',
     page: '/patterns/employee-view',
     summary: 'Employee View gets the View menu and densities, like Work Scheduling and Activity View.',
     changes: [

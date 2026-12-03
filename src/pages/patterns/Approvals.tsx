@@ -7,6 +7,7 @@ import Preview from '../../components/Preview'
 import DoDont from '../../components/DoDont'
 import PropsTable from '../../components/PropsTable'
 import { DesktopDemoFrame, MobileStage, PhoneFrame } from '../../components/schedule/ScheduleChrome'
+import { TARGET_WIDTH } from '../../tokens/workforce'
 import {
   ApprovalActions, ApprovalActionsSheet, ApprovalChain, ApprovalDetail, ApprovalFilters, ApprovalListItems, ApprovalTabs, BackToList,
   ListSwitch, SortControl, VisibilityModal,
@@ -36,6 +37,7 @@ function DesktopDemo() {
         nav={{ roles: ['employee', 'scheduler'], defaultRole: 'scheduler', defaultActive: 'approvals' }}
         tabs={<ApprovalTabs kind={state.kind} requests={state.requests} onChange={state.setKind} />}
         status={state.hint ?? STATUS}
+        targetWidth={TARGET_WIDTH}
         onReset={state.reset}
         toolbar={<ApprovalFilters state={state} />}
       >

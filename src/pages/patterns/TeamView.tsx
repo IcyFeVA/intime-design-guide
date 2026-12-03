@@ -14,6 +14,7 @@ import ShiftChip, { ExpiredMark } from '../../components/schedule/ShiftChip'
 import StatusBadge from '../../components/StatusBadge'
 import { BodiesValue, HoursValue, TimeOfDayBar } from '../../components/schedule/Coverage'
 import { CoWorkerSearch, DesktopDemoFrame, MobileDemoFrame, PickerMenu, RangeStepper, ToolbarDivider } from '../../components/schedule/ScheduleChrome'
+import { TARGET_WIDTH } from '../../tokens/workforce'
 import { FilterSheet, type MobileFilters, type SortDirection } from '../../components/schedule/FilterSheet'
 import { SortModal } from '../../components/sort/SortModal'
 import { teamSections } from '../../components/schedule/sections'
@@ -110,6 +111,7 @@ function DesktopDemo() {
         view="unit"
         nav={{ withTooltips: false }}
         status={hint ?? 'Preview only. “Today” is Friday, June 5, 2026 in this demo.'}
+        targetWidth={TARGET_WIDTH}
         onReset={reset}
         toolbar={
           <>

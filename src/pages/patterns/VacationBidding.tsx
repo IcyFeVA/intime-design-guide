@@ -8,6 +8,7 @@ import PropsTable from '../../components/PropsTable'
 import CopyValue from '../../components/CopyValue'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import { DesktopDemoFrame } from '../../components/schedule/ScheduleChrome'
+import { TARGET_WIDTH } from '../../tokens/workforce'
 import VacationBiddingWorkspace, { BidFilters, SignUpTabs } from '../../components/vacation-bidding/VacationBidding'
 import { useVacationBidding } from '../../components/vacation-bidding/useVacationBidding'
 import { bidModes, bidStates, biddingTokens, leaveTypes, teamBidStatuses } from '../../tokens/bidding'
@@ -51,6 +52,7 @@ function DesktopDemo() {
             {state.nextStep === 'decide' && <Button variant="subtle" color="gray" size="compact-xs" leftSection={<Gavel size={14} />} onClick={state.decide}>Scheduler decides</Button>}
           </>
         }
+        targetWidth={TARGET_WIDTH}
         onReset={state.reset}
         toolbar={<BidFilters state={state} />}
       >

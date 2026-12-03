@@ -11,6 +11,7 @@ import MobileSchedule from '../../components/schedule/MobileSchedule'
 import ShiftChip from '../../components/schedule/ShiftChip'
 import LocationPath from '../../components/schedule/LocationPath'
 import { CoWorkerSearch, DesktopDemoFrame, MobileDemoFrame, PickerMenu, RangeStepper, ToolbarDivider } from '../../components/schedule/ScheduleChrome'
+import { TARGET_WIDTH } from '../../tokens/workforce'
 import { useCoverageDrawer } from '../../components/schedule/useCoverageDrawer'
 import { CoverageDrawerSpecimen } from '../../components/schedule/ScheduleDetails'
 import { FilterSheet } from '../../components/schedule/FilterSheet'
@@ -64,6 +65,7 @@ function DesktopDemo() {
         view="location"
         nav={{ withTooltips: false }}
         status={hint ?? 'Preview only. “Today” is Friday, June 5, 2026 in this demo.'}
+        targetWidth={TARGET_WIDTH}
         onReset={reset}
         toolbar={
           <>

@@ -9,6 +9,7 @@ import DoDont from '../../components/DoDont'
 import CopyValue from '../../components/CopyValue'
 import PropsTable from '../../components/PropsTable'
 import { DesktopDemoFrame, MobileDemoBar, MobileStage, PhoneFrame, PickerMenu, ToolbarDivider } from '../../components/schedule/ScheduleChrome'
+import { TARGET_WIDTH } from '../../tokens/workforce'
 import { formatFullDate, dayOf } from '../../components/schedule/data'
 import { AddMenu, AgendaView, CalendarLegend, EventChip, HolidayLabel, MonthView, SignUpsChip, TimeGridView, type CalendarViewProps } from '../../components/calendar/CalendarViews'
 import { CalendarStepper, CalendarViewMenu, MapButton } from '../../components/calendar/CalendarToolbar'
@@ -53,6 +54,7 @@ function DesktopDemo() {
         nav={{ roles: ['employee', 'scheduler'], defaultRole: 'employee', defaultActive: 'calendar', withTooltips: false }}
         actions={<AddMenu onPick={() => addTask(MOCK_TODAY)}><Button leftSection={<Plus size={18} />}>Add</Button></AddMenu>}
         status={hint ?? STATUS}
+        targetWidth={TARGET_WIDTH}
         onReset={reset}
         toolbar={
           <>
