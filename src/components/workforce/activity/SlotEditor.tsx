@@ -98,30 +98,36 @@ function candidateOptions(candidates: SlotCandidate[]) {
  * blank cell in Work Scheduling (segments, times, fields), then Assign. Several places: pick someone and Assign to all
  * of them; they're moved from what they work then, and places on days they're on leave or locked are skipped.
  */
-export function SlotEditor({ slots, people, onEdit, onStatus, onPreview, onAssigned }: {
+export function SlotEditor(props: {
   slots: ActivitySlot[]
   /** Everyone, as edited */
   people: WorkforceMember[]
+  /** Who the place starts with: the last person selected, when they can take it */
+  defaultEmployee?: string | null
+  /** Someone was picked (null: cleared) */
+  onPick?: (id: string | null) => void
   onEdit: (commit: EditCommit) => void
   onStatus: (text: string) => void
   onPreview: Preview
   /** After Assign: select the new cell */
   onAssigned: (to: Assigned) => void
 }) {
-  return slots.length === 1
-    ? <OneSlot slot={slots[0]} people={people} onEdit={onEdit} onStatus={onStatus} onPreview={onPreview} onAssigned={onAssigned} />
-    : <SeveralSlots slots={slots} people={people} onEdit={onEdit} onStatus={onStatus} onPreview={onPreview} onAssigned={onAssigned} />
+  return props.slots.length === 1 ? <OneSlot {...props} slot={props.slots[0]} /> : <SeveralSlots {...props} />
 }
 
-function OneSlot({ slot, people, onEdit, onStatus, onPreview, onAssigned }: Omit<Parameters<typeof SlotEditor>[0], 'slots'> & { slot: ActivitySlot }) {
+function OneSlot({ slot, people, defaultEmployee, onPick, onEdit, onStatus, onPreview, onAssigned }: Parameters<typeof SlotEditor>[0] & { slot: ActivitySlot }) {
   const [draft, setDraft] = useState(() => slotDraft(slot))
   const [branch, setBranch] = useState<string | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
   const shift = asShift(draft, slot)
   const { code, start, end } = shift
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `shift` is rebuilt each render; its code and times are what count
   const candidates = useMemo(() => slotCandidates(shift, people), [code, start, end, people])
   const byId = new Map(candidates.map((candidate) => [candidate.member.id, candidate]))
+  const [picked, setPicked] = useState<string | null>(() => {
+    const last = defaultEmployee ? byId.get(defaultEmployee) : undefined
+    return last && (last.group !== 'busy' || last.moves) ? last.member.id : null
+  })
+  const pick = (id: string | null) => { setPicked(id); onPick?.(id) }
   const chosen = picked ? byId.get(picked) : undefined
   const ready = !!chosen && (chosen.group !== 'busy' || !!chosen.moves) && draftReady(draft)
 
@@ -151,7 +157,7 @@ function OneSlot({ slot, people, onEdit, onStatus, onPreview, onAssigned }: Omit
           <EmployeeRow
             value={picked}
             day={slot.day}
-            onChange={setPicked}
+            onChange={pick}
             options={candidateOptions(candidates)}
             detail={(id) => {
               const candidate = byId.get(id)
@@ -188,8 +194,7 @@ function OneSlot({ slot, people, onEdit, onStatus, onPreview, onAssigned }: Omit
   )
 }
 
-function SeveralSlots({ slots, people, onEdit, onStatus, onPreview, onAssigned }: Parameters<typeof SlotEditor>[0]) {
-  const [picked, setPicked] = useState<string | null>(null)
+function SeveralSlots({ slots, people, defaultEmployee, onPick, onEdit, onStatus, onPreview, onAssigned }: Parameters<typeof SlotEditor>[0]) {
   // Per person: on how many of the places they'd be moved from another assignment, and on how many they can't be placed
   const candidates = useMemo(() => {
     const per = slots.map((slot) => slotCandidates(asShift(slotDraft(slot), slot), people))
@@ -202,6 +207,11 @@ function SeveralSlots({ slots, people, onEdit, onStatus, onPreview, onAssigned }
     })
   }, [slots, people])
   const byId = new Map(candidates.map((candidate) => [candidate.member.id, candidate]))
+  const [picked, setPicked] = useState<string | null>(() => {
+    const last = defaultEmployee ? byId.get(defaultEmployee) : undefined
+    return last && last.blocked < slots.length ? last.member.id : null
+  })
+  const pick = (id: string | null) => { setPicked(id); onPick?.(id) }
   const options = [
     { group: 'Available for all', items: candidates.filter((c) => !c.blocked && !c.moves) },
     { group: 'Busy on some of them', items: candidates.filter((c) => (c.blocked || c.moves) && c.blocked < slots.length) },
@@ -257,7 +267,7 @@ function SeveralSlots({ slots, people, onEdit, onStatus, onPreview, onAssigned }
           <EmployeeRow
             value={picked}
             day={slots[0].day}
-            onChange={setPicked}
+            onChange={pick}
             options={options}
             detail={(id) => {
               const candidate = byId.get(id)

@@ -18,6 +18,7 @@ export const changelog: ChangelogEntry[] = [
       'Some locations need no one on some days (Sector B’s day patrol at weekends, Sector C’s swing patrol on Sundays, Sector D’s night patrol Monday to Thursday). Their cells are plain empty places: not understaffed, but someone can still be assigned.',
       'The table of places each location needs lists these days.',
       'The Legend leaves out Locked, Task or note, Open shift and Live shift, which this view doesn’t show.',
+      'An empty place starts with the last person you selected or picked, when they can take it. Pick someone else, or clear the field, as before.',
     ],
   },
   {

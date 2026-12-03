@@ -303,6 +303,10 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
   const scheduleContent = useMemo(() => panelContent(activeModel, active.ordered), [activeModel, active.ordered])
   const content = onActivities ? activityContent.content : scheduleContent
   const slots = onActivities && content.mode === 'none' ? activityContent.slots : []
+  // Activity View: the last person selected (their cell, or picked for a place) is who an empty place starts with
+  const [lastEmployee, setLastEmployee] = useState<string | null>(null)
+  const selectedEmployee = onActivities && content.mode === 'single' && content.kind === 'day' ? content.member.id : null
+  if (selectedEmployee && selectedEmployee !== lastEmployee) setLastEmployee(selectedEmployee)
 
   // The context menu's title: what it acts on, from the selection as it is now
   const menuTitle = (() => {
@@ -507,7 +511,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setHeader(DEFAULT_HEADER_LAYOUT); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
     setClipboard(null); setFillTarget(null); setReveal(null)
     setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
-    setActivityType(DEFAULT_ACTIVITY_FILTER); setActivityCollapsed(new Set()); activitySelection.reset()
+    setActivityType(DEFAULT_ACTIVITY_FILTER); setActivityCollapsed(new Set()); setLastEmployee(null); activitySelection.reset()
   }
 
   return (
@@ -765,6 +769,8 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
                       <SlotEditor
                         slots={slots}
                         people={editedMembers}
+                        defaultEmployee={lastEmployee}
+                        onPick={(id) => id && setLastEmployee(id)}
                         onEdit={schedule.commit}
                         onStatus={setHint}
                         onPreview={preview}
