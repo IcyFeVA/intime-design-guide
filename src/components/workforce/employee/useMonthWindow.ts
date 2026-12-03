@@ -18,7 +18,11 @@ interface Window {
   latest: number
 }
 
-type Target = { kind: 'month'; month: number } | { kind: 'week'; monday: number; align: 'start' | 'nearest' }
+type Target =
+  | { kind: 'month'; month: number }
+  | { kind: 'week'; monday: number; align: 'start' | 'nearest' }
+  /** Keep this week where it is on screen (`offset` from the scroller's top) while the rows change height */
+  | { kind: 'hold'; monday: number; offset: number }
 
 const initial = (start: number): Window => ({ from: start - 1, to: start + 1, earliest: start - AUTO_LOAD_MONTHS, latest: start + AUTO_LOAD_MONTHS })
 
@@ -104,7 +108,8 @@ export function useMonthWindow(start: number) {
         pending.current = null
         const header = headerHeight(scroller)
         const offset = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-        if (target.kind === 'month' || target.align === 'start') {
+        if (target.kind === 'hold') scroller.scrollTop += offset - target.offset
+        else if (target.kind === 'month' || target.align === 'start') {
           scroller.scrollTop += offset - header
           // Not enough below yet to bring it to the top: try again once the next month has loaded
           const stuck = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 && el.getBoundingClientRect().top - scroller.getBoundingClientRect().top > header + 1
@@ -155,6 +160,15 @@ export function useMonthWindow(start: number) {
     jumpToMonth: (month: number) => reach(month, { kind: 'month', month }),
     /** Scrolls the day's week to the top (`start`) or just into view (`nearest`) */
     showDay: (day: number, align: 'start' | 'nearest' = 'nearest') => reach(weekMonth(day), { kind: 'week', monday: startOfWeek(day), align }),
+    /** Call before the rows change height (another density): the week on top stays where it is */
+    keepPlace: () => {
+      const scroller = scrollerEl.current
+      if (!scroller) return
+      const top = scroller.getBoundingClientRect().top
+      const header = headerHeight(scroller)
+      const week = [...scroller.querySelectorAll<HTMLElement>('[data-week]')].find((el) => el.getBoundingClientRect().bottom - top > header)
+      if (week) pending.current = { kind: 'hold', monday: Number(week.dataset.week), offset: week.getBoundingClientRect().top - top }
+    },
     /** Spread on the scroller */
     scrollerProps: { ref: attach, onScroll },
     reset: () => {

@@ -41,6 +41,17 @@
   overscroll-behavior: contain;
   scroll-padding-top: var(--employee-header-height);
   background: var(--mantine-color-body);
+  /* Compact: one line, code and times */
+  --schedule-chip-height: 28px;
+}
+
+/* Detailed and Stacked use the grid's cell heights */
+.scroller[data-cells='detailed'] {
+  --schedule-chip-height: var(--workforce-detailed-chip-height);
+}
+
+.scroller[data-cells='stacked'] {
+  --schedule-chip-height: var(--workforce-stacked-chip-height);
 }
 
 .grid {
@@ -270,20 +281,6 @@
   .add {
     transition: none;
   }
-}
-
-/* Chips here are one line (28px): OT, OU and lock tags sit centered at the right instead of above the code */
-.slot [data-tagged][data-density] > span:not([aria-hidden]) {
-  padding-top: 0;
-}
-
-.slot [data-tagged][data-density] > span[data-last] {
-  padding-inline-end: 28px;
-}
-
-.slot [data-tagged][data-density] > span[aria-hidden] {
-  top: 50%;
-  transform: translateY(-50%);
 }
 
 /* The warning mark sits on the block's corner, clear of its code */

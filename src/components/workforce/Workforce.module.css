@@ -1243,6 +1243,25 @@
   --schedule-chip-height: var(--workforce-stacked-chip-height);
 }
 
+/* Employee View's Compact cells: code and times on one 28px line */
+.legendList[data-times][data-view='compact'] {
+  --schedule-chip-height: 28px;
+}
+
+/* One-line chips (Employee View's Compact cells and their legend): OT, OU and lock tags sit centered at the right instead of above the code */
+.oneLine [data-tagged][data-density] > span:not([aria-hidden]) {
+  padding-top: 0;
+}
+
+.oneLine [data-tagged][data-density] > span[data-last] {
+  padding-inline-end: 28px;
+}
+
+.oneLine [data-tagged][data-density] > span[aria-hidden] {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 .legendRow {
   display: flex;
   align-items: flex-start;

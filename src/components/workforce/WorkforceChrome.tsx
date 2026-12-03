@@ -198,13 +198,13 @@ export function WorkforceToolbar({
 }
 
 /**
- * Undo, the View menu (Sort, Collapse all, Density and Legend) and the panel toggle: the right side of the title row.
- * Without a density (Employee View) Legend stays an icon. `old` (demo-bar Header switch) shows each one as an icon.
+ * Undo, the View menu (Sort and Collapse all where the view has them, then Density), Legend and the panel toggle:
+ * the right side of the title row, the same in all three views. `old` (demo-bar Header switch) shows each one as an icon.
  */
 export function WorkforceViewActions({
-  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, layout = DEFAULT_HEADER_LAYOUT, legendOmit,
+  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, layout = DEFAULT_HEADER_LAYOUT, legendOmit, legendTimes,
 }: {
-  /** Missing (with `onDensity`): no density menu, e.g. on Employees, which has one layout */
+  /** Missing (with `onDensity`): no View menu */
   density?: ViewDensity
   onDensity?: (density: ViewDensity) => void
   panelOpen: boolean
@@ -221,6 +221,8 @@ export function WorkforceViewActions({
   layout?: HeaderLayout
   /** Legend rows this view can't show */
   legendOmit?: LegendKey[]
+  /** Legend's Compact cells show codes with times, as Employee View does */
+  legendTimes?: boolean
 }) {
   const icon = (label: string, Icon: typeof Search, onClick: () => void, disabled = false) => (
     <Tooltip label={label}>
@@ -239,7 +241,7 @@ export function WorkforceViewActions({
     <Group gap={8} wrap="nowrap">
       {undo}
       {onDensity && <ViewMenu density={density} onDensity={onDensity} onSort={onSort} allCollapsed={allCollapsed} onCollapseAll={onCollapseAll} />}
-      <WorkforceLegend view={density} omit={legendOmit} />
+      <WorkforceLegend view={density} omit={legendOmit} times={legendTimes} />
       <ToolbarDivider />
       {panel}
     </Group>
@@ -252,7 +254,7 @@ export function WorkforceViewActions({
         : icon('Collapse all', ChevronsDownUp, () => onCollapseAll(true)))}
       {onDensity && <DensityMenu value={density} onChange={onDensity} />}
       {icon(onUndo ? 'Undo' : 'Nothing to undo', Undo2, () => onUndo?.(), !onUndo)}
-      <WorkforceLegend view={density} omit={legendOmit} />
+      <WorkforceLegend view={density} omit={legendOmit} times={legendTimes} />
       <ActionIcon variant={panelOpen ? 'light' : 'default'} color={panelOpen ? 'intime' : undefined} size={36} aria-label="Details panel" aria-pressed={panelOpen} onClick={onTogglePanel}>
         {panelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
       </ActionIcon>

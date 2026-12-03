@@ -10,6 +10,7 @@ import StackedChip from './StackedChip'
 import { WithAttachmentMark } from './AttachmentMark'
 import DayNoteChip from './DayNoteChip'
 import { noAttachments } from './attachments'
+import { withTimes } from './employee/withTimes'
 import classes from './Workforce.module.css'
 
 const chips: Partial<Record<LegendKey, Chip>> = {
@@ -33,14 +34,14 @@ const openShift = (status: OpenShift['status']): OpenShift => ({
 })
 
 /** The real cell for a legend row, as the current view density draws it (Full layout). */
-function Specimen({ item, view }: { item: LegendKey; view: ViewDensity }) {
+function Specimen({ item, view, times = false }: { item: LegendKey; view: ViewDensity; times?: boolean }) {
   if (item === 'open' || item === 'live') {
     return <OpenShiftChip shift={openShift(item)} density={view === 'compact' ? 'comfortable' : view} />
   }
   if (item === 'warning') {
     return (
       <span className={classes.legendWarning}>
-        <Specimen item="scheduled" view={view} />
+        <Specimen item="scheduled" view={view} times={times} />
         <TriangleAlert size={16} strokeWidth={2} className={classes.warnMark} aria-hidden="true" />
       </span>
     )
@@ -51,24 +52,26 @@ function Specimen({ item, view }: { item: LegendKey; view: ViewDensity }) {
   if (item === 'attachments') {
     return (
       <span className={classes.legendWarning}>
-        <WithAttachmentMark attached><Specimen item="scheduled" view={view} /></WithAttachmentMark>
+        <WithAttachmentMark attached><Specimen item="scheduled" view={view} times={times} /></WithAttachmentMark>
       </span>
     )
   }
   const chip = chips[item]!
   if (view === 'detailed') return <DetailedChip chip={chip} />
   if (view === 'stacked') return <StackedChip chip={chip} />
-  return <ShiftChip chip={chip} interactive={false} tagLabels={SHOW_TAG_LABELS} />
+  return <ShiftChip chip={times ? withTimes(chip) : chip} interactive={false} tagLabels={SHOW_TAG_LABELS} />
 }
 
 /**
  * Legend button for the title row: a popover that explains each kind of cell, drawn in the current view density.
  */
-export default function WorkforceLegend({ view, position = 'bottom-end', omit }: {
+export default function WorkforceLegend({ view, position = 'bottom-end', omit, times = false }: {
   view: ViewDensity
   position?: 'bottom-end' | 'bottom-start'
-  /** Rows a view can't show, e.g. Activity View's `ACTIVITY_LEGEND_OMIT` */
+  /** Rows a view can't show: Activity View's `ACTIVITY_LEGEND_OMIT`, Employee View's `EMPLOYEE_LEGEND_OMIT` */
   omit?: LegendKey[]
+  /** Compact cells show codes with their times ("PatD 07–17"), as in Employee View */
+  times?: boolean
 }) {
   const label = viewDensities.find((item) => item.key === view)?.label
   return (
@@ -93,10 +96,10 @@ export default function WorkforceLegend({ view, position = 'bottom-end', omit }:
           <Text id="workforce-legend-title" fw={600}>Legend</Text>
           <Text size="sm" c="dimmed">Cells as the {label} view shows them</Text>
         </div>
-        <dl className={classes.legendList} data-view={view}>
+        <dl className={`${classes.legendList}${times ? ` ${classes.oneLine}` : ''}`} data-view={view} data-times={times || undefined}>
           {legendItems.filter((item) => !omit?.includes(item.key)).map((item) => (
             <div className={classes.legendRow} key={item.key}>
-              <dt className={classes.legendSpecimen}><Specimen item={item.key} view={view} /></dt>
+              <dt className={classes.legendSpecimen}><Specimen item={item.key} view={view} times={times} /></dt>
               <dd className={classes.legendText}>
                 <Text size="sm" fw={600}>{item.label}</Text>
                 <Text size="xs" c="dimmed">{item.meaning}</Text>

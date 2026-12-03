@@ -142,9 +142,9 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/WorkforceScheduling')),
   },
   {
-    path: '/patterns/employee-view', title: 'Employee View', group: 'Q2', icon: UserRound, status: 'confirmed', updated: '2026-12-02',
+    path: '/patterns/employee-view', title: 'Employee View', group: 'Q2', icon: UserRound, status: 'confirmed', updated: '2026-12-03',
     description: 'One person’s schedule as a calendar, a week per row, with their weekly hours. Edits work as in Work Scheduling.',
-    keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'weekly hours', 'hours cap', 'employee picker', 'approvals', 'requests', 'pending requests', 'approval count', 'their requests'],
+    keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'weekly hours', 'hours cap', 'employee picker', 'approvals', 'requests', 'pending requests', 'approval count', 'their requests', 'view menu', 'density', 'compact', 'detailed', 'stacked', 'legend'],
     sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['editing', 'Selecting and editing'], ['requests', 'Requests for this person'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
     component: lazy(() => import('../pages/patterns/EmployeeView')),
   },

@@ -18,7 +18,7 @@ import { activityLabel, activityWatches, codesUnder, DEFAULT_ACTIVITY_FILTER, fi
 import { activityPanel, buildActivityModel } from './activity/model'
 import { SlotEditor } from './activity/SlotEditor'
 import {
-  ACTIVITY_LEGEND_OMIT, DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
+  ACTIVITY_LEGEND_OMIT, EMPLOYEE_LEGEND_OMIT, DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
   type WorkforceRange,
 } from '../../tokens/workforce'
 import {
@@ -581,9 +581,13 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
         />
       ) : onEmployees ? (
         <WorkforceViewActions
+          density={view}
+          onDensity={(density) => { months.keepPlace(); setView(density) }}
           panelOpen={panelOpen}
           onTogglePanel={() => (panelOpen ? closePanel() : setPanelOpen(true))}
           onUndo={schedule.canUndo ? schedule.undo : undefined}
+          legendOmit={EMPLOYEE_LEGEND_OMIT}
+          legendTimes
         />
       ) : (
         <WorkforceViewActions
@@ -714,6 +718,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
                   member={employeeMember}
                   model={employeeModel}
                   selection={calendarSelection}
+                  view={view}
                   today={MOCK_TODAY}
                   contextMenu={{ title: menuTitle, onPreview: preview, onCopy: copy, onPaste: paste }}
                   assigning={!!assign}

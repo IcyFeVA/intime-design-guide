@@ -113,6 +113,9 @@ export const legendItems: { key: LegendKey; label: string; meaning: string; stat
 /** Legend rows Activity View leaves out: it has no days without an assignment, no open or live shifts and no locked assignments. */
 export const ACTIVITY_LEGEND_OMIT: LegendKey[] = ['locked', 'dayNote', 'open', 'live']
 
+/** Legend rows Employee View leaves out: it shows one person, so no open or live shifts. */
+export const EMPLOYEE_LEGEND_OMIT: LegendKey[] = ['open', 'live']
+
 /** What the grid's member and open-shift cells show: codes (Team View's cells), names and times, or bars. */
 export type CellView = 'codes' | 'detailed' | 'stacked'
 

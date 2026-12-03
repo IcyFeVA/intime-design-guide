@@ -31,7 +31,8 @@ export default function EmployeeView() {
       <Section id="reading" title="Reading the calendar" description="One person, a week per row, Monday to Sunday. Use it to see and plan someone’s months at once; use Work Scheduling to compare people on the same days.">
         <Stack gap={6}>
           <Point lead="Each day lists its assignments.">One block per assignment, with its code and times (“PatD 07–17”). A day with two assignments shows two blocks, one under the other. All-day leave shows just its code.</Point>
-          <Point lead="Blocks look as in Work Scheduling.">Same colors for kinds of work and leave, the same OT, out of unit and lock tags, the ⚠ for a warning and the folded corner for attachments.</Point>
+          <Point lead="Blocks look as in Work Scheduling.">Same colors for kinds of work and leave, the same OT, out of unit and lock tags, the ⚠ for a warning and the folded corner for attachments. A day with no assignment that holds a task or a note shows it muted, as in the grid.</Point>
+          <Point lead="The same View menu and Legend.">The title row has Undo, View, Legend and the panel toggle, as in Work Scheduling and Activity View. View switches the density: Compact (codes and times), Detailed (activity names and times, overtime split out) or Stacked (a bar per assignment). There are no watches here, so View has no Sort or Collapse all. Legend shows each kind of block as the current density draws it, without open and live shifts, which only the grid has.</Point>
           <Point lead="Hours on the right.">Each week’s worked hours. Over the {WEEKLY_HOURS_CAP}h weekly cap, the total turns amber with a ⚠; hover it for the cap.</Point>
           <Point lead="A summary for the month on top.">The line above the calendar names the person and their rank, then how many days of the top month they work and their hours: “Jun: 23 of 30 days scheduled · 228h”. It changes as another month reaches the top.</Point>
           <Point lead="Today and holidays.">Today’s date is highlighted. A holiday’s name sits beside its date. The first of each month shows the month (“Jul 1”).</Point>
@@ -98,6 +99,7 @@ export default function EmployeeView() {
           { prop: 'model', type: 'GridModel', description: 'buildGridModel with just this person (their watch, one member) over window.days: their lines and warnings, and what panelContent reads.' },
           { prop: 'selection', type: 'CalendarSelection', description: 'From useCalendarSelection({ slots }): slots are each day’s blocks (row = memberRowKey(id, line)) or its empty space, in date order. Ranges follow that order.' },
           { prop: 'contextMenu / assigning', type: 'GridMenuActions / boolean', description: 'As on WorkforceGrid.' },
+          { prop: 'view', type: "'compact' | 'detailed' | 'stacked'", default: "'compact'", description: 'The View menu’s density. Compact shows codes with times on one line (withTimes); Detailed and Stacked use DetailedChip and StackedChip, as in the grid. Call window.keepPlace() before changing it so the week on top stays put.' },
         ]} />
         <Text size="sm" c="dimmed" mt="sm">Months are indexes (year × 12 + month) in employee/months.ts. A week belongs to the month its Sunday is in, so each month starts with the week that holds its 1st.</Text>
       </Section>

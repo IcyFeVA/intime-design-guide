@@ -1,14 +1,18 @@
-import { memo, useMemo, type CSSProperties } from 'react'
+import { memo, useMemo } from 'react'
 import { Button, Tooltip, VisuallyHidden } from '@mantine/core'
 import { ChevronDown, ChevronUp, Plus, TriangleAlert } from 'lucide-react'
 import ShiftChip from '../../schedule/ShiftChip'
 import { HolidayLabel } from '../../calendar/CalendarViews'
 import { mockHolidays } from '../../calendar/events'
-import { dayNumber, describeChip, formatHeader, formatHours, formatMonthDay, segmentHours, type Chip } from '../../schedule/data'
-import { SHOW_TAG_LABELS } from '../../../tokens/workforce'
+import { dayNumber, describeChip, formatHeader, formatMonthDay, type Chip } from '../../schedule/data'
+import { withTimes } from './withTimes'
+import { SHOW_TAG_LABELS, cellViewFor, type CellView, type ViewDensity } from '../../../tokens/workforce'
 import GridContextMenu, { type GridMenuActions } from '../GridContextMenu'
 import { WithAttachmentMark } from '../AttachmentMark'
-import { attachmentSummary, attachmentsOf } from '../attachments'
+import DetailedChip from '../DetailedChip'
+import StackedChip from '../StackedChip'
+import DayNoteChip from '../DayNoteChip'
+import { attachmentSummary, attachmentsOf, type Attachments } from '../attachments'
 import { rankLabels, shortName, type WorkforceMember } from '../data'
 import type { GridModel } from '../model'
 import { WEEKLY_HOURS_CAP, workedHours } from '../warnings'
@@ -22,20 +26,15 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const holidays = new Map(mockHolidays.map((holiday) => [holiday.day, holiday]))
 const hoursText = (hours: number) => `${Math.round(hours * 10) / 10}h`
 
-/** Codes with their times ("PatD 06–16"), as there is room for them. All-day leave keeps just its code. */
-const withTimes = (chip: Chip): Chip => ({
-  ...chip,
-  segments: chip.segments.map((segment) => {
-    const { start, end } = segmentHours(segment)
-    return end - start >= 24 ? segment : { ...segment, label: `${segment.label ?? segment.code} ${formatHours(start, end, true)}` }
-  }),
-})
-
 interface SlotProps {
   row: string
   day: number
   chip: Chip | null
+  /** Tasks or a note on a day with no assignment */
+  held: Attachments | null
   warning: string | null
+  /** Compact: codes and times; Detailed: names and times; Stacked: bars */
+  cells: CellView
   selected: boolean
   /** The slot the keyboard and the panel work on, inside a larger selection */
   active: boolean
@@ -44,15 +43,15 @@ interface SlotProps {
 }
 
 /** One block of a day, or a day's empty space (a + on hover). Memoised: a drag step re-renders only the slots that changed. */
-const Slot = memo(function Slot({ row, day, chip, warning, selected, active, tabStop, stopEscape }: SlotProps) {
-  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : null
+const Slot = memo(function Slot({ row, day, chip, held, warning, cells, selected, active, tabStop, stopEscape }: SlotProps) {
+  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : attachmentSummary(held ?? undefined)
   return (
     <div
       role="button"
       className={classes.slot}
       data-row={row}
       data-day={day}
-      data-empty={!chip || undefined}
+      data-empty={(!chip && !held) || undefined}
       data-selected={selected || undefined}
       data-active={active || undefined}
       aria-pressed={selected}
@@ -63,8 +62,12 @@ const Slot = memo(function Slot({ row, day, chip, warning, selected, active, tab
       {warning && <TriangleAlert size={16} strokeWidth={2} className={wf.warnMark} aria-hidden="true" />}
       {chip ? (
         <WithAttachmentMark attached={!!attached}>
-          <ShiftChip chip={withTimes(chip)} interactive={false} tagLabels={SHOW_TAG_LABELS} />
+          {cells === 'detailed' ? <DetailedChip chip={chip} />
+            : cells === 'stacked' ? <StackedChip chip={chip} />
+              : <ShiftChip chip={withTimes(chip)} interactive={false} tagLabels={SHOW_TAG_LABELS} />}
         </WithAttachmentMark>
+      ) : held ? (
+        <DayNoteChip held={held} cells={cells} density="comfortable" />
       ) : (
         <Plus size={16} strokeWidth={1.75} className={classes.add} aria-hidden="true" />
       )}
@@ -101,13 +104,17 @@ export interface EmployeeCalendarProps {
   contextMenu?: GridMenuActions
   /** Copy mode is on: slots show a copy cursor and a dashed outline on hover */
   assigning?: boolean
+  /** The View menu's density, as in Work Scheduling: Compact (codes and times), Detailed or Stacked */
+  view?: ViewDensity
 }
 
 /**
  * Employee View: one person's schedule as a calendar. Weeks (Monday to Sunday) are rows, each day lists its blocks,
  * and a week's hours sit on the right. Months load as you scroll; their label sticks to the top while they're on screen.
  */
-export default function EmployeeCalendar({ window: win, member, model, selection, today, contextMenu, assigning = false }: EmployeeCalendarProps) {
+export default function EmployeeCalendar({ window: win, member, model, selection, today, contextMenu, assigning = false, view = 'compact' }: EmployeeCalendarProps) {
+  // Days are always wide here, so every density gets its full cells
+  const cells = cellViewFor(view, 'comfortable')
   const lines = useMemo(() => model.rows.flatMap((row) => (row.kind === 'member' ? [row] : [])), [model])
   const dayIndex = useMemo(() => new Map(model.days.map((day, index) => [day, index])), [model.days])
   const stopEscape = 'data-mantine-stop-propagation' in selection.escapeProps
@@ -140,7 +147,9 @@ export default function EmployeeCalendar({ window: win, member, model, selection
               row={row.key}
               day={day}
               chip={row.shown[at]}
+              held={row.held[at]}
               warning={row.warnings[at]}
+              cells={cells}
               selected={selection.isSelected(row.key, day)}
               active={multiple && active?.row === row.key && active.day === day}
               tabStop={selection.isTabStop(row.key, day)}
@@ -199,9 +208,9 @@ export default function EmployeeCalendar({ window: win, member, model, selection
       </div>
       <div
         {...win.scrollerProps}
-        className={classes.scroller}
+        className={`${classes.scroller} ${wf.oneLine}`}
         data-assigning={assigning || undefined}
-        style={{ '--schedule-chip-height': '28px' } as CSSProperties}
+        data-cells={cells}
       >
         {win.canLoadEarlier && (
           <div className={classes.load}>

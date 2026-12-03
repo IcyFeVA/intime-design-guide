@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    page: '/patterns/employee-view',
+    summary: 'Employee View gets the View menu and densities, like Work Scheduling and Activity View.',
+    changes: [
+      'The title row is now the same in all three views: Undo, View, Legend and the panel toggle. In Employee View, View holds just Density (no watches to sort or collapse).',
+      'Compact (codes and times), Detailed (activity names and times, overtime split out) and Stacked (a bar per assignment). The week on top stays in place when you switch.',
+      'A day with no assignment that holds a task or a note now shows it muted, as in the grid.',
+      'Legend lists only the blocks Employee View can show (no open or live shifts) and draws Compact as this view does, with times on one line.',
+    ],
+  },
+  {
+    date: '2026-12-03',
     page: '/patterns/activity-view',
     summary: 'Activity View is confirmed.',
   },
