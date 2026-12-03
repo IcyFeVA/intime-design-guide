@@ -450,10 +450,6 @@
   margin-right: auto;
 }
 
-.submitted {
-  color: var(--bidding-picked-text);
-}
-
 /* ---------- All at once: shifts on offer ---------- */
 
 .offers {

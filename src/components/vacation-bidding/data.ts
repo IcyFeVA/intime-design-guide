@@ -1,4 +1,4 @@
-import { MOCK_TODAY, dayNumber, dayOf, formatMonthDay, startOfWeek, weekdayIndex } from '../schedule/data'
+import { dayNumber, dayOf, formatMonthDay, startOfWeek, weekdayIndex } from '../schedule/data'
 import type { BidKind, BidMode, BidState, LeaveTypeKey, TeamBidStatus } from '../../tokens/bidding'
 
 /* A "day" is the number of days since 1970-01-01 (UTC), as in schedule/data.ts. */
@@ -19,7 +19,7 @@ export interface BidRequest {
   /** A shift on offer this request is for (all at once, or a shift bid), and its name */
   shiftId?: string
   title?: string
-  /** After an all-at-once bid closes */
+  /** Once a scheduler decides: when a turn-based bid is approved, or after an all-at-once bid closes */
   outcome?: 'approved' | 'rejected'
 }
 
@@ -53,7 +53,8 @@ export interface Bid {
   requests: BidRequest[]
   /** Employees ahead of you while queued */
   ahead: number
-  submittedOn?: number
+  /** You submitted the bid. The backend keeps no submission date, so none is shown */
+  submitted?: boolean
 }
 
 /** All at once: a block of leave the agency offers. Employees select and rank these instead of adding their own. */
@@ -102,7 +103,7 @@ const shiftOffersFor = (bid: Bid): OfferedShift[] =>
      */
     const id = `${bid.id}-offer-${index}`
     const youApproved = bid.requests.some((request) => request.shiftId === id && request.outcome === 'approved')
-    const taken = bid.state !== 'closed' ? filled : contested ? slots : Math.min(slots, signUps + (youApproved ? 1 : 0))
+    const taken = bid.state !== 'closed' || !isDecided(bid) ? filled : contested ? slots : Math.min(slots, signUps + (youApproved ? 1 : 0))
     return [{ id, title, start: days[0], end: days[days.length - 1], startTime: times[0], endTime: times[1], days, slots, filled: taken, signUps, contested }]
   })
 
@@ -177,13 +178,14 @@ export function requestWeeks(request: Pick<BidRequest, 'start' | 'end'>): number
 /** Day number in a calendar cell. The first of a month (and the first cell) also names the month. */
 export const calendarDayLabel = (day: number, first: boolean) => (first || dayNumber(day) === 1 ? formatMonthDay(day) : String(dayNumber(day)))
 
-export const SUBMITTED_ON = MOCK_TODAY
+/** A scheduler has decided the requests (Awarded or Denied). A closed all-at-once bid waits for this. */
+export const isDecided = (bid: Bid) => bid.requests.some((request) => request.outcome !== undefined)
 
 const summer = { id: 'summer', title: 'Summer Vacation Bid', period: [dayOf(2027, 6, 1), dayOf(2027, 8, 30)] as [number, number], remaining: '11h 45m', requests: [], ahead: 0 }
 const spring = { id: 'spring', title: 'Spring Vacation Bid', period: [dayOf(2027, 3, 1), dayOf(2027, 5, 31)] as [number, number], remaining: '4 days 2h', requests: [], ahead: 3 }
-const winter = { id: 'winter', title: 'Winter Vacation Bid', period: [dayOf(2026, 10, 1), dayOf(2027, 1, 30)] as [number, number], remaining: '', ahead: 0, submittedOn: dayOf(2026, 5, 20) }
+const winter = { id: 'winter', title: 'Winter Vacation Bid', period: [dayOf(2026, 10, 1), dayOf(2027, 1, 30)] as [number, number], remaining: '', ahead: 0, submitted: true }
 const fall = { id: 'fall', title: 'Fall Vacation Bid', period: [dayOf(2026, 9, 1), dayOf(2026, 11, 30)] as [number, number], remaining: '', requests: [], ahead: 0 }
-const holiday = { id: 'holiday', title: 'Holiday Vacation Bid', period: [dayOf(2026, 12, 14), dayOf(2027, 1, 3)] as [number, number], remaining: '', requests: [], ahead: 0, submittedOn: dayOf(2026, 5, 28) }
+const holiday = { id: 'holiday', title: 'Holiday Vacation Bid', period: [dayOf(2026, 12, 14), dayOf(2027, 1, 3)] as [number, number], remaining: '', requests: [], ahead: 0, submitted: true }
 
 /** One bid per state, so every card in the list is a different example. Pending: submit the Summer bid. */
 const turnBasedBids = (): Bid[] => [
@@ -216,9 +218,9 @@ const allAtOnceBids = (): Bid[] => {
 
 const winterCoverage = { id: 'winter-coverage', title: 'Winter Coverage 2026', kind: 'shift' as const, period: [dayOf(2026, 11, 1), dayOf(2027, 1, 31)] as [number, number], remaining: '11h 45m', requests: [], ahead: 0 }
 const springCoverage = { id: 'spring-coverage', title: 'Spring Coverage 2027', kind: 'shift' as const, period: [dayOf(2027, 3, 1), dayOf(2027, 5, 31)] as [number, number], remaining: '4 days 2h', requests: [], ahead: 3 }
-const fallCoverage = { id: 'fall-coverage', title: 'Fall Coverage 2026', kind: 'shift' as const, period: [dayOf(2026, 8, 1), dayOf(2026, 10, 31)] as [number, number], remaining: '', ahead: 0, submittedOn: dayOf(2026, 5, 12) }
+const fallCoverage = { id: 'fall-coverage', title: 'Fall Coverage 2026', kind: 'shift' as const, period: [dayOf(2026, 8, 1), dayOf(2026, 10, 31)] as [number, number], remaining: '', ahead: 0, submitted: true }
 const spring2026 = { id: 'spring-2026', title: 'Spring 2026', kind: 'shift' as const, period: [dayOf(2026, 3, 1), dayOf(2026, 6, 30)] as [number, number], remaining: '', requests: [], ahead: 0 }
-const summerCoverage = { id: 'summer-coverage', title: 'Summer Coverage 2026', kind: 'shift' as const, period: [dayOf(2026, 6, 1), dayOf(2026, 8, 31)] as [number, number], remaining: '', requests: [], ahead: 0, submittedOn: dayOf(2026, 5, 20) }
+const summerCoverage = { id: 'summer-coverage', title: 'Summer Coverage 2026', kind: 'shift' as const, period: [dayOf(2026, 6, 1), dayOf(2026, 8, 31)] as [number, number], remaining: '', requests: [], ahead: 0, submitted: true }
 
 /** A closed shift bid: three ranked shifts, the contested ones rejected. */
 const closedShiftBid = (mode: BidMode): Bid => {
@@ -286,13 +288,13 @@ const otherSignUps: [string, SignUp['rank'], boolean][] = [
 const YOUR_PLACE = 4
 
 /**
- * Sign-ups for an all-at-once bid. You appear once you submit. Nobody knows who is approved until the bid closes,
- * so `approved` is only set on a closed bid.
+ * Sign-ups for an all-at-once bid. You appear once you submit. Nobody knows who is approved until the bid closes
+ * and a scheduler decides, so `approved` is only set then.
  */
 export function signUpsFor(bid: Bid): SignUp[] {
-  const closed = bid.state === 'closed'
+  const closed = bid.state === 'closed' && isDecided(bid)
   const list: SignUp[] = otherSignUps.map(([name, rank, approved]) => ({ name, rank, approved: closed ? approved : undefined }))
-  if (bid.submittedOn !== undefined && bid.state !== 'missed') {
+  if (bid.submitted && bid.state !== 'missed') {
     const youApproved = bid.requests.some((request) => request.outcome === 'approved')
     list.splice(YOUR_PLACE, 0, { name: 'John B. McLane', rank: 'Sergeant', you: true, approved: closed ? youApproved : undefined })
   }
@@ -302,13 +304,13 @@ export function signUpsFor(bid: Bid): SignUp[] {
 /**
  * Shift bids: who signed up for one shift, in the List Organizer's order. You appear once your bid is submitted
  * with the shift in it. Approved matches the places filled: turn-based, the employees who bid before you took them;
- * all at once, nobody is approved until the bid closes.
+ * all at once, nobody is approved until the bid closes and a scheduler decides.
  */
 export function shiftSignUpsFor(bid: Bid, shift: OfferedShift): SignUp[] {
   const index = Number(shift.id.split('-').pop()) || 0
   const count = shift.signUps ?? 0
-  const closed = bid.state === 'closed'
-  const mine = bid.submittedOn !== undefined && bid.state !== 'missed' ? bid.requests.find((request) => request.shiftId === shift.id) : undefined
+  const closed = bid.state === 'closed' && isDecided(bid)
+  const mine = bid.submitted && bid.state !== 'missed' ? bid.requests.find((request) => request.shiftId === shift.id) : undefined
   /* Your approved place counts toward the places filled */
   const othersApproved = (shift.filled ?? 0) - (mine?.outcome === 'approved' ? 1 : 0)
   const others = Array.from({ length: count }, (_, i) => otherSignUps[(index * 3 + i) % otherSignUps.length])

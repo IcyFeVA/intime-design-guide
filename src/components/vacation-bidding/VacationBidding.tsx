@@ -4,15 +4,15 @@ import {
 } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import {
-  ArrowDown, ArrowUp, Calendar, CalendarDays, ChevronDown, CircleCheck, Clock, GripVertical, Inbox, MousePointer2, Plus, Search, Send, SquarePen, StickyNote, Trash2, TriangleAlert, Users,
+  ArrowDown, ArrowUp, Calendar, CalendarDays, ChevronDown, CircleCheck, Clock, GripVertical, Inbox, MousePointer2, Plus, Search, SquarePen, StickyNote, Trash2, TriangleAlert, Users,
 } from 'lucide-react'
 import RequestStatusBadge from '../../pages/components/RequestStatusBadge'
 import { RangePicker } from '../date-picker/DatePickers'
 import { PickerMenu } from '../schedule/ScheduleChrome'
-import { formatMonthDay, weekdayIndex } from '../schedule/data'
+import { weekdayIndex } from '../schedule/data'
 import { bidStatesFor, leaveTypeLabel, leaveTypes, ordinal, type BidKind, type BidMode, type LeaveTypeKey } from '../../tokens/bidding'
 import {
-  FULL_DAY, calendarDayLabel, coversDay, formatRangeShort, formatSpan, isFull, plural, requestDayCount, requestTimes, requestWeeks, shiftSignUpsFor, signUpsFor, timeBanks,
+  FULL_DAY, calendarDayLabel, coversDay, formatRangeShort, formatSpan, isDecided, isFull, plural, requestDayCount, requestTimes, requestWeeks, shiftSignUpsFor, signUpsFor, timeBanks,
   type Bid, type BidRequest, type OfferedShift,
 } from './data'
 import type { BidStatusFilter, VacationBiddingState } from './useVacationBidding'
@@ -28,8 +28,8 @@ const requestName = (request: BidRequest) => request.title ?? leaveTypeLabel(req
 
 /** What the count in the bid list says, by state */
 const pickedLabels: Record<BidKind, Partial<Record<Bid['state'], string>>> = {
-  vacation: { 'your-turn': 'Selected', open: 'Requests', pending: 'Signed up for', closed: 'Approved' },
-  shift: { 'your-turn': 'Selected', open: 'Selected', pending: 'Signed up for', closed: 'Approved' },
+  vacation: { 'your-turn': 'Selected', open: 'Requests', pending: 'Signed up for', approved: 'Approved', closed: 'Approved' },
+  shift: { 'your-turn': 'Selected', open: 'Selected', pending: 'Signed up for', approved: 'Approved', closed: 'Approved' },
 }
 
 /* ------------------------------------------------------------------ */
@@ -61,9 +61,9 @@ const formatLong = (day: number) => longDate.format(new Date(day * 86_400_000))
 const statusOptions = (mode: BidMode): { key: BidStatusFilter; label: string }[] => [
   { key: 'all', label: 'All Statuses' },
   ...(mode === 'turn-based'
-    ? [{ key: 'your-turn', label: 'Your Turn' }, { key: 'queued', label: 'Queued' }] as const
-    : [{ key: 'open', label: 'Open' }] as const),
-  { key: 'pending', label: 'Pending' }, { key: 'closed', label: 'Closed' }, { key: 'missed', label: 'Missed' }, { key: 'taken-down', label: 'Taken Down' },
+    ? [{ key: 'your-turn', label: 'Your Turn' }, { key: 'queued', label: 'Queued' }, { key: 'pending', label: 'Pending' }, { key: 'approved', label: 'Approved' }, { key: 'skipped', label: 'Skipped' }] as const
+    : [{ key: 'open', label: 'Open' }, { key: 'pending', label: 'Pending' }] as const),
+  { key: 'closed', label: 'Closed' }, { key: 'missed', label: 'Missed' }, { key: 'taken-down', label: 'Taken Down' },
 ]
 
 /** Search, date range, round and status. Search and status filter the demo; the others are preview only. */
@@ -103,8 +103,11 @@ export const LiveBadge = () => <Badge variant="dot" color="intime" size="md" cla
 
 /** One bid in the list: title, period, time left and how many requests you picked. */
 export function BidListItem({ bid, active, onOpen }: { bid: Bid; active?: boolean; onOpen: (id: string) => void }) {
-  const label = pickedLabels[kindOf(bid)][bid.state]
-  const picked = bid.state === 'closed' ? bid.requests.filter((request) => request.outcome === 'approved').length : bid.requests.length
+  const decided = isDecided(bid)
+  const labels = pickedLabels[kindOf(bid)]
+  /** A closed bid that waits for the scheduler still counts what you signed up for */
+  const label = bid.state === 'closed' && !decided ? labels.pending : labels[bid.state]
+  const picked = decided ? bid.requests.filter((request) => request.outcome === 'approved').length : bid.requests.length
   return (
     <UnstyledButton className={classes.bidItem} data-active={active || undefined} aria-current={active ? 'true' : undefined} onClick={() => onOpen(bid.id)}>
       <Stack gap={6} className={classes.bidMain}>
@@ -113,7 +116,7 @@ export function BidListItem({ bid, active, onOpen }: { bid: Bid; active?: boolea
           <Text size="sm" className="tabular">{formatSpan(...bid.period)}</Text>
           <Text size="sm" className={`${classes.remaining} tabular`} data-over={isOver(bid) || undefined}>{remainingLabel(bid)}</Text>
         </Stack>
-        {label && (picked > 0 || bid.state === 'closed') && (
+        {label && (picked > 0 || decided) && (
           <Group gap={6} wrap="nowrap" className={classes.picked}>
             <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
             <Text size="sm" className="tabular">{label}: {picked}</Text>
@@ -201,15 +204,16 @@ export function RequestCalendar({ request }: { request: Pick<BidRequest, 'start'
   )
 }
 
-/** Up, down, edit, delete and open. While locked (submitted) only delete and open show; after closing, the outcome and open. */
-function RowActions({ name, rank, count, editable, ranking, deletable, outcome, expanded, deleteDisabled, onMove, onEdit, onDelete, onToggle }: {
+/** Up, down, edit, delete and open. While locked (submitted) only delete and open show; once read-only, the request's status and open. */
+function RowActions({ name, rank, count, editable, ranking, deletable, status, expanded, deleteDisabled, onMove, onEdit, onDelete, onToggle }: {
   name: string
   rank: number
   count: number
   editable: boolean
   ranking: boolean
   deletable: boolean
-  outcome?: BidRequest['outcome']
+  /** Badge for a read-only request: Awarded, Denied, or Pending while a scheduler decides */
+  status?: string
   expanded: boolean
   deleteDisabled?: string
   onMove: (to: number) => void
@@ -231,7 +235,7 @@ function RowActions({ name, rank, count, editable, ranking, deletable, outcome, 
           <ActionIcon variant="default" size={36} aria-label={`Delete ${name}`} disabled={!!deleteDisabled} onClick={onDelete}><Trash2 size={18} /></ActionIcon>
         </Tooltip>
       )}
-      {outcome && <RequestStatusBadge stateKey={outcome} size="sm" />}
+      {status && <RequestStatusBadge stateKey={status} size="sm" />}
       <Tooltip label={expanded ? 'Hide details' : 'Show details'}>
         <ActionIcon variant="subtle" color="gray" size={36} aria-label={`${expanded ? 'Hide' : 'Show'} details for ${name}`} aria-expanded={expanded} onClick={onToggle}>
           <ChevronDown size={20} className={classes.chevron} data-open={expanded || undefined} />
@@ -245,12 +249,14 @@ function RowActions({ name, rank, count, editable, ranking, deletable, outcome, 
  * The ranked requests. `ranking` adds drag handles and arrows (your turn, or Edit on a submitted bid);
  * `editable` adds the pencil and note Edit link (your turn only).
  */
-export function RequestList({ state, ranking, editable, deletable = true, onEdit, onDelete }: {
+export function RequestList({ state, ranking, editable, deletable = true, readOnly = false, onEdit, onDelete }: {
   state: VacationBiddingState
   ranking: boolean
   editable: boolean
-  /** Shows Delete. A submitted bid hides it until Edit */
+  /** Shows Delete: before submitting, and on a submitted bid only in Edit */
   deletable?: boolean
+  /** Can't be changed anymore (approved or closed): each row shows its status instead of Delete */
+  readOnly?: boolean
   onEdit: (request: BidRequest) => void
   onDelete: (request: BidRequest) => void
 }) {
@@ -325,8 +331,8 @@ export function RequestList({ state, ranking, editable, deletable = true, onEdit
                   count={requests.length}
                   editable={editable}
                   ranking={ranking}
-                  deletable={deletable && !request.outcome}
-                  outcome={request.outcome}
+                  deletable={deletable && !readOnly}
+                  status={readOnly ? request.outcome ?? 'pending' : undefined}
                   expanded={open}
                   deleteDisabled={locked && requests.length === 1 ? `A submitted bid needs at least one ${state.noun}` : undefined}
                   onMove={(to) => state.reorder(index, to)}
@@ -508,12 +514,12 @@ export function SubmitBidModal({ opened, mode = 'turn-based', kind = 'vacation',
       {kind === 'shift' && mode === 'turn-based' ? (
         <>
           <Text inherit>By clicking “Confirm” you will be submitting these shifts as part of your Shift Bid to a Scheduler.</Text>
-          <Text inherit><strong>You will no longer be able to select more shifts</strong> for your bid. You can still change their ranking or remove them while the bid is pending.</Text>
+          <Text inherit><strong>You won’t be able to change your shifts</strong> after submitting: no selecting, removing or re-ranking. A scheduler then reviews your bid.</Text>
         </>
       ) : mode === 'turn-based' ? (
         <>
           <Text inherit>By clicking “Confirm” you will be submitting these leave requests as part of your Vacation Bid to a Scheduler.</Text>
-          <Text inherit><strong>You will no longer be able to add more leave requests</strong> to your bid. You can still make edits to leaves with status pending.</Text>
+          <Text inherit><strong>You won’t be able to change your requests</strong> after submitting: no adding, removing or re-ranking. A scheduler then reviews your bid.</Text>
         </>
       ) : (
         <>
@@ -541,7 +547,18 @@ export function WithdrawBidModal({ opened, kind = 'vacation', onClose, onConfirm
   return (
     <ConfirmDialog opened={opened} title="Withdraw bid?" confirmLabel="Withdraw" destructive onClose={onClose} onConfirm={onConfirm}>
       <Text inherit>Your bid will no longer be submitted to the scheduler, and <strong>all your {shifts ? 'selected shifts' : 'requests'} will be removed</strong>. This can’t be undone.</Text>
-      <Text inherit>{shifts ? 'To take part, select your shifts again and submit before the bid closes.' : 'To take part, add your requests again and submit before the bid closes.'}</Text>
+      <Text inherit>{shifts ? 'To take part, select your shifts again and submit before your bidding window ends.' : 'To take part, add your requests again and submit before your bidding window ends.'}</Text>
+    </ConfirmDialog>
+  )
+}
+
+/** Before skipping a turn: no leave in this bid, and the next employee's turn starts. */
+export function SkipTurnModal({ count, kind = 'vacation', opened, onClose, onConfirm }: { count: number; kind?: BidKind; opened: boolean; onClose: () => void; onConfirm: () => void }) {
+  const shifts = kind === 'shift'
+  return (
+    <ConfirmDialog opened={opened} title="Skip your turn?" confirmLabel="Skip turn" destructive onClose={onClose} onConfirm={onConfirm}>
+      <Text inherit>{shifts ? 'You won’t select any shifts' : 'You won’t request any leave'} in this bid, and the next employee’s turn starts. <strong>This can’t be undone.</strong></Text>
+      {count > 0 && <Text inherit>Your {count === 1 ? (shifts ? 'selected shift' : 'request') : plural(count, shifts ? 'selected shift' : 'request')} will be discarded.</Text>}
     </ConfirmDialog>
   )
 }
@@ -592,8 +609,8 @@ function ShiftNote({ shiftId, state, readOnly }: { shiftId: string; state: Vacat
 
 /**
  * The shifts the agency offers. Select Shift adds one as your next choice; selected ones say which choice they are.
- * `selectable` hides Select Shift (turn-based shift bids after submitting). Places filled and Full show in turn-based
- * bids and once closed; an open all-at-once bid fills nothing until it closes. `readOnly` (a closed shift bid) also hides
+ * `selectable` hides Select Shift (turn-based shift bids after submitting, which are also `readOnly`). Places filled and Full show in turn-based
+ * bids and once closed; an open all-at-once bid fills nothing until it closes. `readOnly` (a submitted turn-based or a closed, approved or skipped shift bid) also hides
  * Select Shift and note editing, so the shifts and their sign-ups stay visible. Shift bids add availability, places
  * filled and sign-ups, and hide Select Shift on full shifts.
  */
@@ -612,8 +629,8 @@ export function OfferedShifts({ state, selectable = true, readOnly = false }: { 
           const open = expanded.includes(shift.id)
           const note = state.shiftNotes[shift.id]
           const times = requestTimes(shift)
-          /* All at once: places only fill when the bid closes, so open bids show no places filled and nothing is Full */
-          const showFilled = bid?.mode === 'turn-based' || readOnly
+          /* All at once: places only fill once the bid closes and a scheduler decides, so until then nothing is filled or Full */
+          const showFilled = bid?.mode === 'turn-based' || (bid?.state === 'closed' && isDecided(bid))
           const full = showFilled && isFull(shift)
           const signUpCount = bid ? shiftSignUpsFor(bid, shift).length : 0
           const chevron = (
@@ -638,7 +655,7 @@ export function OfferedShifts({ state, selectable = true, readOnly = false }: { 
             <li key={shift.id} className={classes.offer}>
               {shiftBid ? (
                 <div className={`${classes.offerMain} ${classes.shiftOfferMain}`}>
-                  <div className={classes.offerBadge}><RequestStatusBadge stateKey={full ? 'full' : readOnly ? 'closed' : 'available'} size="sm" /></div>
+                  <div className={classes.offerBadge}><RequestStatusBadge stateKey={full ? 'full' : bid?.state === 'closed' ? 'closed' : 'available'} size="sm" /></div>
                   <div className={classes.offerName}>
                     <Text fw={600} className={classes.offerTitle}>{shift.title}</Text>
                     {note && (
@@ -720,6 +737,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
   const [removing, setRemoving] = useState<BidRequest | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
+  const [skipping, setSkipping] = useState(false)
   const [teamOpen, setTeamOpen] = useState(false)
   const bid = state.active
   if (!bid) {
@@ -742,6 +760,9 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
   const draft = bid.state === 'your-turn' || bid.state === 'open'
   const yourTurn = bid.state === 'your-turn'
   const pending = bid.state === 'pending'
+  const approved = bid.state === 'approved'
+  const skipped = bid.state === 'skipped'
+  const closed = bid.state === 'closed'
   const ranking = draft || state.editingRanks
   const signUpCount = allAtOnce ? signUpsFor(bid).length : 0
   const teamBids = (
@@ -757,8 +778,8 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
       {allAtOnce ? `View Team Bids (${signUpCount})` : 'View Team Bids'}
     </Button>
   )
-  const approved = bid.requests.filter((request) => request.outcome === 'approved').length
-  const showList = draft || pending || bid.state === 'closed'
+  const approvedCount = bid.requests.filter((request) => request.outcome === 'approved').length
+  const showList = draft || pending || approved || closed
 
   return (
     <div className={classes.detailPane}>
@@ -774,12 +795,14 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           {draft && (shiftBid ? (
             <Text className={classes.lead}>
               Select the shifts you want from the list below, set their priority, and click <strong>Submit</strong> once you’re ready.{' '}
-              {allAtOnce ? 'You can make changes until the bid closes.' : 'After submitting you can still change their ranking.'}
+              {allAtOnce ? 'You can make changes until the bid closes.' : 'You can make changes until you submit.'}
             </Text>
           ) : (
             <>
               <Text className={classes.lead}>
-                Add your leave requests, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes for as long as your requests are pending.
+                {allAtOnce
+                  ? <>Select your shifts, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until the bid closes.</>
+                  : <>Add your leave requests, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until you submit.</>}
               </Text>
               <Group justify="flex-end" gap="lg" mt="lg">
                 {teamBids}
@@ -793,17 +816,38 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
                 {allAtOnce ? (
                   <>Your bid is submitted. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />Until the bid closes, you can add or remove shifts and change their ranking.</>
                 ) : (
-                  <>Your selection is locked in. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />While the bid is pending, you can change the ranking, but you can’t add new {noun}s.</>
+                  <>Your selection is locked in. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />A scheduler is reviewing your bid. Once it’s approved, the next employee’s turn starts.</>
                 )}
               </Text>
               {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
             </>
           )}
-          {bid.state === 'closed' && (
+          {approved && (
             <>
               <Text className={classes.lead}>
-                Bidding is closed. <RankBadge rank={approved} /> of {plural(count, noun)} {approved === 1 ? 'was' : 'were'} approved.<br />
-                The agency approves {shiftBid ? 'shifts' : 'leave'} by its own rules, usually seniority.
+                A scheduler approved your bid. <RankBadge rank={approvedCount} /> of {plural(count, noun)} {approvedCount === 1 ? 'was' : 'were'} approved.<br />
+                Your turn is over and the next employee is bidding now, so your {noun}s can’t be changed anymore.
+              </Text>
+              {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
+            </>
+          )}
+          {skipped && (
+            <>
+              <Text className={classes.lead}>
+                You skipped your turn, so you didn’t {shiftBid ? 'select any shifts' : 'request any leave'} in this bid.<br />
+                The next employee is bidding now. This can’t be undone.
+              </Text>
+              {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
+            </>
+          )}
+          {closed && (
+            <>
+              <Text className={classes.lead}>
+                {isDecided(bid) ? (
+                  <>Bidding is closed. <RankBadge rank={approvedCount} /> of {plural(count, noun)} {approvedCount === 1 ? 'was' : 'were'} approved.<br />The agency approves {shiftBid ? 'shifts' : 'leave'} by its own rules, usually seniority.</>
+                ) : (
+                  <>Bidding is closed, so your bid can’t be changed anymore.<br />A scheduler is now approving or rejecting the bids. Your {plural(count, noun)} {count === 1 ? 'stays' : 'stay'} pending until then.</>
+                )}
               </Text>
               {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
             </>
@@ -824,9 +868,10 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
             <>
               <RequestList
                 state={state}
-                ranking={ranking && bid.state !== 'closed'}
+                ranking={ranking}
                 editable={yourTurn && !shiftBid}
                 deletable={ranking}
+                readOnly={approved || closed}
                 onEdit={(request) => setForm({ opened: true, request })}
                 onDelete={setRemoving}
               />
@@ -848,11 +893,12 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
             </div>
           ))}
         </Card>
-        {offersShifts && (draft || pending) && <OfferedShifts state={state} selectable={draft || allAtOnce} />}
-        {shiftBid && bid.state === 'closed' && <OfferedShifts state={state} readOnly />}
+        {offersShifts && (draft || pending) && <OfferedShifts state={state} selectable={draft || allAtOnce} readOnly={pending && !allAtOnce} />}
+        {shiftBid && (closed || approved || skipped) && <OfferedShifts state={state} readOnly />}
       </div>
       {draft && (
         <div className={classes.footer}>
+          {yourTurn && <Button variant="default" className={classes.withdraw} onClick={() => setSkipping(true)}>Skip turn</Button>}
           <Tooltip label={offersShifts ? 'Select a shift first' : 'Add a request first'} disabled={count > 0}>
             <Button
               data-disabled={!count || undefined}
@@ -874,13 +920,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           ) : (
             <>
               <Button variant="light" color="red" className={classes.withdraw} onClick={() => setWithdrawing(true)}>Withdraw</Button>
-              {bid.submittedOn !== undefined && (
-                <Group gap={8} wrap="nowrap" className={classes.submitted}>
-                  <Send size={18} strokeWidth={1.75} aria-hidden="true" />
-                  <Text className="tabular" inherit>Submitted on: {formatMonthDay(bid.submittedOn)}, {new Date(bid.submittedOn * 86_400_000).getUTCFullYear()}</Text>
-                </Group>
-              )}
-              <Button variant="default" onClick={state.startEditRanks}>Edit</Button>
+              {allAtOnce && <Button variant="default" onClick={state.startEditRanks}>Edit</Button>}
             </>
           )}
         </div>
@@ -891,6 +931,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
         ? <ViewSignUpsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />
         : <TeamBidsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />)}
       <SubmitBidModal opened={submitting} mode={bid.mode} kind={kindOf(bid)} onClose={() => setSubmitting(false)} onConfirm={() => { state.submit(); setSubmitting(false) }} />
+      <SkipTurnModal count={count} kind={kindOf(bid)} opened={skipping} onClose={() => setSkipping(false)} onConfirm={() => { state.skip(); setSkipping(false) }} />
       <WithdrawBidModal opened={withdrawing} kind={kindOf(bid)} onClose={() => setWithdrawing(false)} onConfirm={() => { state.withdraw(); setWithdrawing(false) }} />
       <LeaveBidModal count={state.unsubmitted} noun={noun} opened={!!state.leaving} onClose={state.cancelLeave} onConfirm={state.confirmLeave} />
     </div>

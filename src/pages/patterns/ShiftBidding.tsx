@@ -1,5 +1,5 @@
 import { Button, SegmentedControl, Stack, Table, Text } from '@mantine/core'
-import { UserRoundCheck } from 'lucide-react'
+import { BadgeCheck, Gavel, Lock, UserRoundCheck } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
 import Preview from '../../components/Preview'
@@ -45,6 +45,9 @@ function DesktopDemo() {
               data={[{ value: 'turn-based', label: 'Turn-based' }, { value: 'all-at-once', label: 'All at once' }]}
             />
             {queued && <Button variant="subtle" color="gray" size="compact-xs" leftSection={<UserRoundCheck size={14} />} onClick={state.advanceQueue}>Next employee done</Button>}
+            {state.nextStep === 'approve' && <Button variant="subtle" color="gray" size="compact-xs" leftSection={<BadgeCheck size={14} />} onClick={state.approve}>Scheduler approves</Button>}
+            {state.nextStep === 'close' && <Button variant="subtle" color="gray" size="compact-xs" leftSection={<Lock size={14} />} onClick={state.closeWindow}>Close window</Button>}
+            {state.nextStep === 'decide' && <Button variant="subtle" color="gray" size="compact-xs" leftSection={<Gavel size={14} />} onClick={state.decide}>Scheduler decides</Button>}
           </>
         }
         onReset={state.reset}
@@ -79,6 +82,7 @@ export default function ShiftBidding() {
           <Text size="sm">Click <strong>Select Shift</strong> on the shifts you want. They move into the ranked list in the card, where you set their priority. Then <strong>Submit</strong>.</Text>
           <Text size="sm">Open a shift with its chevron to add a note and see the days it covers. Open a ranked shift to see the same.</Text>
           <Text size="sm">Open Spring Coverage 2027 to see the queue. “Next employee done” in the demo bar moves it along until it is your turn. The other bids show Closed (with Approved and Rejected), Missed and Taken Down.</Text>
+          <Text size="sm">After submitting a turn-based bid, <strong>Scheduler approves</strong> in the demo bar ends your turn and locks the bid. All at once, <strong>Close window</strong> ends the bidding (Pending bids wait for the scheduler, unsubmitted ones are Missed), then <strong>Scheduler decides</strong> approves or rejects each shift.</Text>
         </Stack>
       </Section>
 
@@ -97,23 +101,25 @@ export default function ShiftBidding() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        <Text size="sm" mt="md">Ranking, Submit, Edit, Withdraw and the warning dialogs are the same. See Vacation Bidding for the details.</Text>
+        <Text size="sm" mt="md">Ranking, Submit, Edit, Withdraw, Skip turn, the editing rules and the warning dialogs are the same. See Vacation Bidding for the details.</Text>
       </Section>
 
       <Section id="modes" title="Bid modes" description="A bid is either turn-based or open to everyone at once. The agency picks the mode per bid.">
         <Table.ScrollContainer minWidth={560} className="doc-table">
           <Table verticalSpacing="sm" horizontalSpacing="md">
-            <Table.Thead><Table.Tr><Table.Th w={140}>Mode</Table.Th><Table.Th>How it works</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th w={140}>Mode</Table.Th><Table.Th>How it works</Table.Th><Table.Th>You can change your bid</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {shiftBidModes.map((mode) => (
                 <Table.Tr key={mode.key}>
                   <Table.Td><Text size="sm" fw={600}>{mode.label}</Text></Table.Td>
                   <Table.Td><Text size="sm">{mode.meaning}</Text></Table.Td>
+                  <Table.Td><Text size="sm">{mode.edits}</Text></Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+        <Text size="sm" mt="md">In short: all at once, changes are allowed until the bid closes. Turn-based, only during your own turn and until you submit; the submitted bid stays locked while a scheduler reviews it.</Text>
       </Section>
 
       <Section id="states" title="Your place in the bid" description="The status badge and the card change as you wait, bid and submit.">
@@ -135,8 +141,9 @@ export default function ShiftBidding() {
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>Submit</strong> stays disabled until you select a shift, and asks for confirmation first.</Text>
-          <Text size="sm"><strong>Turn-based, Pending</strong>: the selection is locked in and the rows are read-only. Edit shows the arrows and Delete, then Save ranking or Cancel. Select Shift is gone, so the last shift can’t be removed.</Text>
-          <Text size="sm"><strong>All at once, Pending</strong>: you can still select shifts. Edit changes the ranking and removes shifts until the window closes.</Text>
+          <Text size="sm"><strong>Skip turn</strong>, on the left of the footer during your turn, is how an employee says they don’t want any shifts in this bid. It asks first, because it can’t be undone, then the bid shows <strong>Skipped</strong> and the next employee’s turn starts. Submitting with no shifts is never treated as a skip.</Text>
+          <Text size="sm"><strong>Turn-based, Pending</strong>: the bid is read-only while a scheduler reviews it. There is no Edit, Delete or Select Shift; only Withdraw, which starts over. Once a scheduler approves it, the bid is <strong>Approved</strong>, fully read-only, and the next employee’s turn starts.</Text>
+          <Text size="sm"><strong>All at once, Pending</strong>: you can still select shifts. Edit changes the ranking and removes shifts until the window closes. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
           <Text size="sm"><strong>Missed</strong> means the window closed before you submitted.</Text>
         </Stack>
       </Section>
@@ -185,11 +192,15 @@ export default function ShiftBidding() {
             'Show the shift’s hours on the calendar, and only the days it is worked.',
             'Let people see who else signed up for a shift.',
             'Offer arrows next to drag and drop, so ranking works without a mouse.',
+            'Ask before Skip turn, and say that it can’t be undone.',
+            'Lock a bid as soon as changes end: turn-based when the employee submits, all at once when the window closes or the bid is taken down.',
           ]}
           dontItems={[
             'Offer Select Shift on a full shift.',
             'Show places filled in an open all-at-once bid. Nothing is filled until it closes.',
-            'Let people add shifts after submitting a turn-based bid. They can only re-rank or remove them.',
+            'Let people change a submitted turn-based bid: no selecting, removing or re-ranking.',
+            'Treat an empty Submit as skipping a turn. Offer Skip turn instead, so the choice is explicit.',
+            'Show Approved or Rejected on an all-at-once bid before its window closes and a scheduler decides.',
             'Show selected shifts as approved. Keep them dashed until the bid closes.',
             'Offer an Add Request form. Shift bids only have the shifts on offer.',
           ]}
@@ -201,7 +212,7 @@ export default function ShiftBidding() {
           {([
             ['shift-bidding-turn-based-empty.png', 'Sign-Ups, Shift Bids: Winter Coverage 2026, Your Turn. Turn-Based Bid Submission with an empty box for selected shifts, and the shifts on offer with Available or Full, dates, places filled, Sign-Ups and Select Shift. Day Patrol is open with Add a note and a two-week calendar of 08:00–17:30 shifts.'],
             ['shift-bidding-turn-based-ranked.png', 'Turn-based, three shifts selected and ranked with handles, arrows and delete; the shifts on offer show 1st, 2nd and 3rd Choice. The list item says Selected: 3.'],
-            ['shift-bidding-turn-based-pending.png', 'Turn-based, Pending: “Your selection is locked in. You picked 3 shifts in ranked order.” Rows with delete and expand only, Submitted on and Edit at the bottom.'],
+            ['shift-bidding-turn-based-pending.png', 'Turn-based, Pending: “Your selection is locked in. You picked 3 shifts in ranked order.” Rows with delete and expand only, Submitted on and Edit at the bottom (the guide now has neither: Submitted on isn’t stored, and submitted turn-based bids are read-only).'],
             ['shift-bidding-queued.png', 'Queued: “You are currently in queue. There are 3 employees ahead of you. You will be notified once it is your turn.” No shifts on offer.'],
             ['shift-bidding-all-at-once-empty.png', 'All at once, Open: All-at-once Bid Submission with an empty box, and Day Patrol open with its note shown as a quote with Edit.'],
             ['shift-bidding-all-at-once-ranked.png', 'All at once, three shifts ranked with handles, arrows and delete, and 1st, 2nd and 3rd Choice on the shifts on offer.'],
