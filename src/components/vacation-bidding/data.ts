@@ -1,4 +1,4 @@
-import { MOCK_TODAY, dayNumber, dayOf, formatMonthDay, startOfWeek } from '../schedule/data'
+import { dayNumber, dayOf, formatMonthDay, startOfWeek } from '../schedule/data'
 import type { BidMode, BidState, LeaveTypeKey, TeamBidStatus } from '../../tokens/bidding'
 
 /* A "day" is the number of days since 1970-01-01 (UTC), as in schedule/data.ts. */
@@ -17,7 +17,7 @@ export interface BidRequest {
   /** All at once: the shift on offer this request is for, and its name */
   shiftId?: string
   title?: string
-  /** After an all-at-once bid closes */
+  /** Once a scheduler decides: when a turn-based bid is approved, or after an all-at-once bid closes */
   outcome?: 'awarded' | 'denied'
 }
 
@@ -49,7 +49,8 @@ export interface Bid {
   requests: BidRequest[]
   /** Employees ahead of you while queued */
   ahead: number
-  submittedOn?: number
+  /** You submitted the bid. The backend keeps no submission date, so none is shown */
+  submitted?: boolean
 }
 
 /** All at once: a block of leave the agency offers. Employees select and rank these instead of adding their own. */
@@ -127,13 +128,14 @@ export function requestWeeks(request: Pick<BidRequest, 'start' | 'end'>): number
 /** Day number in a calendar cell. The first of a month (and the first cell) also names the month. */
 export const calendarDayLabel = (day: number, first: boolean) => (first || dayNumber(day) === 1 ? formatMonthDay(day) : String(dayNumber(day)))
 
-export const SUBMITTED_ON = MOCK_TODAY
+/** A scheduler has decided the requests (Awarded or Denied). A closed all-at-once bid waits for this. */
+export const isDecided = (bid: Bid) => bid.requests.some((request) => request.outcome !== undefined)
 
 const summer = { id: 'summer', title: 'Summer Vacation Bid', period: [dayOf(2027, 6, 1), dayOf(2027, 8, 30)] as [number, number], remaining: '11h 45m', requests: [], ahead: 0 }
 const spring = { id: 'spring', title: 'Spring Vacation Bid', period: [dayOf(2027, 3, 1), dayOf(2027, 5, 31)] as [number, number], remaining: '4 days 2h', requests: [], ahead: 3 }
-const winter = { id: 'winter', title: 'Winter Vacation Bid', period: [dayOf(2026, 10, 1), dayOf(2027, 1, 30)] as [number, number], remaining: '', ahead: 0, submittedOn: dayOf(2026, 5, 20) }
+const winter = { id: 'winter', title: 'Winter Vacation Bid', period: [dayOf(2026, 10, 1), dayOf(2027, 1, 30)] as [number, number], remaining: '', ahead: 0, submitted: true }
 const fall = { id: 'fall', title: 'Fall Vacation Bid', period: [dayOf(2026, 9, 1), dayOf(2026, 11, 30)] as [number, number], remaining: '', requests: [], ahead: 0 }
-const holiday = { id: 'holiday', title: 'Holiday Vacation Bid', period: [dayOf(2026, 12, 14), dayOf(2027, 1, 3)] as [number, number], remaining: '', requests: [], ahead: 0, submittedOn: dayOf(2026, 5, 28) }
+const holiday = { id: 'holiday', title: 'Holiday Vacation Bid', period: [dayOf(2026, 12, 14), dayOf(2027, 1, 3)] as [number, number], remaining: '', requests: [], ahead: 0, submitted: true }
 
 /** One bid per state, so every card in the list is a different example. Pending: submit the Summer bid. */
 const turnBasedBids = (): Bid[] => [
@@ -210,13 +212,13 @@ const otherSignUps: [string, SignUp['rank'], boolean][] = [
 const YOUR_PLACE = 4
 
 /**
- * Sign-ups for an all-at-once bid. You appear once you submit. Nobody knows who is awarded until the bid closes,
- * so `awarded` is only set on a closed bid.
+ * Sign-ups for an all-at-once bid. You appear once you submit. Nobody knows who is awarded until the bid closes
+ * and a scheduler decides, so `awarded` is only set then.
  */
 export function signUpsFor(bid: Bid): SignUp[] {
-  const closed = bid.state === 'closed'
+  const closed = bid.state === 'closed' && isDecided(bid)
   const list: SignUp[] = otherSignUps.map(([name, rank, awarded]) => ({ name, rank, awarded: closed ? awarded : undefined }))
-  if (bid.submittedOn !== undefined && bid.state !== 'expired') {
+  if (bid.submitted && bid.state !== 'expired') {
     const youAwarded = bid.requests.some((request) => request.outcome === 'awarded')
     list.splice(YOUR_PLACE, 0, { name: 'John B. McLane', rank: 'Sergeant', you: true, awarded: closed ? youAwarded : undefined })
   }

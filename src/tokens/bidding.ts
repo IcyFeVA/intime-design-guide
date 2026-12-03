@@ -7,9 +7,17 @@ import type { TokenStatus } from './types'
 /** How employees take part in a vacation bid. */
 export type BidMode = 'turn-based' | 'all-at-once'
 
-export const bidModes: { key: BidMode; label: string; meaning: string; status: TokenStatus }[] = [
-  { key: 'turn-based', label: 'Turn-based', meaning: 'Employees bid one after another, usually by seniority. You wait in a queue, then rank your requests while it is your turn.', status: 'confirmed' },
-  { key: 'all-at-once', label: 'All at once', meaning: 'Everyone bids during the same window, shown as a countdown. You pick from the shifts on offer, rank them and submit, and can still change them until the window closes. Then the agency awards the leave by its rules, usually seniority.', status: 'confirmed' },
+export const bidModes: { key: BidMode; label: string; meaning: string; edits: string; status: TokenStatus }[] = [
+  {
+    key: 'turn-based', label: 'Turn-based', status: 'confirmed',
+    meaning: 'Employees bid one after another, usually by seniority. You wait in a queue, then rank your requests while it is your turn. Once a scheduler approves your bid, the next employee is notified and their turn starts.',
+    edits: 'Only during your turn, until you submit. A submitted bid is locked while a scheduler reviews it; once it’s approved, the next turn starts. Nobody else can change their bid during your turn.',
+  },
+  {
+    key: 'all-at-once', label: 'All at once', status: 'confirmed',
+    meaning: 'Everyone bids during the same window, shown as a countdown. You pick from the shifts on offer, rank them and submit. Nothing is approved while the window is open; once it closes, a scheduler approves or rejects the bids by the agency’s rules, usually seniority.',
+    edits: 'Any time while the window is open, also after submitting: add, remove and re-rank. Changes end when the window closes or a scheduler takes the bid down.',
+  },
 ]
 
 /* ------------------------------------------------------------------ */
@@ -17,7 +25,7 @@ export const bidModes: { key: BidMode; label: string; meaning: string; status: T
 /* ------------------------------------------------------------------ */
 
 /** Where you are in a bid. Each maps to a request status badge (`requestStates` in status.ts). */
-export type BidState = 'queued' | 'your-turn' | 'open' | 'pending' | 'closed' | 'expired' | 'taken-down'
+export type BidState = 'queued' | 'your-turn' | 'open' | 'pending' | 'approved' | 'skipped' | 'closed' | 'expired' | 'taken-down'
 
 export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: string; panel: string; list: string; status: TokenStatus }[] = [
   {
@@ -37,13 +45,23 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'You submitted your requests',
-    panel: 'Turn-based: the selection is locked in; you can change the ranking (Edit) or remove a request, but not add one. All at once: you can still select more shifts, and Edit changes the ranking or removes shifts until the window closes. “Submitted on” at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete or adding); only Withdraw, which starts over. All at once: you can still select more shifts, and Edit changes the ranking or removes shifts until the window closes. Withdraw and Edit at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
+    key: 'approved', badge: 'approved', modes: ['turn-based'], when: 'A scheduler approved your bid and the next turn started',
+    panel: 'Each request with Awarded. Read-only: no Edit, Delete or Withdraw. The bid stays Live while the other employees take their turns.',
+    list: 'Approved badge, the time left and “Awarded: N”.', status: 'draft',
+  },
+  {
+    key: 'skipped', badge: 'skipped', modes: ['turn-based'], when: 'You chose Skip turn',
+    panel: 'You requested no leave in this bid and the next employee’s turn started. Read-only; it can’t be undone.',
+    list: 'Skipped badge and the time left.', status: 'draft',
+  },
+  {
     key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted',
-    panel: 'How many requests you were awarded, and each ranked request with Awarded or Denied.',
-    list: 'Closed badge and “Awarded: N”.', status: 'confirmed',
+    panel: 'Read-only. All at once: each request shows Pending until a scheduler decides, then how many you were awarded and each request with Awarded or Denied.',
+    list: 'Closed badge, then “Awarded: N” once decided.', status: 'confirmed',
   },
   {
     key: 'expired', badge: 'expired', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',

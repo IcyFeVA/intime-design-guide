@@ -10,6 +10,20 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-03',
+    page: '/patterns/vacation-bidding',
+    summary: 'Vacation Bidding: when employees can change their bid, per mode. All at once, until the window closes; turn-based, only during their turn, until they submit.',
+    changes: [
+      'Turn-based: new Approved state (draft). “Scheduler approves” in the demo bar awards the requests, ends the turn and makes the bid read-only.',
+      'All at once: “Close window” in the demo bar locks a Pending bid (requests show Pending while a scheduler decides) or expires an unsubmitted one. “Scheduler decides” then awards or denies each shift.',
+      'Turn-based: Skip turn on the left of the footer during your turn. It asks first, can’t be undone, and shows the new Skipped state (draft). An empty Submit is never treated as a skip; Submit stays disabled without requests.',
+      'Turn-based: a submitted bid is read-only. No Edit, Delete or re-ranking; Withdraw is the only action while a scheduler reviews it.',
+      'All at once: a submitted bid shows Delete only in Edit.',
+      'Removed “Submitted on” from the Pending footer: the backend doesn’t store the submission date.',
+      'The Bid modes table says when each mode allows changes. Card text, the Submit and Withdraw dialogs and the guidelines follow the same rules.',
+    ],
+  },
+  {
     date: '2026-11-26',
     page: '/patterns/vacation-bidding',
     summary: 'Vacation Bidding: submitted bids can be withdrawn. Withdraw sits on the left of the Pending footer in both modes, is styled as destructive, asks first, and starts the bid over with no requests.',

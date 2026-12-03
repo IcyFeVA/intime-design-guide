@@ -3,7 +3,7 @@ import type { BidMode, BidState } from '../../tokens/bidding'
 import { leaveTypeLabel, ordinal } from '../../tokens/bidding'
 import { dayOf } from '../schedule/data'
 import {
-  SUBMITTED_ON, formatSpan, initialBids, move, offeredShiftsFor, plural, requestForShift, type Bid, type BidRequest, type OfferedShift,
+  formatSpan, initialBids, isDecided, move, offeredShiftsFor, plural, requestForShift, type Bid, type BidRequest, type OfferedShift,
 } from './data'
 
 export type BidStatusFilter = 'all' | BidState
@@ -132,14 +132,19 @@ export function useVacationBidding({ setup = (bids) => bids, activeId: initialAc
       setHint(`${nameOf(request)} moved to rank ${to + 1} of ${requests.length}.`)
     },
     submit() {
-      update((bid) => ({ ...bid, state: 'pending', submittedOn: SUBMITTED_ON }))
+      update((bid) => ({ ...bid, state: 'pending', submitted: true }))
       setHint(active?.mode === 'all-at-once'
         ? 'Submitted. Until the window closes you can still add shifts, remove them and change the ranking.'
-        : 'Submitted. Your selection is locked in; you can still change the ranking.')
+        : 'Submitted. Your requests are locked while a scheduler reviews your bid.')
+    },
+    /** Turn-based: gives up your turn without requesting leave. The next employee's turn starts; can't be undone. */
+    skip() {
+      update((bid) => ({ ...bid, state: 'skipped', requests: [] }))
+      setHint('You skipped your turn. The next employee is notified and their turn starts.')
     },
     /** Takes a submitted bid back and starts over: Your Turn (or Open) with no requests */
     withdraw() {
-      update((bid) => ({ ...bid, state: bid.mode === 'all-at-once' ? 'open' : 'your-turn', submittedOn: undefined, requests: [] }))
+      update((bid) => ({ ...bid, state: bid.mode === 'all-at-once' ? 'open' : 'your-turn', submitted: false, requests: [] }))
       setRankDraft(null)
       setShiftNotes({})
       setHint('Bid withdrawn. Your requests were removed.')
@@ -165,6 +170,34 @@ export function useVacationBidding({ setup = (bids) => bids, activeId: initialAc
       })
       setHint(active && active.ahead <= 1 ? 'It’s your turn. In the app you get a notification now.' : 'One employee finished bidding.')
     },
+    /** Demo only, turn-based: a scheduler approves the submitted bid. Your turn ends and it can't be changed anymore. */
+    approve() {
+      update((bid) => ({ ...bid, state: 'approved', requests: bid.requests.map((request) => ({ ...request, outcome: 'awarded' })) }))
+      setRankDraft(null)
+      setHint('A scheduler approved your bid. The next employee is notified and their turn starts; your requests are locked.')
+    },
+    /** Demo only, all at once: the bid window closes. Submitted bids wait for the scheduler; unsubmitted ones expire. */
+    closeWindow() {
+      const submitted = active?.state === 'pending'
+      update((bid) => (submitted ? { ...bid, state: 'closed' } : { ...bid, state: 'expired', requests: [] }))
+      setRankDraft(null)
+      setHint(submitted
+        ? 'The window closed. Your bid can’t be changed anymore; a scheduler now approves or rejects the bids.'
+        : 'The window closed before you submitted, so the bid expired.')
+    },
+    /** Demo only, all at once: after the window closed, the scheduler awards or denies each request */
+    decide() {
+      update((bid) => {
+        const contested = new Set(offeredShiftsFor(bid).filter((shift) => shift.contested).map((shift) => shift.id))
+        return { ...bid, requests: bid.requests.map((request) => ({ ...request, outcome: request.shiftId && contested.has(request.shiftId) ? 'denied' : 'awarded' })) }
+      })
+      setHint('The scheduler decided. Each shift is Awarded or Denied.')
+    },
+    /** Which demo-only step the open bid can take next */
+    nextStep: (active?.mode === 'turn-based' && active.state === 'pending' ? 'approve'
+      : active?.mode === 'all-at-once' && (active.state === 'open' || active.state === 'pending') ? 'close'
+        : active?.mode === 'all-at-once' && active.state === 'closed' && !isDecided(active) ? 'decide'
+          : null) as 'approve' | 'close' | 'decide' | null,
     reset() {
       reset(mode)
     },
