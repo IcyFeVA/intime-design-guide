@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    page: null,
+    summary: 'Status labels are gone: no Draft, Needs review or Confirmed badges on pages, tokens or demos, and no status dots in the sidebar.',
+    changes: [
+      'Overview no longer has the Know what is ready section.',
+      'Changelog: the Submitting Figma frames steps drop the status step.',
+    ],
+  },
+  {
+    date: '2026-12-03',
     page: '/patterns/workforce-scheduling',
     summary: 'The demo bar no longer has the Header switch: the old ten-button header is gone, and the demo shows only the current one.',
   },

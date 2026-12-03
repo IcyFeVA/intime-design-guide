@@ -1,9 +1,8 @@
 import { Suspense, useEffect } from 'react'
-import { AppShell, Box, Burger, Center, Divider, Group, Loader, NavLink, ScrollArea, Text, Tooltip } from '@mantine/core'
+import { AppShell, Box, Burger, Center, Divider, Group, Loader, NavLink, ScrollArea, Text } from '@mantine/core'
 import { useDisclosure, useReducedMotion } from '@mantine/hooks'
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
 import { navPages, pageGroups } from '../content/pages'
-import { statusMeta } from '../tokens/types'
 import GuideSpotlight from './GuideSpotlight'
 import Logo from './Logo'
 import PageFooterNav from './PageFooterNav'
@@ -81,7 +80,6 @@ export default function Layout() {
                   .filter((page) => page.group === group)
                   .map((page) => {
                     const Icon = page.icon
-                    const meta = statusMeta[page.status]
                     return (
                       <NavLink
                         key={page.path}
@@ -91,13 +89,6 @@ export default function Layout() {
                         active={pathname === page.path}
                         onClick={closeNav}
                         leftSection={<Icon size={16} strokeWidth={1.75} />}
-                        rightSection={
-                          page.status !== 'confirmed' ? (
-                            <Tooltip label={meta.label} position="right">
-                              <span className="status-dot" data-status={page.status} aria-label={meta.label} />
-                            </Tooltip>
-                          ) : null
-                        }
                         className="shell-navlink"
                       />
                     )

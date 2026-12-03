@@ -4,7 +4,6 @@ import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
 import CopyValue from '../../components/CopyValue'
 import CodeBlock from '../../components/CodeBlock'
-import StatusBadge from '../../components/StatusBadge'
 import { bodyVariants, fontFamilies, headingScale, type TypeStyle } from '../../tokens/typography'
 
 const [primary, supporting] = fontFamilies
@@ -46,13 +45,10 @@ function FamilyCard({ font }: { font: (typeof fontFamilies)[number] }) {
   return (
     <Box p="lg" style={panel}>
       <Stack gap="lg">
-        <Group justify="space-between" wrap="nowrap">
-          <Text size="xs" tt="uppercase" lts="0.08em" c="dimmed">
-            {font.role} · {font.name}
-            {font.variable ? ' · Variable' : ''}
-          </Text>
-          <StatusBadge status={font.status} />
-        </Group>
+        <Text size="xs" tt="uppercase" lts="0.08em" c="dimmed">
+          {font.role} · {font.name}
+          {font.variable ? ' · Variable' : ''}
+        </Text>
         <Text
           style={{ fontFamily: font.stack, fontSize: 'clamp(64px, 12vw, 104px)', lineHeight: 1, letterSpacing: '-3px', fontWeight: font.variable ? 500 : 400 }}
           className="tabular"

@@ -1,12 +1,10 @@
-import { Anchor, Badge, Button, Group, List, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Anchor, Badge, Button, Group, List, Paper, Text, ThemeIcon, Title } from '@mantine/core'
 import { ArrowRight, BookOpen, Shield } from 'lucide-react'
 import { Link } from 'react-router'
 import PageHeader from '../components/PageHeader'
 import Section from '../components/Section'
-import StatusBadge from '../components/StatusBadge'
 import { findPage } from '../content/pages'
 import { changelog } from '../content/changelog'
-import { statusMeta, type TokenStatus } from '../tokens/types'
 
 export default function Overview() {
   return (
@@ -19,7 +17,7 @@ export default function Overview() {
             <Badge color="intime" variant="light">Police · Fire · EMS</Badge>
           </Group>
           <Title order={3} mb="sm">Built for the people behind every shift.</Title>
-          <Text c="dimmed" size="sm" maw={640} mb="lg">
+          <Text c="dimmed" size="sm" maw={640}>
             This is the working design reference for <Anchor href="https://www.intime.com" target="_blank" rel="noreferrer" inherit>InTime's</Anchor> workforce scheduling web app. It connects the visual foundations,
             Mantine components and scheduling patterns that developers use to build a consistent public-safety experience.
           </Text>
@@ -39,7 +37,7 @@ export default function Overview() {
           {[
             { Icon: Compass, title: 'Find your pattern', text: 'Browse the grouped sidebar or search pages and sections.', extra: <Group gap={4}><Kbd>⌘</Kbd><Kbd>K</Kbd><Text size="xs" c="dimmed">or</Text><Kbd>/</Kbd></Group> },
             { Icon: Code, title: 'Copy, then build', text: 'Click any token chip to copy its exact value. Live previews include TSX snippets.', extra: <CopyValue value="intime.6" /> },
-            { Icon: Frame, title: 'Refine with Figma', text: 'Share a frame and context. Update the token, confirm the value and record the change.', extra: <Group gap={6}><StatusBadge status="draft" /><ArrowRight size={13} /><StatusBadge status="confirmed" /></Group> },
+            { Icon: Frame, title: 'Refine with Figma', text: 'Share a frame and context. Update the token, confirm the value and record the change.', extra: null },
           ].map(({ Icon, title, text, extra }) => (
             <Card key={title} withBorder p="lg" style={{ background: 'var(--intime-surface)', borderColor: 'var(--intime-border)' }}>
               <ThemeIcon variant="light" color="intime" size={32} mb="md"><Icon size={17} /></ThemeIcon>
@@ -50,19 +48,6 @@ export default function Overview() {
           ))}
         </SimpleGrid>
       </Section> */}
-
-      <Section id="status-legend" title="Know what is ready" description="Status is attached to the documented value, not just the page. A page may contain a mix of confirmed and draft tokens as the guide evolves.">
-        <Stack gap="sm">
-          {(Object.entries(statusMeta) as [TokenStatus, typeof statusMeta.draft][]).map(([status, meta]) => (
-            <Paper key={status} withBorder p="md" style={{ background: 'var(--intime-surface)', borderColor: 'var(--intime-border)' }}>
-              <Group gap="md" wrap="nowrap">
-                <StatusBadge status={status} />
-                <Text size="sm" c="dimmed">{meta.description}</Text>
-              </Group>
-            </Paper>
-          ))}
-        </Stack>
-      </Section>
 
       {/* <Section id="pages" title="Explore the system">
         <Stack gap="xl">

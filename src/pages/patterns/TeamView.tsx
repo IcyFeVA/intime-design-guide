@@ -11,7 +11,6 @@ import PropsTable from '../../components/PropsTable'
 import ScheduleGrid from '../../components/schedule/ScheduleGrid'
 import MobileSchedule from '../../components/schedule/MobileSchedule'
 import ShiftChip, { ExpiredMark } from '../../components/schedule/ShiftChip'
-import StatusBadge from '../../components/StatusBadge'
 import { BodiesValue, HoursValue, TimeOfDayBar } from '../../components/schedule/Coverage'
 import { CoWorkerSearch, DesktopDemoFrame, MobileDemoFrame, PickerMenu, RangeStepper, ToolbarDivider } from '../../components/schedule/ScheduleChrome'
 import { TARGET_WIDTH } from '../../tokens/workforce'
@@ -344,10 +343,7 @@ function CellPatterns() {
       {cellPatterns.map((pattern) => (
         <Stack key={pattern.key} gap="sm">
           <Preview><div className={classes.patternSample}>{patternSamples[pattern.key]}</div></Preview>
-          <Group gap="xs" wrap="nowrap" justify="space-between">
-            <Text size="sm" fw={600}>{pattern.label}</Text>
-            <StatusBadge status={pattern.status} />
-          </Group>
+          <Text size="sm" fw={600}>{pattern.label}</Text>
           <Text size="sm">{pattern.usage}</Text>
           <Group gap={6}>
             {pattern.tokens.map((token) => <CopyValue key={token} value={`var(${token})`} display={token} />)}

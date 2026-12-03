@@ -15,10 +15,10 @@ const s = (...items: ([string, string] | [string, string, 'group'])[]) =>
 /** Single registry that drives the sidebar, search, TOC, overview cards and prev/next links. */
 export const pages: PageDef[] = [
   {
-    path: '/', title: 'Overview', group: 'Getting started', icon: BookOpen, status: 'confirmed', updated: '2026-11-12',
-    description: 'What this guide is, how to use it, and how values move from Draft to Confirmed.',
-    keywords: ['home', 'intro', 'start', 'status legend'],
-    sections: s(['purpose', 'Purpose'], ['status-legend', 'Status legend'], ['recent-changes', 'Recent changes']),
+    path: '/', title: 'Overview', group: 'Getting started', icon: BookOpen, status: 'confirmed', updated: '2026-12-03',
+    description: 'What this guide is and what changed recently.',
+    keywords: ['home', 'intro', 'start'],
+    sections: s(['purpose', 'Purpose'], ['recent-changes', 'Recent changes']),
     component: lazy(() => import('../pages/Overview')),
   },
   // Foundations

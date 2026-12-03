@@ -1,9 +1,8 @@
 import { Anchor, Badge, Code, Group, List, Paper, Stack, Stepper, Text, ThemeIcon } from '@mantine/core'
-import { ArrowRight, Frame, GitBranch } from 'lucide-react'
+import { Frame, GitBranch } from 'lucide-react'
 import { Link } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
-import StatusBadge from '../../components/StatusBadge'
 import { changelog } from '../../content/changelog'
 import { findPage } from '../../content/pages'
 
@@ -43,7 +42,6 @@ export default function Changelog() {
         </Paper>
         <Stepper active={0} orientation="vertical" size="sm" icon={<GitBranch size={15} />}>
           <Stepper.Step label="Map the frame to its tokens" description={<Text size="sm" c="dimmed">Edit the matching data in <Code>src/tokens/*</Code>. Pages and the theme consume those values.</Text>} />
-          <Stepper.Step label="Update status after review" description={<Group gap={6}><StatusBadge status="draft" /><ArrowRight size={13} /><StatusBadge status="review" /><ArrowRight size={13} /><StatusBadge status="confirmed" /></Group>} />
           <Stepper.Step label="Record the decision" description={<Text size="sm" c="dimmed">Add a dated entry to <Code>src/content/changelog.ts</Code> with the affected page and a concise summary.</Text>} />
         </Stepper>
       </Section>

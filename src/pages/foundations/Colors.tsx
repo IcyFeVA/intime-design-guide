@@ -9,13 +9,12 @@ import { Search } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
 import CopyValue from '../../components/CopyValue'
-import StatusBadge from '../../components/StatusBadge'
 import {
   alertExamples, allTokenNames, borderSwatches, findTheme, grayScaleSwatches,
   isColorToken, mainUiSwatches, neutralSwatches, plannedThemes, primitivePalettes, signalGroups,
   textSignalSwatches, textSwatches, themes, type SwatchDef, type ThemeDef,
 } from '../../tokens/themes'
-import { cellColors, cellColorsStatus, cellKinds } from '../../tokens/cellColors'
+import { cellColors, cellKinds } from '../../tokens/cellColors'
 import { hatchStripes } from '../../tokens/cellPatterns'
 import { composite, contrastRatio, isHexColor } from '../../lib/color'
 import TokenSwatch, { type CopyFormat } from './TokenSwatch'
@@ -304,10 +303,7 @@ function ThemeCards({ themeId, onSelect }: { themeId: string; onSelect: (id: str
                 </Group>
               </div>
             </div>
-            <Group justify="space-between" wrap="nowrap">
-              <Text fw={600} size="sm">{item.label}</Text>
-              <StatusBadge status={item.status} />
-            </Group>
+            <Text fw={600} size="sm">{item.label}</Text>
             <Text size="xs" c="dimmed">{item.description}</Text>
           </UnstyledButton>
         )
@@ -482,10 +478,7 @@ export default function Colors() {
         description="Which token fills each schedule and calendar cell, per theme. Special cells add a border or text color on top of the background."
       >
         <Stack gap="sm">
-          <Group gap="xs">
-            <StatusBadge status={cellColorsStatus} />
-            <Text size="xs" c="dimmed">Labels use each theme's --text-default unless a text token is listed. The last token on striped cells is the stripe color.</Text>
-          </Group>
+          <Text size="xs" c="dimmed">Labels use each theme's --text-default unless a text token is listed. The last token on striped cells is the stripe color.</Text>
           <CellColorTable />
         </Stack>
       </Section>
