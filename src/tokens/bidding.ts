@@ -111,7 +111,7 @@ export const shiftBidStates: typeof bidStates = [
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'You submitted your shifts',
-    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete or Select Shift; only Withdraw, which starts over. All at once: you can still select more shifts, and Edit changes the ranking or removes shifts until the window closes. “Submitted on” at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete or Select Shift; only Withdraw, which starts over. All at once: you can still select more shifts, and Edit changes the ranking or removes shifts until the window closes. Withdraw at the bottom, and Edit when all at once.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {

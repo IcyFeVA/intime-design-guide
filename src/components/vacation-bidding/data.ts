@@ -178,7 +178,7 @@ export function requestWeeks(request: Pick<BidRequest, 'start' | 'end'>): number
 /** Day number in a calendar cell. The first of a month (and the first cell) also names the month. */
 export const calendarDayLabel = (day: number, first: boolean) => (first || dayNumber(day) === 1 ? formatMonthDay(day) : String(dayNumber(day)))
 
-/** A scheduler has decided the requests (Awarded or Denied). A closed all-at-once bid waits for this. */
+/** A scheduler has decided the requests (Approved or Rejected). A closed all-at-once bid waits for this. */
 export const isDecided = (bid: Bid) => bid.requests.some((request) => request.outcome !== undefined)
 
 const summer = { id: 'summer', title: 'Summer Vacation Bid', period: [dayOf(2027, 6, 1), dayOf(2027, 8, 30)] as [number, number], remaining: '11h 45m', requests: [], ahead: 0 }

@@ -212,7 +212,7 @@ function RowActions({ name, rank, count, editable, ranking, deletable, status, e
   editable: boolean
   ranking: boolean
   deletable: boolean
-  /** Badge for a read-only request: Awarded, Denied, or Pending while a scheduler decides */
+  /** Badge for a read-only request: Approved, Rejected, or Pending while a scheduler decides */
   status?: string
   expanded: boolean
   deleteDisabled?: string
