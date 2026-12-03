@@ -10,6 +10,18 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-03',
+    page: '/patterns/activity-view',
+    summary: 'New page: Activity View, who works each activity by location and day.',
+    changes: [
+      'An Activity picker in the toolbar: the panel’s Activity list under All, where a folder (Patrol shifts) or one activity can be picked. Each activity shown is a group with its set times, locations and total hours.',
+      'Locations show a line for each person they need. Needed places that are still empty have a dashed outline and count in Under Staffed.',
+      'Click an empty cell, pick the person in the panel (free people first) and Assign. Picking someone who works another assignment then moves them from it; leave and locked assignments stay. Several empty cells take one person at once.',
+      'A cell shows the person and the code; times that differ from the activity’s set times get a second line. Selecting a cell outlines the person’s other assignments.',
+      'Editing a filled cell works as in Work Scheduling, and the selection follows the assignment when its activity, location or person changes.',
+    ],
+  },
+  {
     date: '2026-12-02',
     page: '/patterns/employee-view',
     summary: 'Approvals counts and shows only the requests of the person on screen.',

@@ -1,18 +1,28 @@
 import { useState } from 'react'
 import { ActionIcon, Button, Popover, ScrollArea, Text, Tooltip } from '@mantine/core'
 import { Radio, TriangleAlert, UserSearch } from 'lucide-react'
-import { formatLongDay } from './data'
-import type { UnderAlert } from './model'
 import classes from './Workforce.module.css'
 
+/** One line of the Coverage alerts: what is short and when, and how many people it has of how many it needs */
+export interface CoverageAlert {
+  key: string
+  /** "Day · Tue, Jun 2, 2026" */
+  title: string
+  have: number
+  need: number
+}
+
 /**
- * The Understaffed button and its Coverage alerts popover: every watch-day below the minimum in the range,
- * with Post this shift and Find-Fill actions. Preview only: the actions call `onPreview`.
+ * The Understaffed button and its Coverage alerts popover: everything below the minimum in the range (watch-days in
+ * Work Scheduling, activity locations in Activity View), with Post this shift and Find-Fill actions. Preview only:
+ * the actions call `onPreview`.
  */
-export default function CoverageAlerts({ alerts, unit, onPreview }: {
-  alerts: UnderAlert[]
+export default function CoverageAlerts({ alerts, unit, description, onPreview }: {
+  alerts: CoverageAlert[]
   /** "Patrol" */
   unit: string
+  /** Under the title. Default: days below the section minimum for the unit. */
+  description?: string
   onPreview: (action: string) => void
 }) {
   const [opened, setOpened] = useState(false)
@@ -42,17 +52,16 @@ export default function CoverageAlerts({ alerts, unit, onPreview }: {
       <Popover.Dropdown p={0} aria-labelledby="coverage-alerts-title">
         <div className={classes.alertsHeader}>
           <Text id="coverage-alerts-title" fw={600}>Coverage alerts</Text>
-          <Text size="sm" c="dimmed">Days below the section minimum for {unit} · full unit</Text>
+          <Text size="sm" c="dimmed">{description ?? `Days below the section minimum for ${unit} · full unit`}</Text>
         </div>
         {count === 0 ? (
           <Text size="sm" c="dimmed" px="md" pb="md">Every day in this range meets the minimum.</Text>
         ) : (
           <ScrollArea.Autosize mah={360} type="scroll">
             <ul className={classes.alertsList}>
-              {alerts.map(({ watch, day, have, need }) => {
-                const title = `${watch.title} · ${formatLongDay(day)}`
+              {alerts.map(({ key, title, have, need }) => {
                 return (
-                  <li key={`${watch.id}@${day}`} className={classes.alertRow}>
+                  <li key={key} className={classes.alertRow}>
                     <TriangleAlert size={16} className={classes.alertIcon} aria-hidden="true" />
                     <div className={classes.alertText}>
                       <Text size="sm" fw={600}>{title}</Text>

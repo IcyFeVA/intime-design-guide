@@ -854,3 +854,11 @@ button.taskRow:hover {
   border-color: var(--border-error-default);
   color: var(--text-error-default);
 }
+
+/* A panel body from outside (e.g. Activity View's empty places): fills the panel like the tabs, with its own scroll and footer */
+.custom {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -27,6 +27,8 @@ export const locationTree: TreeNode[] = [
 ]
 
 const sectors = ['Sector A', 'Sector B', 'Sector C', 'Sector D']
+/** Where special details usually are */
+const eventSites = ['Barclays Center', 'Maimonides Park', 'Coney Island Beach']
 /** The overtime modifier a segment marked overtime starts with */
 export const DEFAULT_OVERTIME_MODIFIER = 'OT · Voluntary 1.5×'
 
@@ -86,9 +88,10 @@ const heading = (label: string, children: TreeNode[]): TreeNode => ({ value: `gr
  * The headings only open and close; the codes are the values.
  */
 export const activityTree: TreeNode[] = [
-  heading('Activities', ['Train', 'Spe', 'Act Sup'].map(activity)),
+  heading('Activities', ['Train', 'FT', 'FTO', 'Spe', 'OnC'].map(activity)),
   heading('Shifts', [
     heading('Administration', ['Office'].map(activity)),
+    heading('Supervision', ['SupD', 'SupS', 'SupN', 'Act Sup'].map(activity)),
     heading('Court', ['C-AM', 'C-PM', 'Court'].map(activity)),
     heading('Patrol shifts', ['PatD', 'PatG', 'PatS', 'PatN', 'ExP'].map(activity)),
   ]),
@@ -114,6 +117,9 @@ export const activityOf = (code: string) => {
   if (code.startsWith('Pat') || code === 'ExP') return 'Patrol'
   if (code.startsWith('C-') || code === 'Court') return 'Court'
   if (code === 'Train') return 'Training'
+  if (code === 'FT' || code === 'FTO') return 'Field training'
+  if (code.startsWith('Sup') || code === 'Act Sup') return 'Supervision'
+  if (code === 'OnC') return 'On call'
   if (code === 'Spe') return 'Special detail'
   if (shiftCodeMap[code]?.kind === 'leave') return 'Leave'
   return 'Office duty'
@@ -122,9 +128,11 @@ export const activityOf = (code: string) => {
 export const locationOf = (activity: string, seed: string) => {
   if (activity === 'Court') return 'Kings County Court'
   if (activity === 'Training') return 'Training center'
-  if (activity === 'Office duty') return 'Station house'
+  if (activity === 'Office duty' || activity === 'Supervision' || activity === 'On call') return 'Station house'
   if (activity === 'Leave') return null
-  return sectors[[...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4]
+  const hash = [...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  if (activity === 'Special detail') return eventSites[hash % eventSites.length]
+  return sectors[hash % 4]
 }
 
 /** A segment's fields: what was saved, or defaults from its code. `seed` picks a stable mock location. */

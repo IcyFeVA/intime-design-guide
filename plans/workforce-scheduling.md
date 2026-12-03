@@ -34,7 +34,7 @@ sections and the 2026-11-26 sections below.
   - [x] Context menu: Copy/Paste and Fill ~~(could reuse assign mode)~~ (Fill = pick a candidate for an open shift, user 2026-11-27); the others stay preview.
   - [x] Reopen a moved single assignment in the panel after "Move to another day".
 
-All steps are done (plus Employee View, 2026-12-01: see "Employee View"). Next: ask the user, or pick from "Later" and "Open questions".
+All steps are done (plus Employee View, 2026-12-01, and Activity View, 2026-12-03: see their sections). Next: ask the user, or pick from "Later" and "Open questions".
 
 **After each step:** `npx tsc -b` and `npx eslint src` print nothing; check it in the browser (dark and light,
 see CLAUDE.md); tick it here; add a "Step N as built" section (what changed, decisions made without the user,
@@ -592,6 +592,28 @@ Own page (2026-12-01, user): Employee View under Patterns (`src/pages/patterns/E
 
 Not yet: overnight tips and the attachments/warnings legend in Employee View; leave icons in chips (the screenshot has them); Ctrl/⌘ A; the employee search icon and Sort from the screenshot's toolbar.
 
+### Activity View (2026-12-03, user, from screenshots of the current app and a mock-up)
+
+A third view of the same demo: `<WorkforceDemo view="activities" />`, its own page `/patterns/activity-view` (Work in Progress, after Employee View, status `draft`). Rows are places, not people: for the kind of work picked in the toolbar, each activity (shift code, with its set times) is a collapsible group, then its locations, then lines. Code in `src/components/workforce/activity/`. Decisions (user, 2026-12-03):
+- **Lines per location = staffing target** (`staffingTargets` in `activity/activities.ts`, per weekday): a location with a target always shows that many lines, more when more people are there. Empty needed places count in Under Staffed (`ActivityModel.alerts`, passed to `StatusButtons`' new `alerts` prop; `CoverageAlerts` takes generic `CoverageAlert`s, `watchAlerts` in `model.ts` maps Work Scheduling's).
+- **Extra blocks stay in the base cell**: an assignment (block) shows once, under the activity and location of its first working segment; extra segments widen its span.
+- **Activity picker = the panel's Activity tree** (corrected by the user after a first flat list; the current app's picker is the same tree): `activityFilterTree` = All › `workingActivityTree`, every folder pickable (the headings are `group: false` copies). A folder shows all its activities in tree order (`codesUnder`), one activity just itself; default Patrol shifts. `TreeSelect`'s new `target` render prop puts it behind a plain toolbar button like the other pickers (just "Patrol shifts", no icon or prefix); a single root (All) is always open.
+- **Kept**: toolbar status buttons (Understaffed, Approvals, Posts, Mandate) and the View menu densities. **Dropped**: Open shifts row, Staffing rows (a Total hours row per group instead), Unit picker and saved filters.
+- **Assign flow**: click an empty cell, pick the person where the name goes, then Assign. The activity's set times are the default; segments can be added (before Assign in the draft, or after on the filled cell). Cell: name + code; times on a second line when they differ from the set times.
+- **Busy people can be assigned** (user, 2026-12-03): someone who works another assignment then is listed under "Moves from another assignment" with what they work; Assign moves them (`assignDay` drops overlapping unlocked chips) and that place opens up. Leave and locked assignments can't be moved: those people stay disabled under Busy (`slotCandidates`, `fixed` in `SlotEditor`).
+- **No "Add line"** for a full location (user: not at the moment). Supervision, field training etc. stay in this demo's data only, not Work Scheduling's.
+- **Same person highlight**: selecting a cell outlines that person's other cells (dashed `--workforce-same-person-border`). Styling from our system, not the screenshots.
+
+Built without asking:
+- **Same data as Work Scheduling, plus activity days** (`activityWatches` = `withDays(watches, …)` in `data.ts`; `applyEdits(edits, base)` takes it): sergeants and the lieutenant supervise (SupD/SupS/SupN, new codes), two field training pairs (FT/FTO, new codes) on Tue/Thu, N. Abara office days Mon/Fri, on call (OnC, new) on some days off, and each day's patrol people spread over Sectors A–D in turn. New codes are in `shiftCodes` and the panel's `activityTree` (Supervision heading under Shifts); `activityOf` knows Supervision, Field training, On call; `locationOf` puts special details at event sites.
+- **Panel**: filled cells are the person's day (`activityPanel` builds `PanelContent` directly, no person model); empty ones are `ActivitySlot`s shown by `activity/SlotEditor` through `WorkforcePanel`'s new `custom` prop. One place: `EmployeeRow` (new `options`/`detail`/`placeholder` props) with candidates from `fillCandidates` (Available / With warnings / Moves from another assignment / Busy), `DraftForm` seeded with the activity, set times and location, Assign (no Leave: `PanelFooter`'s `withLeave`). Several places: one person, Assign to N, each place its own activity; moved where they work something else, skipped on leave or locked days or where this Assign already placed them. Mixed (filled + empty): the bulk editor for the filled ones.
+- **Following**: after Assign the new cell is selected (reveal); after any panel edit the selection follows the assignment to its new line/location/activity group (`follow` in `WorkforceDemo`).
+- Find in schedule flashes the person's cells; View schedule shows a hint. Copy, Paste and Copy to other cells show a preview hint.
+- `ShiftChip` takes `content` (replaces the codes, keeps fill and tags). Cell text wraps out of sight so the code drops before the name is shortened. Tagged cells keep text at the top with room on the right for tags.
+- `fitColumns` takes the label width (Activity + Location = `ACTIVITY_LABELS_WIDTH`).
+
+Not yet (Later): copy/paste and copy mode in Activity View; adding a line when a location is full every day; editing staffing targets; Sort; open shifts and posts tied to empty places (Post this shift from an empty cell).
+
 ## Later (out of scope now, keep room for them)
 
 - Saved filters: actually filter the rows (members need language/certification/OT-list attributes so the counts match).
@@ -609,6 +631,7 @@ Not yet: overnight tips and the attachments/warnings legend in Employee View; le
 - Panel as a drawer over the grid (built, hidden): bring back the pin in the panel header and document it.
 
 ## Open questions (ask the user when relevant)
+- Activity View (2026-12-03): real staffing targets per activity and location, and do they come from the activity setup? Should moving a busy person warn first, or offer to fill the place they leave?
 - Assign (2026-11-30): should leaving blank cells with an unsaved draft ask first? Should Leave be hidden (not disabled) on open shifts, like Assign? Should Assign require Customer, Unit etc. before it saves?
 
 - Overnight overlap (proposal, 2026-11-26): some supervisors want a graveyard shift (22:00–08:00) to show on the day with most of its hours. The demo instead keeps it on its start day and adds a tip over the next day's cell (switch in the demo bar, 3 examples in the Night watch). Do stakeholders accept it? If yes: make it the default and drop the switch; decide whether the panel and Day view say "+1" too.

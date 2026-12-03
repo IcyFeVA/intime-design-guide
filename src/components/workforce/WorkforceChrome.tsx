@@ -8,8 +8,8 @@ import {
   DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type HeaderLayout, type ViewDensity, type WorkforceRange,
 } from '../../tokens/workforce'
 import { findUnit, postedShifts, savedFilters } from './data'
-import type { UnderAlert } from './model'
-import CoverageAlerts from './CoverageAlerts'
+import { watchAlerts, type UnderAlert } from './model'
+import CoverageAlerts, { type CoverageAlert } from './CoverageAlerts'
 import WorkforceLegend from './WorkforceLegend'
 import UnitPicker from './UnitPicker'
 import { ViewMenu } from './ViewMenu'
@@ -92,8 +92,10 @@ const Count = ({ value, color = 'gray' }: { value: number; color?: string }) => 
 )
 
 interface StatusButtonsProps {
-  /** Watch-days below target in the range. Missing: no Understaffed button (Employee View). */
+  /** Watch-days below target in the range. Missing (and no `alerts`): no Understaffed button (Employee View). */
   underAlerts?: UnderAlert[]
+  /** Other alerts for the Understaffed button, instead of `underAlerts` (Activity View's locations) */
+  alerts?: { items: CoverageAlert[]; description: string }
   /** The unit, for the coverage alerts */
   unit?: string
   /** Requests waiting for a decision, shown on the Approvals button */
@@ -111,7 +113,7 @@ interface StatusButtonsProps {
 }
 
 /** Understaffed (with `underAlerts`), Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
-export function StatusButtons({ underAlerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
+export function StatusButtons({ underAlerts, alerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -127,6 +129,9 @@ export function StatusButtons({ underAlerts, unit, approvals, approvalsTooltip, 
       {label}
     </Button>
   )
+  const understaffed = alerts
+    ? <CoverageAlerts alerts={alerts.items} description={alerts.description} unit={unit ?? ''} onPreview={onPreview} />
+    : underAlerts && <CoverageAlerts alerts={watchAlerts(underAlerts)} unit={unit ?? ''} onPreview={onPreview} />
   // The icon and its count, with the name in a tooltip
   const counted = (label: string, Icon: typeof Search, count: number, color?: string, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>, tooltip = label) => (
     <Tooltip label={tooltip}>
@@ -148,7 +153,7 @@ export function StatusButtons({ underAlerts, unit, approvals, approvalsTooltip, 
   if (layout === 'current') return (
     <>
       <div className={classes.spacer} />
-      {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
+      {understaffed}
       {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef, approvalsTooltip)}
       {counted('Posts', Megaphone, postedShifts.length)}
       {labelled('Mandate', UserRoundPlus)}
@@ -158,7 +163,7 @@ export function StatusButtons({ underAlerts, unit, approvals, approvalsTooltip, 
   return (
     <>
       <div className={classes.spacer} />
-      {underAlerts && <CoverageAlerts alerts={underAlerts} unit={unit ?? ''} onPreview={onPreview} />}
+      {understaffed}
       {approvalsTooltip
         ? <Tooltip label={approvalsTooltip}>{approvalsButton}</Tooltip>
         : approvalsButton}

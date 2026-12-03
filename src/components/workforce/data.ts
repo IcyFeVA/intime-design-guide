@@ -509,18 +509,41 @@ export function syncUnit(chips: Chip[], home: string): Chip[] {
   })
 }
 
-export function applyEdits(edits: ScheduleEdits): Watch[] {
-  if (!edits.days.size && !edits.dayAttachments.size) return watches
-  const edited = watches.map(({ members }) => members.map((member) => ({
+export function applyEdits(edits: ScheduleEdits, base: Watch[] = watches): Watch[] {
+  if (!edits.days.size && !edits.dayAttachments.size) return base
+  const edited = base.map(({ members }) => members.map((member) => ({
     ...member,
     chips: (day: number) => edits.days.get(dayKey(member.id, day)) ?? member.chips(day),
     dayAttachments: (day: number) => edits.dayAttachments.get(dayKey(member.id, day)) ?? member.dayAttachments(day),
   })))
   const pool = edited.flat()
-  return watches.map((base, index) => {
+  return base.map((item, index) => {
     const members = edited[index]
-    return { ...base, members, coverage: watchCoverage(members, base.id, base.unit, base.start, base.end, () => pool) }
+    return { ...item, members, coverage: watchCoverage(members, item.id, item.unit, item.start, item.end, () => pool) }
   })
+}
+
+/**
+ * The watches with each person's mock days changed by `change` (null: as they are), coverage counted again. Activity
+ * View starts from these: the same people and schedule, plus the days of activities Work Scheduling doesn't show.
+ */
+export function withDays(base: Watch[], change: (member: WorkforceMember, day: number, chips: Chip[]) => Chip[] | null): Watch[] {
+  const changed = base.map(({ members }) => members.map((member) => {
+    const cache = new Map<number, Chip[]>()
+    return {
+      ...member,
+      chips: (day: number) => {
+        let chips = cache.get(day)
+        if (!chips) {
+          chips = change(member, day, member.chips(day)) ?? member.chips(day)
+          cache.set(day, chips)
+        }
+        return chips
+      },
+    }
+  }))
+  const pool = changed.flat()
+  return base.map((item, index) => ({ ...item, members: changed[index], coverage: watchCoverage(changed[index], item.id, item.unit, item.start, item.end, () => pool) }))
 }
 
 export const allMembers = watches.flatMap((item) => item.members)

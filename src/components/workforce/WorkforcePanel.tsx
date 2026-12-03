@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ActionIcon, Group, Text, Tooltip } from '@mantine/core'
 import { Check, MousePointerClick, Pin, X } from 'lucide-react'
 import type { PanelPlacement } from '../../tokens/workforce'
@@ -22,8 +22,10 @@ type Preview = (action: string) => void
  * Docked panel beside the grid. One cell: tabs with the day's details. Several cells: one shift or field for all of
  * them. Nothing: a hint. Every change saves at once and the grid follows.
  */
-export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, saves, copying = false, onCopy, onPaste, placement = 'docked', onPlacementChange, onClose, onPreview, people, focusTick = 0, style }: {
+export default function WorkforcePanel({ content, custom, onEdit, onUndo, onStatus, saves, copying = false, onCopy, onPaste, placement = 'docked', onPlacementChange, onClose, onPreview, people, focusTick = 0, style }: {
   content: PanelContent
+  /** Shown instead of `content`, with its own heading: e.g. Activity View's empty places (`SlotEditor`) */
+  custom?: { key: string; title: string; subtitle?: string; body: ReactNode }
   /** Save a change (autosave). The grid updates from the edited schedule. */
   onEdit: (commit: EditCommit) => void
   onUndo: () => void
@@ -63,10 +65,10 @@ export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, save
     if (next) setLastActivity(next)
   }, [])
 
-  const { title, subtitle } = heading(content)
-  const contentKey = content.mode === 'single' ? itemKey(content) : content.mode
+  const { title, subtitle } = custom ?? heading(content)
+  const contentKey = custom ? custom.key : content.mode === 'single' ? itemKey(content) : content.mode
 
-  const editors = (
+  const editors = custom ? <div className={classes.custom} key={custom.key}>{custom.body}</div> : (
     <>
       {content.mode === 'single' && content.kind === 'day' && <DayEditor item={content} defaultActivity={lastActivity} onActivity={remember} onEdit={onEdit} onUndo={onUndo} onPreview={onPreview} onStatus={onStatus} copying={copying} onCopy={onCopy} key={contentKey} />}
       {content.mode === 'single' && content.kind === 'open-shift' && <OpenShiftEditor item={content} onActivity={remember} onEdit={onEdit} onPreview={onPreview} copying={copying} onCopy={onCopy} key={contentKey} />}
@@ -119,7 +121,7 @@ export default function WorkforcePanel({ content, onEdit, onUndo, onStatus, save
         </Group>
       </div>
 
-      {content.mode === 'none' && (
+      {content.mode === 'none' && !custom && (
         <div className={classes.empty}>
           <MousePointerClick size={28} strokeWidth={1.5} aria-hidden="true" />
           <Text size="sm" fw={600} c="var(--text-default)">Select a cell to see its details.</Text>

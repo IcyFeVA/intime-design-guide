@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
 import { Combobox, Input, InputBase, ScrollArea, Text, useCombobox } from '@mantine/core'
 import { Check, ChevronRight, Plus, Search } from 'lucide-react'
 import { READ_ONLY_INPUT } from './readOnly'
@@ -87,7 +87,7 @@ function visibleRows(nodes: TreeNode[], isOpen: (value: string) => boolean, dept
  * and assets on the Attachments tab.
  */
 export function TreeSelect({
-  label, tree, value, onChange, placeholder, display, clearable = false, readOnly = false, noun, width = 280, className, hideLabel = false, leftSection, onAction,
+  label, tree, value, onChange, placeholder, display, clearable = false, readOnly = false, noun, width = 280, className, hideLabel = false, leftSection, onAction, target,
 }: {
   label: string
   tree: TreeNode[]
@@ -108,13 +108,17 @@ export function TreeSelect({
   leftSection?: ReactNode
   /** An `action` node was picked: its value and what was typed in the search */
   onAction?: (value: string, search: string) => void
+  /** A button to open the list instead of the field, e.g. in a toolbar. `toggle` opens and closes it. */
+  target?: (props: { current: TreeNode | undefined; toggle: () => void; opened: boolean }) => ReactElement
 }) {
   const [search, setSearch] = useState('')
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const combobox = useCombobox({
     onDropdownClose: () => { combobox.resetSelectedOption(); setSearch('') },
     onDropdownOpen: () => {
-      setExpanded((current) => new Set([...current, ...ancestorsOf(value, tree)]))
+      // A single root (e.g. "All") is always open
+      const root = tree.length === 1 && tree[0].children ? [tree[0].value] : []
+      setExpanded((current) => new Set([...current, ...root, ...ancestorsOf(value, tree)]))
       combobox.focusSearchInput()
     },
   })
@@ -192,6 +196,7 @@ export function TreeSelect({
       }}
     >
       <Combobox.Target targetType="button">
+        {target ? target({ current, toggle: () => combobox.toggleDropdown(), opened: combobox.dropdownOpened }) : (
         <InputBase
           label={hideLabel ? undefined : label}
           aria-label={hideLabel ? label : undefined}
@@ -208,6 +213,7 @@ export function TreeSelect({
         >
           {current ? (display?.(current) ?? current.label) : (value ?? <Input.Placeholder>{placeholder}</Input.Placeholder>)}
         </InputBase>
+        )}
       </Combobox.Target>
       <Combobox.Dropdown>
         <Combobox.Search
