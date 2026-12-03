@@ -64,9 +64,11 @@ function Specimen({ item, view }: { item: LegendKey; view: ViewDensity }) {
 /**
  * Legend button for the title row: a popover that explains each kind of cell, drawn in the current view density.
  */
-export default function WorkforceLegend({ view, position = 'bottom-end' }: {
+export default function WorkforceLegend({ view, position = 'bottom-end', omit }: {
   view: ViewDensity
   position?: 'bottom-end' | 'bottom-start'
+  /** Rows a view can't show, e.g. Activity View's `ACTIVITY_LEGEND_OMIT` */
+  omit?: LegendKey[]
 }) {
   const label = viewDensities.find((item) => item.key === view)?.label
   return (
@@ -92,7 +94,7 @@ export default function WorkforceLegend({ view, position = 'bottom-end' }: {
           <Text size="sm" c="dimmed">Cells as the {label} view shows them</Text>
         </div>
         <dl className={classes.legendList} data-view={view}>
-          {legendItems.map((item) => (
+          {legendItems.filter((item) => !omit?.includes(item.key)).map((item) => (
             <div className={classes.legendRow} key={item.key}>
               <dt className={classes.legendSpecimen}><Specimen item={item.key} view={view} /></dt>
               <dd className={classes.legendText}>

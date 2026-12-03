@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { PickerMenu, RangeStepper, ToolbarDivider } from '../schedule/ScheduleChrome'
 import {
-  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type HeaderLayout, type ViewDensity, type WorkforceRange,
+  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type HeaderLayout, type LegendKey, type ViewDensity, type WorkforceRange,
 } from '../../tokens/workforce'
 import { findUnit, postedShifts, savedFilters } from './data'
 import { watchAlerts, type UnderAlert } from './model'
@@ -202,7 +202,7 @@ export function WorkforceToolbar({
  * Without a density (Employee View) Legend stays an icon. `old` (demo-bar Header switch) shows each one as an icon.
  */
 export function WorkforceViewActions({
-  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, layout = DEFAULT_HEADER_LAYOUT,
+  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, layout = DEFAULT_HEADER_LAYOUT, legendOmit,
 }: {
   /** Missing (with `onDensity`): no density menu, e.g. on Employees, which has one layout */
   density?: ViewDensity
@@ -219,6 +219,8 @@ export function WorkforceViewActions({
   onUndo?: () => void
   /** Demo-bar Header switch */
   layout?: HeaderLayout
+  /** Legend rows this view can't show */
+  legendOmit?: LegendKey[]
 }) {
   const icon = (label: string, Icon: typeof Search, onClick: () => void, disabled = false) => (
     <Tooltip label={label}>
@@ -237,7 +239,7 @@ export function WorkforceViewActions({
     <Group gap={8} wrap="nowrap">
       {undo}
       {onDensity && <ViewMenu density={density} onDensity={onDensity} onSort={onSort} allCollapsed={allCollapsed} onCollapseAll={onCollapseAll} />}
-      <WorkforceLegend view={density} />
+      <WorkforceLegend view={density} omit={legendOmit} />
       <ToolbarDivider />
       {panel}
     </Group>
@@ -250,7 +252,7 @@ export function WorkforceViewActions({
         : icon('Collapse all', ChevronsDownUp, () => onCollapseAll(true)))}
       {onDensity && <DensityMenu value={density} onChange={onDensity} />}
       {icon(onUndo ? 'Undo' : 'Nothing to undo', Undo2, () => onUndo?.(), !onUndo)}
-      <WorkforceLegend view={density} />
+      <WorkforceLegend view={density} omit={legendOmit} />
       <ActionIcon variant={panelOpen ? 'light' : 'default'} color={panelOpen ? 'intime' : undefined} size={36} aria-label="Details panel" aria-pressed={panelOpen} onClick={onTogglePanel}>
         {panelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
       </ActionIcon>

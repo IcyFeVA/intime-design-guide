@@ -18,7 +18,7 @@ import { activityLabel, activityWatches, codesUnder, DEFAULT_ACTIVITY_FILTER, fi
 import { activityPanel, buildActivityModel } from './activity/model'
 import { SlotEditor } from './activity/SlotEditor'
 import {
-  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
+  ACTIVITY_LEGEND_OMIT, DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
   type WorkforceRange,
 } from '../../tokens/workforce'
 import {
@@ -573,6 +573,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           allCollapsed={activityCodes.every((code) => activityCollapsed.has(code))}
           onCollapseAll={(collapse) => setActivityCollapsed(collapse ? new Set(activityCodes) : new Set())}
           onUndo={schedule.canUndo ? schedule.undo : undefined}
+          legendOmit={ACTIVITY_LEGEND_OMIT}
         />
       ) : onEmployees ? (
         <WorkforceViewActions
