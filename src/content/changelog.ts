@@ -12,6 +12,11 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
     page: '/patterns/activity-view',
+    summary: 'Activity View is confirmed.',
+  },
+  {
+    date: '2026-12-03',
+    page: '/patterns/activity-view',
     summary: 'Closed days and days that need no one.',
     changes: [
       'A location can be closed for an activity on some days (no day patrol in Sector D at weekends, no night patrol in Sector B on Monday and Tuesday, the office shut at weekends). Its empty cells are hatched and disabled.',
