@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import {
-  Accessibility, BookOpen, Box, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Code, Download, Eye, FileClock, FormInput, Keyboard, Layers,
+  Accessibility, BookOpen, Box, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Code, Download, Eye, FileClock, FileText, FormInput, Keyboard, Layers,
   LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound, Activity,
 } from 'lucide-react'
 import type { PageDef, PageGroup } from './types'
@@ -20,6 +20,13 @@ export const pages: PageDef[] = [
     keywords: ['home', 'intro', 'start'],
     sections: s(['purpose', 'Purpose'], ['recent-changes', 'Recent changes']),
     component: lazy(() => import('../pages/Overview')),
+  },
+  {
+    path: '/brief', title: 'The Brief', group: 'Getting started', icon: FileText, status: 'draft', updated: '2026-12-03',
+    description: 'What InTime’s new web app is, who it’s for, what this guide covers and how it’s built. Start here if you’re new to the project.',
+    keywords: ['brief', 'onboarding', 'new team member', 'newweb', 'new web app', 'project', 'introduction', 'roles', 'stack', 'getting started', 'where to start'],
+    sections: s(['what-this-is', 'What this is'], ['who-its-for', 'Who the app is for'], ['what-it-covers', 'What the guide covers'], ['how-its-built', 'How it’s built'], ['design-and-code', 'How design and code stay in sync'], ['where-things-stand', 'Where things stand'], ['where-to-start', 'Where to start']),
+    component: lazy(() => import('../pages/Brief')),
   },
   // Foundations
   {

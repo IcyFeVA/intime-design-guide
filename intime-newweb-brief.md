@@ -25,6 +25,8 @@ Schedulers are power users who live in dense grids all day. That's why the guide
 
 The sidebar has six groups. The MVP and Q2 groups follow the release plan.
 
+**Getting started**: the Overview and this brief (also in the guide as The Brief).
+
 **Foundations**: colors and six themes exported from Figma (Light, Terra, Candy, Dark, Dusk, Miami Vice), typography (Roboto and Cousine), icons, spacing and layout, radius and elevation, motion.
 
 **Components**: buttons, forms, status badges and feedback (alerts, notifications, confirmation dialogs, tooltips).

@@ -11,6 +11,11 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    page: '/brief',
+    summary: 'New page under Getting started: The Brief, the project brief for new team members (what newweb is, who it’s for, what the guide covers, how it’s built and where to start).',
+  },
+  {
+    date: '2026-12-03',
     page: null,
     summary: 'Vacation and Shift Bidding: Select Shift is hidden once a bid is submitted. On an all-at-once bid, Edit brings it back to add shifts.',
   },

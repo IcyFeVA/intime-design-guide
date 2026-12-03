@@ -1,0 +1,10 @@
+.prose {
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+.pageCell {
+  width: 180px;
+  white-space: nowrap;
+  vertical-align: top;
+}

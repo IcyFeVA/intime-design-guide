@@ -4,7 +4,7 @@ Design guide for InTime's police/fire workforce scheduling app. Vite + React 19 
 
 `.github/copilot-instructions.md` holds the same project rules for Copilot. Keep the two in sync.
 
-`intime-newweb-brief.md` explains the project to people joining it: what InTime's new web app ("newweb") is, who uses it, what the guide covers and how it's built. Keep it current when pages, groups, roles or the Figma workflow change.
+`intime-newweb-brief.md` explains the project to people joining it: what InTime's new web app ("newweb") is, who uses it, what the guide covers and how it's built. Keep it current when pages, groups, roles or the Figma workflow change. The guide shows the same text as The Brief (`/brief`, `src/pages/Brief.tsx`): update both together.
 
 ## Commands
 
