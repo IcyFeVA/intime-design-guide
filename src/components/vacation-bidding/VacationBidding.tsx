@@ -609,7 +609,7 @@ function ShiftNote({ shiftId, state, readOnly }: { shiftId: string; state: Vacat
 
 /**
  * The shifts the agency offers. Select Shift adds one as your next choice; selected ones say which choice they are.
- * `selectable` hides Select Shift (turn-based shift bids after submitting, which are also `readOnly`). Places filled and Full show in turn-based
+ * `selectable` hides Select Shift once the bid is submitted (Pending), except while Edit reopens an all-at-once bid's ranking. Places filled and Full show in turn-based
  * bids and once closed; an open all-at-once bid fills nothing until it closes. `readOnly` (a submitted turn-based or a closed, approved or skipped shift bid) also hides
  * Select Shift and note editing, so the shifts and their sign-ups stay visible. Shift bids add availability, places
  * filled and sign-ups, and hide Select Shift on full shifts.
@@ -804,7 +804,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
                   ? <>Select your shifts, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until the bid closes.</>
                   : <>Add your leave requests, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until you submit.</>}
               </Text>
-              <Group justify="flex-end" gap="lg" mt="lg">
+              <Group justify="flex-end" gap="sm" mt="lg">
                 {teamBids}
                 {yourTurn && <Button variant={count ? 'default' : 'filled'} leftSection={<Plus size={18} aria-hidden="true" />} onClick={() => setForm({ opened: true })}>Add Request</Button>}
               </Group>
@@ -893,7 +893,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
             </div>
           ))}
         </Card>
-        {offersShifts && (draft || pending) && <OfferedShifts state={state} selectable={draft || allAtOnce} readOnly={pending && !allAtOnce} />}
+        {offersShifts && (draft || pending) && <OfferedShifts state={state} selectable={draft || state.editingRanks} readOnly={pending && !allAtOnce} />}
         {shiftBid && (closed || approved || skipped) && <OfferedShifts state={state} readOnly />}
       </div>
       {draft && (

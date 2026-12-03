@@ -121,7 +121,7 @@ export default function VacationBidding() {
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>Submit</strong> stays disabled until there is at least one request. It asks for confirmation first. Turn-based, no requests can be added afterwards; all at once, shifts can still be selected until the window closes.</Text>
-          <Text size="sm"><strong>Pending</strong> rows are read-only. Turn-based, they stay that way: there is no Edit. All at once, <strong>Edit</strong> turns on re-ranking and Delete, then Save ranking or Cancel; the last shift can’t be deleted.</Text>
+          <Text size="sm"><strong>Pending</strong> rows are read-only. Turn-based, they stay that way: there is no Edit. All at once, Select Shift is hidden until <strong>Edit</strong>, which turns on Select Shift, re-ranking and Delete, then Save ranking or Cancel; the last shift can’t be deleted.</Text>
           <Text size="sm"><strong>Skip turn</strong>, on the left of the footer during your turn, is how an employee says they don’t want leave in this bid. It asks first, because it can’t be undone, then the bid shows <strong>Skipped</strong> and the next employee’s turn starts. Submitting with no requests is never treated as a skip.</Text>
           <Text size="sm"><strong>Withdraw</strong>, on the left of a Pending bid’s footer, asks first, then starts the bid over: back to Your Turn (Open when all at once) with every request removed.</Text>
           <Text size="sm"><strong>Turn-based</strong>, a scheduler approves each bid in turn. Then the bid is <strong>Approved</strong> and read-only: no Edit, Delete or Withdraw. The next employee is notified and their turn starts.</Text>

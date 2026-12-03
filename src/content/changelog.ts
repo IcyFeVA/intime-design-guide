@@ -12,6 +12,11 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
     page: null,
+    summary: 'Vacation and Shift Bidding: Select Shift is hidden once a bid is submitted. On an all-at-once bid, Edit brings it back to add shifts.',
+  },
+  {
+    date: '2026-12-03',
+    page: null,
     summary: 'Status labels are gone: no Draft, Needs review or Confirmed badges on pages, tokens or demos, and no status dots in the sidebar.',
     changes: [
       'Overview no longer has the Know what is ready section.',

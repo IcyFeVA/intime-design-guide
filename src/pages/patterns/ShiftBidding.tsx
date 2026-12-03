@@ -145,7 +145,7 @@ export default function ShiftBidding() {
           <Text size="sm"><strong>Submit</strong> stays disabled until you select a shift, and asks for confirmation first.</Text>
           <Text size="sm"><strong>Skip turn</strong>, on the left of the footer during your turn, is how an employee says they don’t want any shifts in this bid. It asks first, because it can’t be undone, then the bid shows <strong>Skipped</strong> and the next employee’s turn starts. Submitting with no shifts is never treated as a skip.</Text>
           <Text size="sm"><strong>Turn-based, Pending</strong>: the bid is read-only while a scheduler reviews it. There is no Edit, Delete or Select Shift; only Withdraw, which starts over. Once a scheduler approves it, the bid is <strong>Approved</strong>, fully read-only, and the next employee’s turn starts.</Text>
-          <Text size="sm"><strong>All at once, Pending</strong>: you can still select shifts. Edit changes the ranking and removes shifts until the window closes. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
+          <Text size="sm"><strong>All at once, Pending</strong>: Select Shift is hidden once you submit. Edit adds shifts (Select Shift comes back), changes the ranking and removes shifts until the window closes. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
           <Text size="sm"><strong>Missed</strong> means the window closed before you submitted.</Text>
         </Stack>
       </Section>
@@ -179,7 +179,7 @@ export default function ShiftBidding() {
         <PropsTable rows={[
           { prop: "useVacationBidding({ kind: 'shift' })", type: "kind?: 'vacation' | 'shift'", default: "'vacation'", description: 'Loads the shift bids (initialBids(mode, kind)) and opens Winter Coverage 2026. state.kind and state.noun (“shift”) change the copy.' },
           { prop: 'SignUpTabs', type: "{ active?: 'Shift Bids' | 'Vacation Bids', onOther }", description: 'Pass active="Shift Bids".' },
-          { prop: 'OfferedShifts', type: '{ state, selectable? }', description: 'Shift bids add the Available/Full badge, places filled (turn-based, or once closed) and the sign-ups link, and hide Select Shift on full shifts. selectable={false} hides it everywhere (turn-based, Pending).' },
+          { prop: 'OfferedShifts', type: '{ state, selectable? }', description: 'Shift bids add the Available/Full badge, places filled (turn-based, or once closed) and the sign-ups link, and hide Select Shift on full shifts. selectable={false} hides it everywhere (after submitting, unless Edit is on).' },
           { prop: 'ShiftSignUpsModal', type: '{ bid, shift, onClose }', description: 'Who signed up for one shift (shiftSignUpsFor in data.ts). Open while shift is set.' },
           { prop: 'RequestCalendar', type: '{ request }', description: 'A request or shift with days marks only those days, one bar per run of days in a row.' },
         ]} />
