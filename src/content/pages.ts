@@ -149,7 +149,7 @@ export const pages: PageDef[] = [
     component: lazy(() => import('../pages/patterns/EmployeeView')),
   },
   {
-    path: '/patterns/activity-view', title: 'Activity View', group: 'Work in Progress', icon: Activity, status: 'draft', updated: '2026-12-03',
+    path: '/patterns/activity-view', title: 'Activity View', group: 'Work in Progress', icon: Activity, status: 'confirmed', updated: '2026-12-03',
     description: 'Who works each activity, by location and day. Fill an empty place by picking someone in the panel; edits work as in Work Scheduling.',
     keywords: ['activity view', 'activities', 'activity', 'location', 'locations', 'post', 'posts', 'places', 'slots', 'empty place', 'staffing target', 'needed', 'understaffed', 'assign employee', 'fill a place', 'patrol', 'supervision', 'special event', 'training', 'field training', 'fto', 'court', 'on call', 'admin', 'same person', 'highlight', 'total hours'],
     sections: s(['desktop', 'Desktop'], ['reading', 'Reading the grid'], ['assigning', 'Assigning someone'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['tokens', 'CSS variables'], ['guidelines', 'Guidelines']),
