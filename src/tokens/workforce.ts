@@ -76,16 +76,6 @@ export const viewDensities: { key: ViewDensity; label: string; description: stri
   { key: 'stacked', label: 'Stacked', description: 'Colored bars without text, one per assignment, with overtime split out. Fits the most people on screen, at any range.', available: true, status: 'confirmed' },
 ]
 
-/** How the header arranges its buttons, switched in the demo bar to compare with the header before the View menu. */
-export type HeaderLayout = 'current' | 'old'
-
-export const DEFAULT_HEADER_LAYOUT: HeaderLayout = 'current'
-
-export const headerLayouts: { key: HeaderLayout; label: string; description: string; status: TokenStatus }[] = [
-  { key: 'current', label: 'Current', description: 'Current header: Sort, Collapse all, Density and Legend are in the View menu. Approvals and Posts show only their icon and count.', status: 'confirmed' },
-  { key: 'old', label: 'Old', description: 'Old header: ten buttons, with the view settings as icons in the title row and labels on every status button.', status: 'review' },
-]
-
 /* ------------------------------------------------------------------ */
 /* Legend: what each kind of cell means (the title row's Legend button) */
 /* ------------------------------------------------------------------ */

@@ -1,11 +1,11 @@
 import type { Dispatch, ReactNode, Ref, SetStateAction } from 'react'
 import { ActionIcon, Badge, Button, Group, Menu, Text, Tooltip } from '@mantine/core'
 import {
-  ArrowUpDown, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Inbox, Megaphone, PanelRightClose, PanelRightOpen, Rows3, Search, Undo2, UserRoundPlus,
+  ChevronDown, Inbox, Megaphone, PanelRightClose, PanelRightOpen, Search, Undo2, UserRoundPlus,
 } from 'lucide-react'
 import { PickerMenu, RangeStepper, ToolbarDivider } from '../schedule/ScheduleChrome'
 import {
-  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, viewDensities, workforceRanges, type HeaderLayout, type LegendKey, type ViewDensity, type WorkforceRange,
+  DEFAULT_VIEW_DENSITY, workforceRanges, type LegendKey, type ViewDensity, type WorkforceRange,
 } from '../../tokens/workforce'
 import { findUnit, postedShifts, savedFilters } from './data'
 import { watchAlerts, type UnderAlert } from './model'
@@ -14,34 +14,6 @@ import WorkforceLegend from './WorkforceLegend'
 import UnitPicker from './UnitPicker'
 import { ViewMenu } from './ViewMenu'
 import classes from './Workforce.module.css'
-
-/** View density: Compact (the default), Detailed and Stacked. */
-export function DensityMenu({ value, onChange }: { value: ViewDensity; onChange: (value: ViewDensity) => void }) {
-  const current = viewDensities.find((item) => item.key === value)!
-  return (
-    <Menu position="bottom-end" offset={6} width={280}>
-      <Menu.Target>
-        <ActionIcon variant="default" size={36} aria-label={`View density: ${current.label}`}><Rows3 size={18} /></ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Label>View density</Menu.Label>
-        {viewDensities.map((item) => (
-          <Menu.Item
-            key={item.key}
-            disabled={!item.available}
-            onClick={() => onChange(item.key)}
-            rightSection={item.key === value
-              ? <Check size={14} aria-hidden="true" />
-              : !item.available && <Badge size="xs" variant="light" color="gray">Coming soon</Badge>}
-          >
-            <Text size="sm">{item.label}</Text>
-            <Text size="xs" c="dimmed">{item.description}</Text>
-          </Menu.Item>
-        ))}
-      </Menu.Dropdown>
-    </Menu>
-  )
-}
 
 /** Saved employee filters. Visual only for now: All employees stays selected and the others show a preview hint. */
 function SavedFiltersMenu({ onPreview }: { onPreview: (action: string) => void }) {
@@ -108,12 +80,10 @@ interface StatusButtonsProps {
   approvalsRef?: Ref<HTMLButtonElement>
   /** A control that is not built yet was used */
   onPreview: (action: string) => void
-  /** `current` shows Approvals and Posts as icon and count; `old` labels them (demo-bar Header switch) */
-  layout?: HeaderLayout
 }
 
 /** Understaffed (with `underAlerts`), Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
-export function StatusButtons({ underAlerts, alerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview, layout = DEFAULT_HEADER_LAYOUT }: StatusButtonsProps) {
+export function StatusButtons({ underAlerts, alerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -150,24 +120,12 @@ export function StatusButtons({ underAlerts, alerts, unit, approvals, approvalsT
       </Button>
     </Tooltip>
   )
-  if (layout === 'current') return (
+  return (
     <>
       <div className={classes.spacer} />
       {understaffed}
       {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef, approvalsTooltip)}
       {counted('Posts', Megaphone, postedShifts.length)}
-      {labelled('Mandate', UserRoundPlus)}
-    </>
-  )
-  const approvalsButton = labelled('Approvals', Inbox, approvals > 0 ? <Count value={approvals} color="red" /> : undefined, onApprovals, approvalsRef)
-  return (
-    <>
-      <div className={classes.spacer} />
-      {understaffed}
-      {approvalsTooltip
-        ? <Tooltip label={approvalsTooltip}>{approvalsButton}</Tooltip>
-        : approvalsButton}
-      {labelled('Posts', Megaphone, <Count value={postedShifts.length} />)}
       {labelled('Mandate', UserRoundPlus)}
     </>
   )
@@ -199,10 +157,10 @@ export function WorkforceToolbar({
 
 /**
  * Undo, the View menu (Sort and Collapse all where the view has them, then Density), Legend and the panel toggle:
- * the right side of the title row, the same in all three views. `old` (demo-bar Header switch) shows each one as an icon.
+ * the right side of the title row, the same in all three views.
  */
 export function WorkforceViewActions({
-  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, layout = DEFAULT_HEADER_LAYOUT, legendOmit, legendTimes,
+  density = DEFAULT_VIEW_DENSITY, onDensity, panelOpen, onTogglePanel, onSort, allCollapsed = false, onCollapseAll, onUndo, legendOmit, legendTimes,
 }: {
   /** Missing (with `onDensity`): no View menu */
   density?: ViewDensity
@@ -217,8 +175,6 @@ export function WorkforceViewActions({
   onCollapseAll?: (collapse: boolean) => void
   /** Reverts the last saved change. Missing: nothing to undo, the button is disabled. */
   onUndo?: () => void
-  /** Demo-bar Header switch */
-  layout?: HeaderLayout
   /** Legend rows this view can't show */
   legendOmit?: LegendKey[]
   /** Legend's Compact cells show codes with times, as Employee View does */
@@ -237,27 +193,13 @@ export function WorkforceViewActions({
       </ActionIcon>
     </Tooltip>
   )
-  if (layout === 'current') return (
+  return (
     <Group gap={8} wrap="nowrap">
       {undo}
       {onDensity && <ViewMenu density={density} onDensity={onDensity} onSort={onSort} allCollapsed={allCollapsed} onCollapseAll={onCollapseAll} />}
       <WorkforceLegend view={density} omit={legendOmit} times={legendTimes} />
       <ToolbarDivider />
       {panel}
-    </Group>
-  )
-  return (
-    <Group gap={8} wrap="nowrap">
-      {onSort && icon('Sort', ArrowUpDown, onSort)}
-      {onCollapseAll && (allCollapsed
-        ? icon('Expand all', ChevronsUpDown, () => onCollapseAll(false))
-        : icon('Collapse all', ChevronsDownUp, () => onCollapseAll(true)))}
-      {onDensity && <DensityMenu value={density} onChange={onDensity} />}
-      {icon(onUndo ? 'Undo' : 'Nothing to undo', Undo2, () => onUndo?.(), !onUndo)}
-      <WorkforceLegend view={density} omit={legendOmit} times={legendTimes} />
-      <ActionIcon variant={panelOpen ? 'light' : 'default'} color={panelOpen ? 'intime' : undefined} size={36} aria-label="Details panel" aria-pressed={panelOpen} onClick={onTogglePanel}>
-        {panelOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
-      </ActionIcon>
     </Group>
   )
 }
