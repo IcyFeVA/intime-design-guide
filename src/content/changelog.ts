@@ -12,6 +12,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
     page: '/patterns/activity-view',
+    summary: 'Closed days and days that need no one.',
+    changes: [
+      'A location can be closed for an activity on some days (no day patrol in Sector D at weekends, no night patrol in Sector B on Monday and Tuesday, the office shut at weekends). Its empty cells are hatched and disabled.',
+      'Some locations need no one on some days (Sector B’s day patrol at weekends, Sector C’s swing patrol on Sundays, Sector D’s night patrol Monday to Thursday). Their cells are plain empty places: not understaffed, but someone can still be assigned.',
+      'The table of places each location needs lists these days.',
+    ],
+  },
+  {
+    date: '2026-12-03',
+    page: '/patterns/activity-view',
     summary: 'New page: Activity View, who works each activity by location and day.',
     changes: [
       'An Activity picker in the toolbar: the panel’s Activity list under All, where a folder (Patrol shifts) or one activity can be picked. Each activity shown is a group with its set times, locations and total hours.',

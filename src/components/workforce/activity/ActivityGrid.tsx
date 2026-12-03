@@ -81,10 +81,12 @@ interface CellState {
   cells: CellView
 }
 
-const SlotCell = memo(function SlotCell({ cell, needed, same, found, location, ...state }: CellState & {
+const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, location, ...state }: CellState & {
   cell: ActivityCell | null
   /** An empty place the location needs filled */
   needed: boolean
+  /** Empty, and the location is closed for the activity that day: disabled */
+  closed: boolean
   /** Holds the selected cell's person */
   same: boolean
   found: boolean
@@ -94,7 +96,7 @@ const SlotCell = memo(function SlotCell({ cell, needed, same, found, location, .
   const where = `${location}, ${formatHeader(state.day)}`
   const label = cell
     ? `${shortName(cell.member)}, ${where}: ${describeChip(cell.shown)}${cell.warning ? `. Warning: ${cell.warning}` : ''}${attached ? `. Attached: ${attached}` : ''}`
-    : `${where}: ${needed ? 'empty, needed' : 'empty'}`
+    : `${where}: ${closed ? 'closed, no one works here' : needed ? 'empty, needed' : 'empty, not needed'}`
   const chip = cell && (
     state.cells === 'stacked'
       ? <StackedChip chip={cell.shown} />
@@ -116,8 +118,10 @@ const SlotCell = memo(function SlotCell({ cell, needed, same, found, location, .
       data-row={state.row}
       data-day={state.day}
       tabIndex={state.tabStop ? 0 : -1}
-      aria-selected={state.selected}
-      data-selectable=""
+      aria-selected={closed ? undefined : state.selected}
+      aria-disabled={closed || undefined}
+      data-selectable={closed ? undefined : ''}
+      data-closed={closed || undefined}
       data-active={state.active || undefined}
       data-edges={state.selected ? state.edges : undefined}
       data-density={state.layout}
@@ -130,7 +134,7 @@ const SlotCell = memo(function SlotCell({ cell, needed, same, found, location, .
       {cell?.warning && <TriangleAlert size={16} strokeWidth={2} className={workforce.warnMark} aria-hidden="true" />}
       {chip ? (
         <span className={classes.chipWrap}><WithAttachmentMark attached={!!attached}>{chip}</WithAttachmentMark></span>
-      ) : (
+      ) : closed ? null : (
         <span className={classes.place} data-needed={needed || undefined}>
           <Plus size={18} strokeWidth={1.75} className={workforce.add} aria-hidden="true" />
         </span>
@@ -251,6 +255,7 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
                   key={day}
                   cell={cell}
                   needed={row.needed[index]}
+                  closed={!cell && row.closed[index]}
                   same={!!cell && cell.member.id === person && !(active?.row === row.key && active.day === day)}
                   found={!!cell && cell.member.id === found}
                   location={place}

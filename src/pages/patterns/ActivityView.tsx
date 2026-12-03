@@ -8,7 +8,7 @@ import DoDont from '../../components/DoDont'
 import PropsTable from '../../components/PropsTable'
 import CopyValue from '../../components/CopyValue'
 import WorkforceDemo from '../../components/workforce/WorkforceDemo'
-import { activityLabel, locationPath, staffingTargets } from '../../components/workforce/activity/activities'
+import { activityLabel, locationPath, staffingTargets, type Need } from '../../components/workforce/activity/activities'
 import { workforceTokens } from '../../tokens/workforce'
 
 /** A bold lead-in, then the explanation */
@@ -17,11 +17,17 @@ const Point = ({ lead, children }: { lead: string; children: ReactNode }) => (
 )
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-/** "1 a day" or "1 Mon–Fri" */
-const describeNeed = (need: number[]) => {
-  if (need.every((value) => value === need[0])) return `${need[0]} a day`
-  const days = need.map((value, index) => (value ? weekdays[index] : null)).filter(Boolean)
-  return `${Math.max(...need)} ${days[0]}–${days[days.length - 1]}`
+const needLabel = (value: Need) => (value === null ? 'closed' : value === 0 ? 'none' : String(value))
+/** "1 a day", or runs of days: "1 Mon–Fri, closed Sat–Sun" */
+const describeNeed = (need: Need[]) => {
+  if (need.every((value) => value === need[0])) return `${needLabel(need[0])} a day`
+  const runs: { value: Need; from: number; to: number }[] = []
+  need.forEach((value, index) => {
+    const last = runs[runs.length - 1]
+    if (last && last.value === value) last.to = index
+    else runs.push({ value, from: index, to: index })
+  })
+  return runs.map(({ value, from, to }) => `${needLabel(value)} ${weekdays[from]}${to > from ? `–${weekdays[to]}` : ''}`).join(', ')
 }
 
 const activityTokens = workforceTokens.filter((token) => ['--workforce-activity-width', '--workforce-location-width', '--workforce-same-person-border', '--workforce-open-border'].includes(token.name))
@@ -46,7 +52,8 @@ export default function ActivityView() {
           <Point lead="Locations, then lines.">Each location shows its place in the location tree (“South Patrol › Sector C”) on its first line. A location has a line for each person it needs, or more when more people work there. People fill the lines in watch order, so each day reads top to bottom.</Point>
           <Point lead="A cell is one person’s assignment.">It shows the person and the activity’s code (“B. Haddad PatD”). When the times differ from the activity’s set times, they get a second line (“PatD 07–18”). When the column is narrow, the code goes first and the name stays.</Point>
           <Point lead="Extra segments stay in the cell.">An assignment that runs into another activity (Day patrol, then an hour of Extra patrol) stays one cell under the activity it starts with. Its times show the whole span.</Point>
-          <Point lead="Empty places.">An empty cell with a dashed outline is a place the location needs filled that day. Plain empty cells are extra lines on days with fewer people. Under Staffed counts and lists the needed ones, by activity, location and day.</Point>
+          <Point lead="Empty places.">An empty cell with a dashed outline is a place the location needs filled that day. Plain empty cells aren’t needed: extra lines, or days the location needs no one (Sector D’s night patrol from Monday to Thursday). Someone can still be assigned there. Under Staffed counts and lists the needed ones, by activity, location and day.</Point>
+          <Point lead="Closed days.">A hatched cell is a day the location isn’t worked for that activity: no day patrol in Sector D at weekends, the office shut. It can’t be selected or assigned, and it doesn’t count as understaffed.</Point>
           <Point lead="Total hours">under each group add up the hours worked per day, without leave.</Point>
           <Point lead="The same look as Work Scheduling.">Colors for leave and overtime, out of unit stripes, muted out of branch and locked cells, the ⚠ for a warning and the folded corner for attachments. Densities: Compact (name and code), Detailed (name, then code and times, where days are wide enough) and Stacked (bars).</Point>
         </Stack>
@@ -95,7 +102,7 @@ export default function ActivityView() {
         <PropsTable rows={[
           { prop: 'WorkforceDemo view', type: "'schedule' | 'employees' | 'activities'", default: "'schedule'", description: 'Activities shows ActivityGrid with ActivityToolbar. The panel, Undo and Approvals are shared with the other views.' },
           { prop: 'activityFilterTree', type: 'TreeNode[]', description: 'The Activity picker’s tree: workingActivityTree under All, with every folder pickable. codesUnder(value) gives the activities (shift codes) an entry shows, filterLabel(value) its name.' },
-          { prop: 'staffingTargets', type: 'Record<code, { location, need[7] }[]>', description: 'People each activity needs per location, Monday to Sunday. Locations with a target always show.' },
+          { prop: 'staffingTargets', type: 'Record<code, { location, need: (number | null)[7] }[]>', description: 'People each activity needs per location, Monday to Sunday. 0: no one needed, but assignable. null: closed that day, so its empty cells are disabled (isClosed). Locations with a target always show.' },
           { prop: 'buildActivityModel({ watches, days, codes, collapsed })', type: 'ActivityModel', description: 'Rows (group, slot lines, total), alerts for Under Staffed, cellAt and find (where a person’s assignment is on a day).' },
           { prop: 'activityPanel(model, cells)', type: '{ content, slots }', description: 'Filled cells as the panel’s PanelContent (the person’s day), empty ones as ActivitySlot places.' },
           { prop: 'ActivityGrid', type: 'component', description: 'model, selection (useGridSelection), view, today, onToggleGroup, contextMenu, found.' },
@@ -127,6 +134,7 @@ export default function ActivityView() {
           doItems={[
             'Use Activity View to staff places: who covers each activity and location, and where someone is still needed.',
             'Show every place a location needs, empty or not, so gaps are visible without counting.',
+            'Disable the days a location is closed for an activity, with a hatch, so no one is assigned there by mistake.',
             'List who is free first when filling a place, say what picking someone busy moves them from, and why someone can’t be picked.',
             'Keep an assignment in one cell under the activity it starts with, with its whole span when it runs longer.',
           ]}

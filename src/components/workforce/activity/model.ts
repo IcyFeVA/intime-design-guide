@@ -5,7 +5,7 @@ import { flattenDay, HEADER_ROW, type PanelContent, type PanelItem } from '../mo
 import { dayWarnings } from '../warnings'
 import { segmentDetails } from '../panel/options'
 import type { CellRef } from '../useGridSelection'
-import { needAt, staffingTargets } from './activities'
+import { isClosed, needAt, staffingTargets } from './activities'
 
 /* ------------------------------------------------------------------ */
 /* Activity View's grid: activities (groups) › locations › lines        */
@@ -44,6 +44,8 @@ export type ActivityRow =
     cells: (ActivityCell | null)[]
     /** Per day: this line is one of the people the location needs (an empty one is understaffed) */
     needed: boolean[]
+    /** Per day: the location is closed for the activity, so an empty cell is disabled */
+    closed: boolean[]
   }
   | { kind: 'total'; key: string; code: string; hours: number[] }
 
@@ -98,7 +100,8 @@ export const NO_LOCATION = 'No location'
  * Each person's assignments, by activity and location, for `codes`. An assignment (a block of touching segments, one grid cell in
  * Work Scheduling) belongs to the activity and location of its first working segment; segments added to it show in
  * the same cell. Leave alone (no activity) isn't an assignment. Locations with a staffing target always show, with as
- * many lines as they need, or more when more people are there. People fill the lines in watch order.
+ * many lines as they need, or more when more people are there. People fill the lines in watch order. On days a
+ * location is closed for the activity, its empty cells are disabled.
  */
 export function buildActivityModel({ watches, days, codes, collapsed }: ActivityModelInput): ActivityModel {
   /** code → location → per day, the cells */
@@ -163,6 +166,7 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
     for (const location of locations) {
       const perDay = cellsOf(location)
       const needs = days.map((day) => needAt(code, location, day))
+      const closed = days.map((day) => isClosed(code, location, day))
       perDay.forEach((cells, index) => {
         if (cells.length < needs[index]) alerts.push({ code, location, day: days[index], have: cells.length, need: needs[index] })
       })
@@ -173,6 +177,7 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
           kind: 'slot', key: slotKey(code, location, line), code, location, line, lines, first,
           cells: perDay.map((cells) => cells[line] ?? null),
           needed: needs.map((need) => line < need),
+          closed,
         })
         first = false
       }
@@ -207,7 +212,12 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
       const row = byKey.get(key)
       return row?.kind === 'slot' ? lineGroups.get(`${row.code}:${row.location}`)! : [key]
     },
-    isSelectable: (key, day) => byKey.get(key)?.kind === 'slot' && dayIndex.has(day),
+    // A closed day's empty cells can't be selected: there is nothing to assign there
+    isSelectable: (key, day) => {
+      const row = byKey.get(key)
+      const index = dayIndex.get(day)
+      return row?.kind === 'slot' && index !== undefined && (!row.closed[index] || row.cells[index] !== null)
+    },
     // A line that is gone (fewer people there now) falls back to the location's first line
     fallbackRow: (key) => (/^as:.+:[1-9]\d*$/.test(key) ? key.replace(/:\d+$/, ':0') : null),
     cellAt,

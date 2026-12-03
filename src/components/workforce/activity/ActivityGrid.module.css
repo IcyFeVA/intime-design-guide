@@ -185,6 +185,12 @@
   border: 1px dashed var(--workforce-open-border);
 }
 
+/* Closed: the location isn't worked for this activity that day. A quiet hatch, nothing to click. */
+.cell[data-closed] {
+  cursor: not-allowed;
+  background-image: repeating-linear-gradient(135deg, var(--schedule-expired-hatch) 0 1px, transparent 1px 8px);
+}
+
 /*
  * One line: the name first, then the code and times. What doesn't fit wraps to a second line, which is cut off,
  * so the code and times drop out whole before the name is shortened.
