@@ -12,12 +12,17 @@ import { CoverageDrawer, type CoverageSelection } from '../schedule/ScheduleDeta
 import { SortModal, type SortField } from '../sort/SortModal'
 import type { SortDirection } from '../schedule/FilterSheet'
 import { MOCK_TODAY, formatHeader, rangeDays, segmentHours, type Chip } from '../schedule/data'
+import ActivityGrid from './activity/ActivityGrid'
+import { ActivityToolbar } from './activity/ActivityChrome'
+import { activityLabel, activityWatches, codesUnder, DEFAULT_ACTIVITY_FILTER, filterLabel, locationPath } from './activity/activities'
+import { activityPanel, buildActivityModel } from './activity/model'
+import { SlotEditor } from './activity/SlotEditor'
 import {
-  DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
+  ACTIVITY_LEGEND_OMIT, DEFAULT_HEADER_LAYOUT, DEFAULT_VIEW_DENSITY, SHOW_OVERNIGHT_SWITCH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_WIDTH, TARGET_WIDTH, headerLayouts, workforceRanges, type HeaderLayout, type ViewDensity,
   type WorkforceRange,
 } from '../../tokens/workforce'
 import {
-  applyEdits, dayKey, findUnit, findWatch, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
+  applyEdits, dayKey, findUnit, findWatch, formatLongDay, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
 } from './data'
 import { HEADER_ROW, assignDay, blockAt, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
@@ -59,12 +64,13 @@ const panelSlide = {
   transitionProperty: 'opacity, transform',
 }
 
-/** Which view the demo shows: the grid (Work Scheduling) or one person's calendar (Employee View) */
-export type WorkforceView = 'schedule' | 'employees'
+/** Which view the demo shows: the grid (Work Scheduling), one person's calendar (Employee View) or activities and their locations (Activity View) */
+export type WorkforceView = 'schedule' | 'employees' | 'activities'
 /** Who Employee View opens on */
 const DEFAULT_EMPLOYEE = 'anderson'
 
 const DEFAULT_STATUS = '“Today” is Friday, June 5, 2026 in this demo. Click, Shift-click, Ctrl/⌘-click or drag to select cells. Changes in the panel save as you go; Undo reverts them and Reset demo restores the schedule.'
+const ACTIVITIES_STATUS = '“Today” is Friday, June 5, 2026 in this demo. Click an empty cell to assign someone to that activity and location; click a filled one to edit it. The selected person’s other assignments get a dashed outline.'
 const EMPLOYEES_STATUS = 'One person’s schedule, a week per row. Months load as you scroll, up to 6 months each way; then Load earlier or Load more. Select and edit as on Work Scheduling.'
 const APPROVALS_STATUS = 'Preview only. Approvals opens on top of the schedule, so going back is instant and keeps your place.'
 const OVERNIGHT_ON = 'Overnight overlap on. Shifts that end the next morning stay on their start day, and a tip points into the next day. Examples in the Night watch: D. Murphy Tue and Wed (22:00–08:00), A. Rossi Thu (23:00–07:00).'
@@ -83,7 +89,8 @@ interface Reveal {
 
 /**
  * The Workforce Scheduling desktop demo: toolbar, grid, details panel, coverage drawer and employee details.
- * `view="employees"` shows one person's calendar instead of the grid (the Employee View page).
+ * `view="employees"` shows one person's calendar instead of the grid (the Employee View page); `view="activities"` shows
+ * activities by location, with a line per person or needed place (the Activity View page).
  */
 export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: WorkforceView }) {
   const reduceMotion = useReducedMotion()
@@ -116,11 +123,17 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
   const [clipboard, setClipboard] = useState<ScheduleClipboard | null>(null)
   const [fillTarget, setFillTarget] = useState<{ id: string; day: number } | null>(null)
   const [reveal, setReveal] = useState<Reveal | null>(null)
+  /** Activity View: the assignment the panel just changed, so the selection follows it to its new line, location or activity */
+  const [follow, setFollow] = useState<{ member: string; day: number; block: number } | null>(null)
   const [employee, setEmployee] = useState(DEFAULT_EMPLOYEE)
   const months = useMonthWindow(monthOf(MOCK_TODAY))
   const onEmployees = demoView === 'employees'
+  const onActivities = demoView === 'activities'
+  const [activityType, setActivityType] = useState(DEFAULT_ACTIVITY_FILTER)
+  const [activityCollapsed, setActivityCollapsed] = useState<ReadonlySet<string>>(new Set())
   const schedule = useScheduleEdits()
-  const edited = useMemo(() => applyEdits(schedule.edits), [schedule.edits])
+  // Activity View starts from the same schedule, plus days of activities Work Scheduling doesn't show (supervision, field training…)
+  const edited = useMemo(() => applyEdits(schedule.edits, onActivities ? activityWatches : watches), [schedule.edits, onActivities])
   const editedMembers = useMemo(() => edited.flatMap((watch) => watch.members), [edited])
   const members = useMemo(() => new Map(editedMembers.map((member) => [member.id, member])), [editedMembers])
   // Employee View counts and lists only the picked person's requests
@@ -160,6 +173,14 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     return employeeModel.days.flatMap((day, index) => lines.filter((row) => row.line === 0 || row.cells[index] !== null).map((row) => ({ row: row.key, day })))
   }, [employeeModel])
   const activeModel = onEmployees ? employeeModel : model
+
+  // Activities: each person's assignments by activity and location, for the picked kind of work
+  const activityCodes = useMemo(() => codesUnder(activityType), [activityType])
+  const activityName = filterLabel(activityType)
+  const activityModel = useMemo(
+    () => buildActivityModel({ watches: edited, days, codes: activityCodes, collapsed: activityCollapsed }),
+    [edited, days, activityCodes, activityCollapsed],
+  )
 
   /** Copy mode (the panel's Copy to other cells): give every clicked person-day a copy of the source. One save, so one Undo reverts a whole drag. */
   const assignCells = (source: AssignSource, cells: CellRef[]) => {
@@ -212,6 +233,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
   }
 
   const startAssign = (source: AssignSource | null) => {
+    if (onActivities && source) return setHint('Preview only: Copy to other cells isn’t in Activity View yet.')
     setAssign(source)
     setHint(null)
   }
@@ -260,16 +282,41 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     escapeHandled: panelOpen || !!assign,
     onEscape: closeOnEscape,
   })
+  const activitySelection = useGridSelection({
+    rows: activityModel.navRows,
+    headerRow: HEADER_ROW,
+    rowGroup: activityModel.rowGroup,
+    fallbackRow: activityModel.fallbackRow,
+    days: activityModel.days,
+    isSelectable: activityModel.isSelectable,
+    preferredDay: MOCK_TODAY,
+    onActivate: (via) => onActivate(via, { kind: 'cells', cells: [] }),
+    onContextMenu: setMenuTarget,
+    escapeHandled: panelOpen,
+    onEscape: closeOnEscape,
+  })
   /** The view's selection: what the panel, the context menu, copy and paste work on */
-  const active = onEmployees ? calendarSelection : selection
+  const active = onEmployees ? calendarSelection : onActivities ? activitySelection : selection
 
-  const content = useMemo(() => panelContent(activeModel, active.ordered), [activeModel, active.ordered])
+  // Activity View: filled cells are the person's day, as in the grid; empty ones are places to assign someone to
+  const activityContent = useMemo(() => activityPanel(activityModel, activitySelection.ordered), [activityModel, activitySelection.ordered])
+  const scheduleContent = useMemo(() => panelContent(activeModel, active.ordered), [activeModel, active.ordered])
+  const content = onActivities ? activityContent.content : scheduleContent
+  const slots = onActivities && content.mode === 'none' ? activityContent.slots : []
+  // Activity View: the last person selected (their cell, or picked for a place) is who an empty place starts with
+  const [lastEmployee, setLastEmployee] = useState<string | null>(null)
+  const selectedEmployee = onActivities && content.mode === 'single' && content.kind === 'day' ? content.member.id : null
+  if (selectedEmployee && selectedEmployee !== lastEmployee) setLastEmployee(selectedEmployee)
 
   // The context menu's title: what it acts on, from the selection as it is now
   const menuTitle = (() => {
     if (menuTarget?.kind === 'columns') {
-      const count = model.days.filter(selection.isColumnSelected).length
+      const count = (onActivities ? activityModel : model).days.filter((onActivities ? activitySelection : selection).isColumnSelected).length
       return count > 1 ? `${count} days` : formatHeader(menuTarget.day)
+    }
+    if (menuTarget?.kind === 'rows' && onActivities) {
+      const row = activityModel.byKey.get(menuTarget.row)
+      return row?.kind === 'slot' ? locationPath(row.location) : `${active.selected.size} cells`
     }
     if (menuTarget?.kind === 'rows') {
       const heads = model.rows.filter((row) => (row.kind === 'member' || row.kind === 'open') && row.line === 0 && selection.isRowSelected(row.key))
@@ -307,7 +354,9 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
    * their calendar on that week. The check below selects it once it's there.
    */
   const revealCell = (target: Reveal) => {
-    if (onEmployees) {
+    if (onActivities) {
+      if (!days.includes(target.day)) setAnchor(target.day)
+    } else if (onEmployees) {
       setEmployee(target.member)
       months.showDay(target.day)
     } else {
@@ -317,8 +366,31 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     setReveal(target)
   }
 
+  // Activity View: after an edit in the panel, keep the same assignment selected wherever it is now (a move or a new person is a reveal)
+  if (follow) {
+    setFollow(null)
+    const at = activitySelection.active
+    const here = at && at.day !== null ? activityModel.cellAt(at.row, at.day) : null
+    if (!reveal && onActivities && here?.member.id !== follow.member) {
+      const cell = activityModel.find(follow.member, follow.day, (_, block) => block === follow.block) ?? activityModel.find(follow.member, follow.day)
+      if (cell) activitySelection.select(cell)
+    }
+  }
+
+  // Activity View: the cell that holds the person's assignment now, in whichever line their place is
+  if (reveal && onActivities && activityModel.days.includes(reveal.day)) {
+    const { member, day, line, match } = reveal
+    const cell = activityModel.find(member, day, (chip, block) => (match ? match(chip) : line === undefined || block === line)) ?? activityModel.find(member, day)
+    setReveal(null)
+    if (cell) {
+      activitySelection.select(cell)
+      setPanelOpen(true)
+      setFocusTick((tick) => tick + 1)
+    }
+  }
+
   // Once the grid has the change (this render), select the revealed cell (the line that holds it) and move focus to the panel
-  if (reveal && activeModel.days.includes(reveal.day)) {
+  if (reveal && !onActivities && activeModel.days.includes(reveal.day)) {
     const index = activeModel.days.indexOf(reveal.day)
     const lines = activeModel.rows.filter((row) => row.kind === 'member' && !row.guest && row.member.id === reveal.member)
     const row = (reveal.line !== undefined ? lines.find((line) => line.kind === 'member' && line.line === reveal.line && (line.line === 0 || !!line.cells[index])) : undefined)
@@ -358,6 +430,13 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     onFind: (id) => {
       const member = members.get(id)
       if (!member) return
+      if (onActivities) {
+        const any = activityModel.rows.some((row) => row.kind === 'slot' && row.cells.some((cell) => cell?.member.id === id))
+        setFound(null)
+        if (any) requestAnimationFrame(() => setFound(id))
+        setHint(any ? `${shortName(member)}’s ${activityName} assignments in this range are highlighted.` : `${shortName(member)} has no ${activityName} assignments in this range, or they are in a collapsed activity.`)
+        return
+      }
       if (onEmployees) {
         setHint(`Find in schedule opens Work Scheduling on this day, with ${shortName(member)}’s row highlighted. The grid is on the Work Scheduling page.`)
         return
@@ -382,16 +461,22 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       setHint(status)
       revealCell({ member: to.member, day: to.day, match: (chip) => chip.segments.some((segment: WorkforceSegment) => segment.id === to.segment) })
     },
-    onSelectLine: (member, day, line) => active.select({ row: memberRowKey(member, line), day }),
+    onSelectLine: (member, day, line) => {
+      if (!onActivities) return active.select({ row: memberRowKey(member, line), day })
+      const cell = activityModel.find(member, day, (_, block) => block === line)
+      if (cell) activitySelection.select(cell)
+      else setHint('That assignment is under another activity, so it isn’t in this grid.')
+    },
   }
 
   /* Copy and paste (the context menu, Ctrl/⌘ C and V in the grid, and the bulk panel's Paste) */
   const copy = () => {
+    if (onActivities) return preview('Copy')
     const result = copyCells(activeModel, active.ordered)
     if (result.clipboard) setClipboard(result.clipboard)
     setHint(result.status)
   }
-  const paste = clipboard ? () => {
+  const paste = clipboard && !onActivities ? () => {
     const result = pasteCells(activeModel, active.ordered, clipboard)
     if (result.days.length) schedule.commit({ days: result.days })
     setHint(result.status)
@@ -426,17 +511,18 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     setCoverage(null); setMenuTarget(null); setAssign(null); setOvernight(true); setHeader(DEFAULT_HEADER_LAYOUT); setFound(null); selection.reset(); setApprovalsOpen(false); approvals.reset(); schedule.reset()
     setClipboard(null); setFillTarget(null); setReveal(null)
     setEmployee(DEFAULT_EMPLOYEE); months.reset(); calendarSelection.reset()
+    setActivityType(DEFAULT_ACTIVITY_FILTER); setActivityCollapsed(new Set()); setLastEmployee(null); activitySelection.reset()
   }
 
   return (
     <DesktopDemoFrame
-      title={onEmployees ? 'Employee View' : 'Work Scheduling'}
-      status={approvalsOpen ? approvals.hint ?? APPROVALS_STATUS : hint ?? (onEmployees ? EMPLOYEES_STATUS : DEFAULT_STATUS)}
+      title={onEmployees ? 'Employee View' : onActivities ? 'Activity View' : 'Work Scheduling'}
+      status={approvalsOpen ? approvals.hint ?? APPROVALS_STATUS : hint ?? (onEmployees ? EMPLOYEES_STATUS : onActivities ? ACTIVITIES_STATUS : DEFAULT_STATUS)}
       onReset={reset}
       targetWidth={TARGET_WIDTH}
       controls={(
         <>
-          {!onEmployees && (
+          {!onEmployees && !onActivities && (
             <div className={classes.proposal} data-plain>
               <Text size="xs" id="header-layout-label">Header</Text>
               <SegmentedControl
@@ -482,7 +568,18 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           <ApprovalsWorkspace state={approvals} />
         </FramePage>
       )}
-      actions={onEmployees ? (
+      actions={onActivities ? (
+        <WorkforceViewActions
+          density={view}
+          onDensity={setView}
+          panelOpen={panelOpen}
+          onTogglePanel={() => (panelOpen ? closePanel() : setPanelOpen(true))}
+          allCollapsed={activityCodes.every((code) => activityCollapsed.has(code))}
+          onCollapseAll={(collapse) => setActivityCollapsed(collapse ? new Set(activityCodes) : new Set())}
+          onUndo={schedule.canUndo ? schedule.undo : undefined}
+          legendOmit={ACTIVITY_LEGEND_OMIT}
+        />
+      ) : onEmployees ? (
         <WorkforceViewActions
           panelOpen={panelOpen}
           onTogglePanel={() => (panelOpen ? closePanel() : setPanelOpen(true))}
@@ -501,7 +598,30 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           layout={header}
         />
       )}
-      toolbar={onEmployees ? (
+      toolbar={onActivities ? (
+        <ActivityToolbar
+          range={range}
+          onRange={setRange}
+          days={stepperDays}
+          anchor={anchor}
+          onAnchorChange={setAnchor}
+          activity={activityType}
+          onActivity={(key) => { setActivityType(key); activitySelection.reset(); setHint(null) }}
+          alerts={{
+            items: activityModel.alerts.map((alert) => ({
+              key: `${alert.code}:${alert.location}@${alert.day}`,
+              title: `${alert.code} · ${locationPath(alert.location)} · ${formatLongDay(alert.day)}`,
+              have: alert.have,
+              need: alert.need,
+            })),
+            description: `Places below the minimum for ${activityName}, by activity and location`,
+          }}
+          approvals={pendingApprovals}
+          onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
+          approvalsRef={approvalsButton}
+          onPreview={preview}
+        />
+      ) : onEmployees ? (
         <EmployeeToolbar
           window={months}
           watches={edited}
@@ -541,6 +661,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           if ((key === 'c' || key === 'v') && active.gridProps.ref.current?.contains(target) && !target.closest('input, textarea')) {
             event.preventDefault()
             if (key === 'c') copy()
+            else if (onActivities) preview('Paste')
             else if (paste) paste()
             else setHint('Nothing copied yet. Select cells and press Ctrl/⌘ C first.')
             return
@@ -572,7 +693,22 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
         >
           <Splitter.Pane defaultSize={1} className={classes.gridPane}>
             <div className={classes.gridArea}>
-              {onEmployees ? (
+              {onActivities ? (
+                <ActivityGrid
+                  model={activityModel}
+                  selection={activitySelection}
+                  view={view}
+                  today={MOCK_TODAY}
+                  onToggleGroup={(code) => setActivityCollapsed((set) => {
+                    const next = new Set(set)
+                    if (next.has(code)) next.delete(code)
+                    else next.add(code)
+                    return next
+                  })}
+                  contextMenu={{ title: menuTitle, onPreview: preview, onCopy: copy }}
+                  found={found}
+                />
+              ) : onEmployees ? (
                 <EmployeeCalendar
                   window={months}
                   member={employeeMember}
@@ -619,7 +755,33 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
                 <WorkforcePanel
                   style={style}
                   content={content}
-                  onEdit={schedule.commit}
+                  custom={slots.length ? {
+                    key: slots.map((slot) => slot.key).join(),
+                    title: slots.length === 1 ? `${activityLabel(slots[0].code)} · ${locationPath(slots[0].location)}` : `${slots.length} empty places`,
+                    subtitle: slots.length === 1
+                      ? `${formatLongDay(slots[0].day)} · ${slots[0].needed ? 'Needed' : 'Extra place'}`
+                      : (() => {
+                        const dayCount = new Set(slots.map((slot) => slot.day)).size
+                        const places = new Set(slots.map((slot) => `${slot.code}:${slot.location}`)).size
+                        return `${dayCount} ${dayCount === 1 ? 'day' : 'days'} · ${places} ${places === 1 ? 'location' : 'locations'}`
+                      })(),
+                    body: (
+                      <SlotEditor
+                        slots={slots}
+                        people={editedMembers}
+                        defaultEmployee={lastEmployee}
+                        onPick={(id) => id && setLastEmployee(id)}
+                        onEdit={schedule.commit}
+                        onStatus={setHint}
+                        onPreview={preview}
+                        onAssigned={(to) => revealCell({ member: to.member, day: to.day, match: to.match })}
+                      />
+                    ),
+                  } : undefined}
+                  onEdit={(commit) => {
+                    schedule.commit(commit)
+                    if (onActivities && content.mode === 'single' && content.kind === 'day') setFollow({ member: content.member.id, day: content.day, block: content.line })
+                  }}
                   onUndo={schedule.undo}
                   onStatus={setHint}
                   saves={schedule.saves}

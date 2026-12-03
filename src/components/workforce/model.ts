@@ -1,10 +1,11 @@
 import { formatHour, segmentHours, segmentKind, type Chip, type Segment } from '../schedule/data'
 import {
-  allDayLeaveOver, byStart, daysUnder, isAllDayLeave, onLeaveChip, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
+  allDayLeaveOver, byStart, daysUnder, formatLongDay, isAllDayLeave, onLeaveChip, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
   type WorkforceSort,
 } from './data'
 import { dayWarnings } from './warnings'
 import { attachmentCount, attachmentsOf, mergeAttachments, type Attachments, type WorkforceChip } from './attachments'
+import type { CoverageAlert } from './CoverageAlerts'
 
 /* ------------------------------------------------------------------ */
 /* Grid model: the rendered rows, worked out once per structure change */
@@ -49,6 +50,11 @@ export type GridRow =
      */
     guest?: { home: Watch; blocks: (number | null)[] }
   }
+
+/** Work Scheduling's Coverage alerts: each watch-day below its minimum */
+export const watchAlerts = (alerts: UnderAlert[]): CoverageAlert[] => alerts.map(({ watch, day, have, need }) => ({
+  key: `${watch.id}@${day}`, title: `${watch.title} · ${formatLongDay(day)}`, have, need,
+}))
 
 /** Key of the date row in the selection hook: its cells select a day, the corner selects everything */
 export const HEADER_ROW = 'head'

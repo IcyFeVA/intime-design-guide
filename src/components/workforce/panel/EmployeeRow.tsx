@@ -13,7 +13,7 @@ import classes from '../WorkforcePanel.module.css'
 type Preview = (action: string) => void
 
 /** The person the activity belongs to, with their hours, a jump to their row and a menu of actions. */
-export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPreview }: {
+export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPreview, options = employeeOptions, detail, placeholder = 'Select employee' }: {
   value: string | null
   /** The day being edited: Hours shows its period, the one before and after, and its week */
   day: number
@@ -24,6 +24,11 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
   /** What picking someone does, for screen readers */
   hint?: string
   onPreview: Preview
+  /** The people to pick from, in groups. Default: everyone, by watch. A disabled person shows but can't be picked. */
+  options?: { group: string; items: { value: string; label: string; disabled?: boolean }[] }[]
+  /** Dimmed beside each name in the list, e.g. why they can't be picked. Default: their rank. */
+  detail?: (id: string) => string | undefined
+  placeholder?: string
 }) {
   const people = usePanelPeople()
   const person = value ? people.member(value) : undefined
@@ -36,8 +41,8 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
     <div className={classes.employeeRow}>
       <Select
         aria-label="Employee"
-        placeholder="Select employee"
-        data={employeeOptions}
+        placeholder={placeholder}
+        data={options}
         value={value}
         onChange={onChange}
         readOnly={readOnly}
@@ -45,6 +50,7 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
         searchable
         allowDeselect={false}
         nothingFoundMessage="Nobody matches"
+        comboboxProps={detail ? { width: 320, position: 'bottom-start' } : undefined}
         variant="unstyled"
         size="sm"
         className={classes.employee}
@@ -61,7 +67,9 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
           return (
             <Group gap={8} wrap="nowrap">
               <Text size="sm">{option.label}</Text>
-              {member && <Text size="xs" c="dimmed">{rankLabels[member.rank]}</Text>}
+              {detail
+                ? <Text size="xs" c="dimmed">{detail(option.value)}</Text>
+                : member && <Text size="xs" c="dimmed">{rankLabels[member.rank]}</Text>}
             </Group>
           )
         }}

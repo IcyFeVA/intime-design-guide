@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { ArrowUpRight, Clock3, Lock, UserX } from 'lucide-react'
 import { chipFills, chipHasOvertime, describeChip, type Chip } from './data'
@@ -21,6 +21,8 @@ export interface ShiftChipProps {
   interactive?: boolean
   /** `false`: the OT and OU tags show their icon only, without the text (Workforce Scheduling, for now). Default `true`. */
   tagLabels?: boolean
+  /** Shown instead of the codes, e.g. the person and the activity in Activity View. Fill and tags stay. */
+  content?: ReactNode
 }
 
 const fillStyle = (chip: Chip) => {
@@ -67,7 +69,7 @@ function ChipTags({ chip, mode = 'full', labels = true }: { chip: Chip; mode?: '
 }
 
 /** One cell in the schedule grid: one or more assignments, filled by kind, with OT and OU tags. */
-export default function ShiftChip({ chip, density = 'comfortable', context, onClick, interactive = true, tagLabels = true }: ShiftChipProps) {
+export default function ShiftChip({ chip, density = 'comfortable', context, onClick, interactive = true, tagLabels = true, content: custom }: ShiftChipProps) {
   const overtime = chipHasOvertime(chip)
   const visible = density === 'compact' ? chip.segments.slice(0, 2) : chip.segments
   const cancelled = chip.segments.every((segment) => segment.cancelled)
@@ -82,12 +84,13 @@ export default function ShiftChip({ chip, density = 'comfortable', context, onCl
   }
   const content = (
     <>
-      {density !== 'strip' && density !== 'mini' && visible.map((segment, index) => (
+      {density !== 'strip' && density !== 'mini' && custom !== undefined && <span className={classes.segment} data-last="">{custom}</span>}
+      {density !== 'strip' && density !== 'mini' && custom === undefined && visible.map((segment, index) => (
         <span className={classes.segment} data-cancelled={segment.cancelled || undefined} data-last={index === visible.length - 1 || undefined} key={index}>
           <span className={classes.code}>{segment.label ?? segment.code}</span>
         </span>
       ))}
-      {density === 'compact' && chip.segments.length > 2 && <span className={classes.more} aria-hidden="true">…</span>}
+      {density === 'compact' && custom === undefined && chip.segments.length > 2 && <span className={classes.more} aria-hidden="true">…</span>}
       <ChipTags chip={chip} mode={density === 'compact' ? 'icons' : density === 'mini' ? 'mini' : density === 'strip' ? 'single' : 'full'} labels={tagLabels} />
     </>
   )

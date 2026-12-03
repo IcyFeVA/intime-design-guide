@@ -110,6 +110,9 @@ export const legendItems: { key: LegendKey; label: string; meaning: string; stat
   { key: 'live', label: 'Live shift', meaning: 'Posted to employees, who can sign up.', status: 'draft' },
 ]
 
+/** Legend rows Activity View leaves out: it has no days without an assignment, no open or live shifts and no locked assignments. */
+export const ACTIVITY_LEGEND_OMIT: LegendKey[] = ['locked', 'dayNote', 'open', 'live']
+
 /** What the grid's member and open-shift cells show: codes (Team View's cells), names and times, or bars. */
 export type CellView = 'codes' | 'detailed' | 'stacked'
 
@@ -156,7 +159,10 @@ export const workforceTokens: WorkforceToken[] = [
   t('--workforce-attachment-size', '10px', 'size', 'Folded corner that marks a cell with attachments (tags, assets, tasks or a note).'),
   t('--workforce-attachment-size-mini', '9px', 'size', 'The attachments corner in the Mini layout (e.g. a month).'),
   t('--workforce-attachment-color', 'var(--text-default)', 'color', 'The attachments corner. High contrast on every shift color, and unlike the warning’s amber.'),
-  t('--workforce-open-border', 'var(--border-default)', 'color', 'Dashed outline of an open or live shift.'),
+  t('--workforce-open-border', 'var(--border-default)', 'color', 'Dashed outline of an open or live shift, and of an empty place an activity needs filled (Activity View).'),
+  t('--workforce-activity-width', '136px', 'size', 'Activity View: width of the Activity column.'),
+  t('--workforce-location-width', '196px', 'size', 'Activity View: width of the Location column.'),
+  t('--workforce-same-person-border', 'var(--text-primary-default)', 'color', 'Activity View: dashed outline around the selected person’s other assignments in the range.'),
 ]
 
 export const workforceCssVariables: Record<string, string> = Object.fromEntries(workforceTokens.map((token) => [token.name, token.value]))
@@ -172,16 +178,18 @@ export const PANEL_WIDTH = tokenPx('--workforce-panel-width')
 export const PANEL_MIN_WIDTH = tokenPx('--workforce-panel-min-width')
 export const PANEL_MAX_WIDTH = tokenPx('--workforce-panel-max-width')
 export const DAY_MAX_WIDTH = tokenPx('--workforce-day-max-width')
+/** Activity View's two label columns (Activity and Location) together */
+export const ACTIVITY_LABELS_WIDTH = tokenPx('--workforce-activity-width') + tokenPx('--workforce-location-width')
 
 /**
  * Days always share the full width. From the grid's measured width (the scroll area, without a vertical scrollbar):
  * day columns with the wide name column; if they'd be narrower than NARROW_LABEL_BELOW, the narrow name column instead;
  * then the cell layout from the resulting column width. Deterministic, so it can't flip back and forth.
  */
-export function fitColumns(width: number, dayCount: number) {
+export function fitColumns(width: number, dayCount: number, labels = { wide: LABEL_WIDTH, narrow: LABEL_WIDTH_NARROW }) {
   const days = Math.max(1, dayCount)
-  const wide = (width - LABEL_WIDTH) / days
+  const wide = (width - labels.wide) / days
   const narrowLabel = width > 0 && wide < NARROW_LABEL_BELOW
-  const column = narrowLabel ? (width - LABEL_WIDTH_NARROW) / days : wide
+  const column = narrowLabel ? (width - labels.narrow) / days : wide
   return { narrowLabel, column, layout: width > 0 ? cellLayoutFor(column) : 'comfortable' as CellLayout }
 }

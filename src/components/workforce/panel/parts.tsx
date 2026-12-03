@@ -12,7 +12,7 @@ type Preview = (action: string) => void
  * Assign saves blank cells' new assignment; Copy (one filled cell or open shift) starts copy mode, where each cell
  * clicked or dragged across gets the assignment. While copy mode is on, the button shows pressed and ends it.
  */
-export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', canAssign = true, onCopy, copying = false, onLeave, onDelete, deleteLabel = 'Delete', canLeave = true, moreItems }: {
+export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', canAssign = true, onCopy, copying = false, onLeave, onDelete, deleteLabel = 'Delete', canLeave = true, withLeave = true, moreItems }: {
   onPreview: Preview
   /** Saves the new assignment. Missing: no Assign button. */
   onAssign?: () => void
@@ -29,6 +29,8 @@ export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', canAs
   onDelete?: () => void
   deleteLabel?: string
   canLeave?: boolean
+  /** False: no Leave button (an empty place in Activity View, which has nobody to give leave to) */
+  withLeave?: boolean
   /** Extra ⋯ items, above History (e.g. the bulk panel's Load from template and Paste) */
   moreItems?: ReactNode
 }) {
@@ -39,7 +41,7 @@ export function PanelFooter({ onPreview, onAssign, assignLabel = 'Assign', canAs
           {assignLabel}
         </Button>
       )}
-      <Button variant="default" className={onAssign ? undefined : classes.grow} leftSection={<PlaneTakeoff size={16} aria-hidden="true" />} onClick={onLeave ?? (() => onPreview('Leave'))} disabled={!canLeave}>Leave</Button>
+      {withLeave && <Button variant="default" className={onAssign ? undefined : classes.grow} leftSection={<PlaneTakeoff size={16} aria-hidden="true" />} onClick={onLeave ?? (() => onPreview('Leave'))} disabled={!canLeave}>Leave</Button>}
       {onCopy && (
         <Tooltip label={copying ? 'Stop copying (Esc)' : 'Copy to other cells'}>
           <ActionIcon

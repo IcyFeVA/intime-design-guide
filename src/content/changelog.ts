@@ -11,6 +11,30 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-03',
+    page: '/patterns/activity-view',
+    summary: 'Closed days and days that need no one.',
+    changes: [
+      'A location can be closed for an activity on some days (no day patrol in Sector D at weekends, no night patrol in Sector B on Monday and Tuesday, the office shut at weekends). Its empty cells are hatched and disabled.',
+      'Some locations need no one on some days (Sector B’s day patrol at weekends, Sector C’s swing patrol on Sundays, Sector D’s night patrol Monday to Thursday). Their cells are plain empty places: not understaffed, but someone can still be assigned.',
+      'The table of places each location needs lists these days.',
+      'The Legend leaves out Locked, Task or note, Open shift and Live shift, which this view doesn’t show.',
+      'An empty place starts with the last person you selected or picked, when they can take it. Pick someone else, or clear the field, as before.',
+    ],
+  },
+  {
+    date: '2026-12-03',
+    page: '/patterns/activity-view',
+    summary: 'New page: Activity View, who works each activity by location and day.',
+    changes: [
+      'An Activity picker in the toolbar: the panel’s Activity list under All, where a folder (Patrol shifts) or one activity can be picked. Each activity shown is a group with its set times, locations and total hours.',
+      'Locations show a line for each person they need. Needed places that are still empty have a dashed outline and count in Under Staffed.',
+      'Click an empty cell, pick the person in the panel (free people first) and Assign. Picking someone who works another assignment then moves them from it; leave and locked assignments stay. Several empty cells take one person at once.',
+      'A cell shows the person and the code; times that differ from the activity’s set times get a second line. Selecting a cell outlines the person’s other assignments.',
+      'Editing a filled cell works as in Work Scheduling, and the selection follows the assignment when its activity, location or person changes.',
+    ],
+  },
+  {
+    date: '2026-12-03',
     page: null,
     summary: 'Vacation and Shift Bidding: when employees can change their bid, per mode. All at once, until the window closes; turn-based, only during their turn, until they submit.',
     changes: [

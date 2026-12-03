@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import {
   Accessibility, BookOpen, Box, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Code, Download, Eye, FileClock, FormInput, Keyboard, Layers,
-  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound,
+  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound, Activity,
 } from 'lucide-react'
 import type { PageDef, PageGroup } from './types'
 import { isHiddenSection } from './flags'
@@ -147,6 +147,13 @@ export const pages: PageDef[] = [
     keywords: ['employee view', 'employees', 'one person', 'person’s schedule', 'individual schedule', 'calendar', 'month', 'months', 'load more', 'load earlier', 'infinite scroll', 'weekly hours', 'hours cap', 'employee picker', 'approvals', 'requests', 'pending requests', 'approval count', 'their requests'],
     sections: s(['desktop', 'Desktop'], ['reading', 'Reading the calendar'], ['months', 'Moving through months'], ['editing', 'Selecting and editing'], ['requests', 'Requests for this person'], ['component', 'Using the components'], ['guidelines', 'Guidelines']),
     component: lazy(() => import('../pages/patterns/EmployeeView')),
+  },
+  {
+    path: '/patterns/activity-view', title: 'Activity View', group: 'Q2', icon: Activity, status: 'draft', updated: '2026-12-03',
+    description: 'Who works each activity, by location and day. Fill an empty place by picking someone in the panel; edits work as in Work Scheduling.',
+    keywords: ['activity view', 'activities', 'activity', 'location', 'locations', 'post', 'posts', 'places', 'slots', 'empty place', 'staffing target', 'needed', 'understaffed', 'assign employee', 'fill a place', 'patrol', 'supervision', 'special event', 'training', 'field training', 'fto', 'court', 'on call', 'admin', 'same person', 'highlight', 'total hours'],
+    sections: s(['desktop', 'Desktop'], ['reading', 'Reading the grid'], ['assigning', 'Assigning someone'], ['editing', 'Selecting and editing'], ['component', 'Using the components'], ['tokens', 'CSS variables'], ['guidelines', 'Guidelines']),
+    component: lazy(() => import('../pages/patterns/ActivityView')),
   },
   {
     path: '/patterns/calendar', title: 'Calendar', group: 'MVP', icon: CalendarDays, status: 'confirmed', updated: '2026-11-24',
