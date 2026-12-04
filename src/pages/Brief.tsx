@@ -67,8 +67,9 @@ export default function Brief() {
             This guide is the app’s <strong>design guide</strong>. It shows how the new app should look and behave. It doesn’t describe the screens in static specs. It shows them as live, clickable demos built with the product’s own stack (React, Mantine 9 and Lucide icons). Developers can copy tokens, components and behavior straight into the app, and designers and product people can try a flow before anyone builds it.
           </Text>
           <List spacing="xs">
-            <List.Item>Live guide: <Anchor href="https://icyfeva.github.io/intime-design-guide/" target="_blank" rel="noreferrer" inherit>icyfeva.github.io/intime-design-guide</Anchor> (updates on every push to <Code>master</Code>).</List.Item>
-            <List.Item>Q2 preview: <Anchor href="https://icyfeva.github.io/intime-design-guide/preview/" target="_blank" rel="noreferrer" inherit>icyfeva.github.io/intime-design-guide/preview</Anchor> (the Q2 pages only, updated with the guide).</List.Item>
+            <List.Item>Live guide: <Anchor href="https://glowing-bassoon-3612o84.pages.github.io/" target="_blank" rel="noreferrer" inherit>glowing-bassoon-3612o84.pages.github.io</Anchor> (updates on every push to <Code>master</Code>).</List.Item>
+            <List.Item>Q2 preview: <Anchor href="https://glowing-bassoon-3612o84.pages.github.io/preview/" target="_blank" rel="noreferrer" inherit>glowing-bassoon-3612o84.pages.github.io/preview</Anchor> (the Q2 pages only, updated with the guide).</List.Item>
+            <List.Item>Both need a sign-in with a GitHub account that can read Intime-Application/OneClient-DesignGuide.</List.Item>
             <List.Item>Every name, schedule and number in it is made up. Nothing is saved, and the guide makes no network calls and has no sign-in.</List.Item>
           </List>
         </Stack>
