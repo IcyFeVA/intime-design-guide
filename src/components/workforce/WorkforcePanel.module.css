@@ -258,9 +258,41 @@
   left: 0;
 }
 
-/* Fits the demo frame, not the window, and scrolls inside it */
+/* Fits the demo frame, not the window. Only the body scrolls (a ScrollArea
+   between the fixed title and footer), not the whole dialog. */
 .modalContent {
   --modal-content-max-height: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modalBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-inline: 0;
+}
+
+.modalScroll {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Stretches to the root's height (a height of 100% wouldn't resolve here) */
+.modalViewport {
+  flex: 1;
+  height: auto;
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.modalFooter {
+  flex: none;
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md) 0;
+  border-top: 1px solid var(--border-default);
+  margin-top: var(--mantine-spacing-md);
 }
 
 .modalTitle {

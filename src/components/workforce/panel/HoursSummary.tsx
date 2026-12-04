@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Progress, Text } from '@mantine/core'
+import { Button, Group, Modal, Progress, ScrollArea, Text } from '@mantine/core'
 import { formatDuration, formatMonthDay, formatWeekday } from '../../schedule/data'
 import { shortName, type WorkforceMember } from '../data'
 import { hoursRows, hoursSummary, type HoursSummary as Summary, type HoursTotals } from '../hours'
@@ -108,20 +108,22 @@ export function HoursSummaryModal({ member, day, opened, onClose }: { member: Wo
       size={560}
       overlayProps={{ backgroundOpacity: 0.45, blur: 3 }}
       title={member ? `Hours summary · ${shortName(member)}` : 'Hours summary'}
-      classNames={{ inner: classes.modalInner, content: classes.modalContent, title: classes.modalTitle }}
+      classNames={{ inner: classes.modalInner, content: classes.modalContent, title: classes.modalTitle, body: classes.modalBody }}
     >
       {summary && (
-        <div className={classes.hours} data-size="lg">
-          <HoursTable summary={summary} columns={[0, 1, 2]} />
-          <dl className={classes.hoursFacts}>
-            <div><dt>Work group</dt><dd>{summary.workGroup}</dd></div>
-            <div><dt>Schedule period</dt><dd>{summary.periodDays} days, {formatWeekday(summary.periods[NOW].from)} to {formatWeekday(summary.periods[NOW].to)}</dd></div>
-            <div><dt>Weekly hours cap</dt><dd className="tabular">{summary.cap}h</dd></div>
-          </dl>
-          <WeeklyCap summary={summary} />
-        </div>
+        <ScrollArea type="auto" scrollbarSize={6} classNames={{ root: classes.modalScroll, viewport: classes.modalViewport }}>
+          <div className={classes.hours} data-size="lg">
+            <HoursTable summary={summary} columns={[0, 1, 2]} />
+            <dl className={classes.hoursFacts}>
+              <div><dt>Work group</dt><dd>{summary.workGroup}</dd></div>
+              <div><dt>Schedule period</dt><dd>{summary.periodDays} days, {formatWeekday(summary.periods[NOW].from)} to {formatWeekday(summary.periods[NOW].to)}</dd></div>
+              <div><dt>Weekly hours cap</dt><dd className="tabular">{summary.cap}h</dd></div>
+            </dl>
+            <WeeklyCap summary={summary} />
+          </div>
+        </ScrollArea>
       )}
-      <Group justify="flex-end" mt="xl"><Button variant="default" onClick={onClose}>Close</Button></Group>
+      <Group justify="flex-end" className={classes.modalFooter}><Button variant="default" onClick={onClose}>Close</Button></Group>
     </Modal>
   )
 }
