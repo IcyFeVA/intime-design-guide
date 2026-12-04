@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import PageHeader from '../components/PageHeader'
 import Section from '../components/Section'
 import { findPage } from '../content/pages'
-import { changelog } from '../content/changelog'
+import { siteChangelog } from '../content/changelog'
 
 export default function Overview() {
   return (
@@ -80,7 +80,7 @@ export default function Overview() {
       <Section id="recent-changes" title="Recent changes">
         <Paper withBorder p="lg" style={{ background: 'var(--intime-surface)', borderColor: 'var(--intime-border)' }}>
           <List spacing="md" size="sm" icon={<BookOpen size={15} color="var(--mantine-color-dimmed)" />}>
-            {changelog.slice(0, 3).map((entry, index) => (
+            {siteChangelog.slice(0, 3).map((entry, index) => (
               <List.Item key={`${entry.date}-${index}`}>
                 <Text size="xs" c="dimmed" mb={3}>{entry.date} · {entry.page ? findPage(entry.page)?.title : 'Guide-wide'}</Text>
                 {entry.summary}

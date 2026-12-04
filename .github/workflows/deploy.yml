@@ -24,7 +24,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsc -b && npx vite build
+      - run: npx tsc -b
+      # Main site: every group except Q2, at /<repo>/
+      - run: npx vite build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      # Preview site: Q2 only, at /<repo>/preview/
+      - run: npx vite build --outDir dist/preview
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/preview/
+          VITE_SITE: preview
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

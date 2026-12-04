@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? '/intime-design-guide/' : '/',
+  // The deploy workflow sets BASE_PATH (/<repo>/ for the main site, /<repo>/preview/ for the preview). Locally it's /.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
 })

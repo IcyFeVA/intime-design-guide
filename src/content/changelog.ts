@@ -1,3 +1,5 @@
+import { findPage, inSite } from './pages'
+
 export interface ChangelogEntry {
   date: string
   /** Page path from the registry, or `null` for guide-wide changes */
@@ -9,6 +11,15 @@ export interface ChangelogEntry {
 
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
+  {
+    date: '2026-12-04',
+    page: null,
+    summary: 'The Q2 pages moved to their own site, the Q2 preview. The main guide no longer lists them.',
+    changes: [
+      'The main guide shows every group except Q2. Its changelog leaves out Q2 entries, and the Brief names the Q2 pages without linking to them.',
+      'The Q2 preview, under /preview/, shows only Work Scheduling, Employee View and Activity View, and opens on Work Scheduling.',
+    ],
+  },
   {
     date: '2026-12-03',
     page: '/brief',
@@ -1398,3 +1409,9 @@ export const changelog: ChangelogEntry[] = [
     summary: 'Project set up for Figma Make: install, dev server, preview and static deploy scripts verified.',
   },
 ]
+
+/** Entries for this build's site: guide-wide ones, and those whose page is on it. */
+export const siteChangelog = changelog.filter((entry) => {
+  const page = entry.page ? findPage(entry.page) : undefined
+  return !page || inSite(page)
+})

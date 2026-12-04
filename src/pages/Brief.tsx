@@ -2,12 +2,16 @@ import type { ReactNode } from 'react'
 import { Anchor, Code, List, Stack, Table, Text } from '@mantine/core'
 import { Link } from 'react-router'
 import PageHeader from '../components/PageHeader'
+import { findPage, inSite } from '../content/pages'
 import Section from '../components/Section'
 import classes from './Brief.module.css'
 
 /** Mirrors `intime-newweb-brief.md` at the repo root. Keep the two in sync. */
 
+/** A link to a guide page. Pages that live on the other site (Q2 on the main site, and the reverse) show as plain text. */
 function PageLink({ to, children }: { to: string; children: ReactNode }) {
+  const page = findPage(to)
+  if (page && !inSite(page)) return <>{children}</>
   return <Anchor component={Link} to={to} inherit>{children}</Anchor>
 }
 
@@ -64,6 +68,7 @@ export default function Brief() {
           </Text>
           <List spacing="xs">
             <List.Item>Live guide: <Anchor href="https://icyfeva.github.io/intime-design-guide/" target="_blank" rel="noreferrer" inherit>icyfeva.github.io/intime-design-guide</Anchor> (updates on every push to <Code>master</Code>).</List.Item>
+            <List.Item>Q2 preview: <Anchor href="https://icyfeva.github.io/intime-design-guide/preview/" target="_blank" rel="noreferrer" inherit>icyfeva.github.io/intime-design-guide/preview</Anchor> (the Q2 pages only, updated with the guide).</List.Item>
             <List.Item>Every name, schedule and number in it is made up. Nothing is saved, and the guide makes no network calls and has no sign-in.</List.Item>
           </List>
         </Stack>
@@ -83,7 +88,7 @@ export default function Brief() {
         </Stack>
       </Section>
 
-      <Section id="what-it-covers" title="What the guide covers" description="The sidebar has six groups. The MVP and Q2 groups follow the release plan.">
+      <Section id="what-it-covers" title="What the guide covers" description="The guide is published as two sites. The main guide has five groups; the MVP group follows the release plan. The Q2 pages are on a separate Q2 preview.">
         <Stack gap="lg" className={classes.prose}>
           <Text><strong>Getting started</strong>: the <PageLink to="/">Overview</PageLink> and this brief.</Text>
           <Text>

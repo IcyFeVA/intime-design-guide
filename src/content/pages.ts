@@ -4,7 +4,7 @@ import {
   LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound, Activity,
 } from 'lucide-react'
 import type { PageDef, PageGroup } from './types'
-import { isHiddenSection } from './flags'
+import { PREVIEW_GROUPS, SITE, isHiddenSection } from './flags'
 
 export const pageGroups: PageGroup[] = ['Getting started', 'Foundations', 'Components', 'MVP', 'Q2', 'Resources']
 
@@ -257,8 +257,14 @@ export const pages: PageDef[] = [
   },
 ]
 
-/** Pages shown in navigation, search and links. */
-export const navPages = pages.filter((page) => !page.hidden)
+/** Whether a page belongs to this build's site: the preview holds the Q2 pages, the main site everything else. */
+export const inSite = (page: Pick<PageDef, 'group'>) => PREVIEW_GROUPS.includes(page.group) === (SITE === 'preview')
+
+/** Pages shown in navigation, search and links. Other pages' routes still work. */
+export const navPages = pages.filter((page) => !page.hidden && inSite(page))
+
+/** Sidebar groups that have pages on this site. */
+export const navGroups = pageGroups.filter((group) => navPages.some((page) => page.group === group))
 
 export const findPage = (path: string) => pages.find((page) => page.path === path)
 

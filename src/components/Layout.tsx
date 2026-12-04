@@ -2,7 +2,8 @@ import { Suspense, useEffect } from 'react'
 import { AppShell, Box, Burger, Center, Divider, Group, Loader, NavLink, ScrollArea, Text } from '@mantine/core'
 import { useDisclosure, useReducedMotion } from '@mantine/hooks'
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
-import { navPages, pageGroups } from '../content/pages'
+import { navGroups, navPages } from '../content/pages'
+import { SITE } from '../content/flags'
 import GuideSpotlight from './GuideSpotlight'
 import Logo from './Logo'
 import PageFooterNav from './PageFooterNav'
@@ -58,7 +59,7 @@ export default function Layout() {
             </Link>
             <Divider orientation="vertical" my={16} visibleFrom="xs" />
             <Text size="sm" c="dimmed" fw={500} visibleFrom="xs">
-              Design Guide
+              {SITE === 'preview' ? 'Design Guide · Q2 preview' : 'Design Guide'}
             </Text>
           </Group>
           <Group gap="xs" wrap="nowrap">
@@ -71,7 +72,7 @@ export default function Layout() {
       <AppShell.Navbar className="shell-navbar">
         <AppShell.Section grow component={ScrollArea} px="sm" py="md">
           <nav aria-label="Design guide">
-            {pageGroups.map((group) => (
+            {navGroups.map((group) => (
               <Box key={group} mb="lg">
                 <Text size="xs" fw={600} tt="uppercase" lts="0.08em" c="dimmed" px="sm" mb={6}>
                   {group}

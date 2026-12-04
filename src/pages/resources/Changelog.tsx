@@ -3,7 +3,7 @@ import { Frame, GitBranch } from 'lucide-react'
 import { Link } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import Section from '../../components/Section'
-import { changelog } from '../../content/changelog'
+import { siteChangelog } from '../../content/changelog'
 import { findPage } from '../../content/pages'
 
 export default function Changelog() {
@@ -12,7 +12,7 @@ export default function Changelog() {
       <PageHeader />
       <Section id="entries" title="Updates" description="A small, readable record of changes to the design contract. Newest entries appear first.">
         <Stack gap="sm">
-          {changelog.map((entry, index) => (
+          {siteChangelog.map((entry, index) => (
             <Paper key={`${entry.date}-${index}`} withBorder p="lg" style={{ background: 'var(--intime-surface)', borderColor: 'var(--intime-border)' }}>
               <Group gap="sm" mb="sm">
                 <Badge variant="outline" color="gray" size="sm">{entry.date}</Badge>

@@ -39,6 +39,7 @@
 - `npm run figma:capture` and `npm run figma:build` copy a live demo into a Figma frame as editable layers. See `scripts/figma-capture/README.md`.
 
 ## Deployment
-- Hosted on GitHub Pages at https://icyfeva.github.io/intime-design-guide/. `.github/workflows/deploy.yml` deploys on every push to `master`.
-- `vite.config.ts` sets `base: '/intime-design-guide/'` only when `GITHUB_ACTIONS` is set.
+- Hosted on GitHub Pages as two sites built from the same commit: the main site at https://icyfeva.github.io/intime-design-guide/ (every group except Q2) and the Q2 preview at https://icyfeva.github.io/intime-design-guide/preview/ (only the Q2 group; its home redirects to the first Q2 page). `.github/workflows/deploy.yml` builds both (the preview with `VITE_SITE=preview` into `dist/preview`) and deploys on every push to `master`.
+- `SITE` and `PREVIEW_GROUPS` (`src/content/flags.ts`) decide which pages a build shows: `inSite`/`navPages`/`navGroups` (`src/content/pages.ts`) drive the sidebar, search, prev/next and the changelog (`siteChangelog`). Other pages' routes still work, like hidden pages, so cross-links keep working; the Brief's `PageLink` shows pages from the other site as plain text. Run the preview locally with `npm run dev:preview` (http://localhost:5174, next to `npm run dev` on 5173).
+- `vite.config.ts` reads the base path from `BASE_PATH`, which the workflow sets from the repo name (`/<repo>/`, `/<repo>/preview/`). Locally the base is `/`.
 - Never use root-absolute URLs (`/figma/…`) for files in `public/`. Prefix them with `import.meta.env.BASE_URL`.

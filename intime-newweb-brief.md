@@ -9,6 +9,7 @@ InTime ([intime.com](https://www.intime.com)) makes workforce scheduling softwar
 This repository is the app's **design guide**. It's a website that shows how the new app should look and behave. It doesn't describe the screens in static specs. It shows them as live, clickable demos built with the product's own stack (React, Mantine 9 and Lucide icons). Developers can copy tokens, components and behavior straight into the app, and designers and product people can try a flow before anyone builds it.
 
 - Live guide: https://icyfeva.github.io/intime-design-guide/ (updates on every push to `master`)
+- Q2 preview: https://icyfeva.github.io/intime-design-guide/preview/ (the Q2 pages only, updated with the guide)
 - Every name, schedule and number in it is made up. Nothing is saved, and the guide makes no network calls and has no sign-in.
 
 ## Who the app is for
@@ -23,7 +24,7 @@ Schedulers are power users who live in dense grids all day. That's why the guide
 
 ## What the guide covers
 
-The sidebar has six groups. The MVP and Q2 groups follow the release plan.
+The guide is published as two sites. The main guide has five groups; the MVP group follows the release plan. The Q2 pages are on a separate Q2 preview.
 
 **Getting started**: the Overview and this brief (also in the guide as The Brief).
 
