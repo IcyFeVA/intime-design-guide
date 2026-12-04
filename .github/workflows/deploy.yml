@@ -25,14 +25,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc -b
-      # Main site: every group except Q2, at /<repo>/
+      # The site's base path from the Pages settings: /<repo> for a public site, empty for a private one
+      - id: pages
+        uses: actions/configure-pages@v5
+      # Main site: every group except Q2
       - run: npx vite build
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
-      # Preview site: Q2 only, at /<repo>/preview/
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+      # Preview site: Q2 only, under /preview/
       - run: npx vite build --outDir dist/preview
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/preview/
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/preview/
           VITE_SITE: preview
       - uses: actions/upload-pages-artifact@v3
         with:
