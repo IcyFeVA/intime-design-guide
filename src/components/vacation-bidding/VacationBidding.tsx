@@ -108,7 +108,7 @@ export function BidListItem({ bid, active, onOpen }: { bid: Bid; active?: boolea
   const labels = pickedLabels[kindOf(bid)]
   /** A closed bid that waits for the scheduler still counts what you signed up for */
   const label = bid.state === 'closed' && !decided ? labels.pending : labels[bid.state]
-  const picked = decided ? bid.requests.filter((request) => request.outcome === 'approved').length : bid.requests.length
+  const picked = decided ? bid.requests.filter((request) => request.outcome === 'approved').length : bid.requests.filter((request) => !request.withdrawn).length
   return (
     <UnstyledButton className={classes.bidItem} data-active={active || undefined} aria-current={active ? 'true' : undefined} onClick={() => onOpen(bid.id)}>
       <Stack gap={6} className={classes.bidMain}>
@@ -262,7 +262,7 @@ export function RequestList({ state, ranking, editable, deletable = true, withdr
   editable: boolean
   /** Shows Delete: before submitting, and all at once until the bid closes */
   deletable?: boolean
-  /** Submitted (Pending, either mode): each row has Withdraw instead of Delete (calls onDelete) */
+  /** Submitted (Pending, either mode): each row has Withdraw instead of Delete (calls onDelete). Turn-based, a withdrawn row shows a Withdrawn badge instead */
   withdrawable?: boolean
   /** Can't be changed anymore (approved or closed): each row shows its status instead of Delete */
   readOnly?: boolean
@@ -304,6 +304,7 @@ export function RequestList({ state, ranking, editable, deletable = true, withdr
             <li
               key={request.id}
               className={classes.row}
+              data-withdrawn={request.withdrawn || undefined}
               data-dragging={drag?.from === index || undefined}
               data-drop={drag && drag.over === index && drag.from !== index ? (drag.from < index ? 'below' : 'above') : undefined}
               {...dragProps(index, request.id)}
@@ -340,8 +341,8 @@ export function RequestList({ state, ranking, editable, deletable = true, withdr
                   editable={editable}
                   ranking={ranking}
                   deletable={deletable && !readOnly}
-                  withdrawable={withdrawable && !readOnly}
-                  status={readOnly ? request.outcome ?? 'pending' : undefined}
+                  withdrawable={withdrawable && !readOnly && !request.withdrawn}
+                  status={request.withdrawn ? 'withdrawn' : readOnly ? request.outcome ?? 'pending' : undefined}
                   expanded={open}
                   onMove={(to) => state.reorder(index, to)}
                   onEdit={() => onEdit(request)}
@@ -660,14 +661,13 @@ export function SkipTurnModal({ count, kind = 'vacation', opened, onClose, onCon
 }
 
 /**
- * Asks before withdrawing one request or shift from a submitted bid. All at once, it can be selected again until the bid closes.
- * Turn-based, it can't be added back; withdrawing the last one (`last`) takes the bid back to Your Turn.
+ * Asks before withdrawing one request or shift from a submitted bid. All at once, it is removed and can be selected again until the bid closes.
+ * Turn-based, it stays listed as Withdrawn and can't be added back, even when every one is withdrawn: the turn is over.
  */
-export function WithdrawSignUpModal({ request, mode = 'all-at-once', kind = 'vacation', last = false, onClose, onConfirm }: {
+export function WithdrawSignUpModal({ request, mode = 'all-at-once', kind = 'vacation', onClose, onConfirm }: {
   request: BidRequest | null
   mode?: BidMode
   kind?: BidKind
-  last?: boolean
   onClose: () => void
   onConfirm: () => void
 }) {
@@ -682,15 +682,10 @@ export function WithdrawSignUpModal({ request, mode = 'all-at-once', kind = 'vac
           <Text inherit>You will no longer be signed up for <strong>{name}</strong>, and the shifts below it move up a rank.</Text>
           <Text inherit>You can select it again until the bid closes.</Text>
         </>
-      ) : last ? (
-        <>
-          <Text inherit><strong>{name}</strong> is the only {noun} in your bid, so withdrawing it takes the bid back to Your Turn.</Text>
-          <Text inherit>{kind === 'shift' ? 'Select your shifts again' : 'Add your requests again'} and submit before your bidding window ends.</Text>
-        </>
       ) : (
         <>
-          <Text inherit>Your bid will no longer include <strong>{name}</strong>, and the {noun}s below it move up a rank.</Text>
-          <Text inherit>A submitted bid can’t take new {noun}s, so <strong>it can’t be added back</strong>.</Text>
+          <Text inherit><strong>{name}</strong> will no longer be part of your bid. It stays in your list as Withdrawn.</Text>
+          <Text inherit><strong>This can’t be undone.</strong> Your turn is over, so you can’t add {noun}s or start your bid again.</Text>
         </>
       )}
     </ConfirmDialog>
@@ -754,7 +749,8 @@ export function OfferedShifts({ state, selectable = true, readOnly = false }: { 
   const [signUpsShift, setSignUpsShift] = useState<OfferedShift | null>(null)
   /** The shift whose alerts are open, before it is added */
   const [picking, setPicking] = useState<OfferedShift | null>(null)
-  const ranks = new Map(state.requests.map((request, index) => [request.shiftId, index + 1]))
+  /** Withdrawn shifts (turn-based) no longer count as a choice */
+  const ranks = new Map(state.requests.map((request, index) => [request.withdrawn ? undefined : request.shiftId, index + 1]))
   const toggle = (id: string) => setExpanded((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]))
   const shiftBid = state.kind === 'shift'
   const bid = state.active
@@ -1064,7 +1060,13 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           onSave={state.save}
         />
       )}
-      <WithdrawSignUpModal request={pending ? removing : null} mode={bid.mode} kind={kindOf(bid)} last={count === 1} onClose={() => setRemoving(null)} onConfirm={() => { if (removing) state.remove(removing.id); setRemoving(null) }} />
+      <WithdrawSignUpModal
+        request={pending ? removing : null}
+        mode={bid.mode}
+        kind={kindOf(bid)}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => { if (removing) (allAtOnce ? state.remove : state.withdraw)(removing.id); setRemoving(null) }}
+      />
       <DeleteRequestModal request={pending ? null : removing} noun={noun} onClose={() => setRemoving(null)} onConfirm={() => { if (removing) state.remove(removing.id); setRemoving(null) }} />
       {!shiftBid && (allAtOnce
         ? <ViewSignUpsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />

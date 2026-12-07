@@ -18,7 +18,7 @@ export const changelog: ChangelogEntry[] = [
     changes: [
       'Alerts: 1 to 3 alerts show the small Alerts dialog, more than 3 the Sign-Up Alerts table. No alerts, no dialog.',
       'The Withdraw bar at the bottom is gone in both modes. Each ranked request or shift of a submitted bid has Withdraw in place of Delete; it asks first.',
-      'Turn-based, a withdrawn request can’t be added back; withdrawing the last one takes the bid back to Your Turn. All at once, a withdrawn shift can be selected again until the bid closes.',
+      'Turn-based, a withdrawn request or shift stays in the list with a read-only Withdrawn badge (a new request status). It can’t be added back, and withdrawing all of them doesn’t start the bid over. All at once, a withdrawn shift is removed and can be selected again until the bid closes.',
     ],
   },
   {

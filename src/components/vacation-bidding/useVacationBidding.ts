@@ -141,17 +141,20 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
       const request = requests.find((item) => item.id === id)
       update((bid) => {
         const rest = bid.requests.filter((item) => item.id !== id)
-        /* Withdrawing the last one from a submitted bid starts it over: Open (all at once) or Your Turn */
-        const emptied = bid.state === 'pending' && !rest.length
-        return { ...bid, requests: rest, ...(emptied ? { state: bid.mode === 'all-at-once' ? 'open' : 'your-turn', submitted: false } : {}) }
+        /* All at once, withdrawing from the last shift takes you off the bid: back to Open */
+        const signedOff = bid.mode === 'all-at-once' && bid.state === 'pending' && !rest.length
+        return { ...bid, requests: rest, ...(signedOff ? { state: 'open', submitted: false } : {}) }
       })
-      const withdrawn = active?.state === 'pending'
-      const startsOver = withdrawn && active.mode === 'turn-based' && requests.length === 1
-      if (request) {
-        setHint(!withdrawn ? `Removed: ${describe(request)}.`
-          : startsOver ? `Withdrew ${describe(request)}. Your bid is back to Your Turn.`
-            : `Withdrew ${describe(request)}. Saved.`)
-      }
+      if (request) setHint(active?.state === 'pending' ? `Withdrew from ${describe(request)}. Saved.` : `Removed: ${describe(request)}.`)
+    },
+    /**
+     * Turn-based, submitted: marks a request Withdrawn. It stays in the list, read-only, and is never approved.
+     * The bid stays Pending even when every request is withdrawn: the turn is over, so it can't start again.
+     */
+    withdraw(id: string) {
+      const request = requests.find((item) => item.id === id)
+      update((bid) => ({ ...bid, requests: bid.requests.map((item) => (item.id === id ? { ...item, withdrawn: true } : item)) }))
+      if (request) setHint(`Withdrew ${describe(request)}. It can’t be added back.`)
     },
     /** Moves a request from one rank to another and says where it went */
     reorder(from: number, to: number) {
@@ -180,7 +183,7 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     },
     /** Demo only, turn-based: a scheduler approves the submitted bid. Your turn ends and it can't be changed anymore. */
     approve() {
-      update((bid) => ({ ...bid, state: 'approved', requests: bid.requests.map((request) => ({ ...request, outcome: 'approved' })) }))
+      update((bid) => ({ ...bid, state: 'approved', requests: bid.requests.map((request) => (request.withdrawn ? request : { ...request, outcome: 'approved' })) }))
       setHint(`A scheduler approved your bid. The next employee is notified and their turn starts; your ${noun}s are locked.`)
     },
     /** Demo only, all at once: the bid window closes. Bids with sign-ups (Pending) wait for the scheduler; open ones with none are Missed. */

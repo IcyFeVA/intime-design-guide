@@ -62,7 +62,7 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your requests. All at once: you signed up for at least one shift',
-    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete, adding or re-ranking); only Withdraw on each row, and withdrawing the last one takes the bid back to Your Turn. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete, adding or re-ranking); only Withdraw on each row, which turns that row into a read-only Withdrawn badge. Even with every one withdrawn the bid stays Pending: the turn is over. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -111,7 +111,7 @@ export const shiftBidStates: typeof bidStates = [
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your shifts. All at once: you signed up for at least one shift',
-    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete, Select Shift or re-ranking; only Withdraw on each row, and withdrawing the last one takes the bid back to Your Turn. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete, Select Shift or re-ranking; only Withdraw on each row, which turns that row into a read-only Withdrawn badge. Even with every one withdrawn the bid stays Pending: the turn is over. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
