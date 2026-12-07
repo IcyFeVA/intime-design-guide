@@ -10,7 +10,7 @@ import {
 import GridContextMenu, { type GridMenuActions } from '../GridContextMenu'
 import StackedChip from '../StackedChip'
 import { shortName } from '../data'
-import { attachmentSummary, attachmentsOf } from '../attachments'
+import { bellFits, cellMarks } from '../attachments'
 import { WithAttachmentMark } from '../AttachmentMark'
 import { HEADER_ROW } from '../model'
 import type { GridSelection } from '../useGridSelection'
@@ -92,10 +92,10 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
   found: boolean
   location: string
 }) {
-  const attached = cell ? attachmentSummary(attachmentsOf(cell.chip)) : null
+  const { attached, reminder, bell, corner } = cellMarks(cell?.chip, null, bellFits(state.cells, state.layout))
   const where = `${location}, ${formatHeader(state.day)}`
   const label = cell
-    ? `${shortName(cell.member)}, ${where}: ${describeChip(cell.shown)}${cell.warning ? `. Warning: ${cell.warning}` : ''}${attached ? `. Attached: ${attached}` : ''}`
+    ? `${shortName(cell.member)}, ${where}: ${describeChip(cell.shown)}${cell.warning ? `. Warning: ${cell.warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`
     : `${where}: ${closed ? 'closed, no one works here' : needed ? 'empty, needed' : 'empty, not needed'}`
   const chip = cell && (
     state.cells === 'stacked'
@@ -106,6 +106,7 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
           density={state.layout}
           interactive={false}
           tagLabels={SHOW_TAG_LABELS}
+          reminder={bell}
           content={state.layout === 'mini' ? undefined : <CellText cell={cell} cells={state.cells} layout={state.layout} />}
         />
       )
@@ -133,7 +134,7 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
     >
       {cell?.warning && <TriangleAlert size={16} strokeWidth={2} className={workforce.warnMark} aria-hidden="true" />}
       {chip ? (
-        <span className={classes.chipWrap}><WithAttachmentMark attached={!!attached}>{chip}</WithAttachmentMark></span>
+        <span className={classes.chipWrap}><WithAttachmentMark attached={corner}>{chip}</WithAttachmentMark></span>
       ) : closed ? null : (
         <span className={classes.place} data-needed={needed || undefined}>
           <Plus size={18} strokeWidth={1.75} className={workforce.add} aria-hidden="true" />

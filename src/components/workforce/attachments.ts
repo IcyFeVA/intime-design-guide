@@ -1,5 +1,7 @@
 import { dayOf, type Chip } from '../schedule/data'
 import type { CalendarEvent } from '../calendar/events'
+import { describeReminder, type ReminderValue } from '../calendar/reminders'
+import type { CellLayout, CellView } from '../../tokens/workforce'
 
 /* ------------------------------------------------------------------ */
 /* Attachments: tags, assets, tasks and a note on one assignment (block) */
@@ -25,6 +27,32 @@ export interface Attachments {
 
 /** A block (one grid cell) with its attachments. Copies made in assign mode don't take them along. */
 export type WorkforceChip = Chip & { attachments?: Attachments }
+
+/** A block's segments that have a reminder, with the reminder */
+export const remindersOf = (chip: Chip | null | undefined): { code: string; reminder: ReminderValue }[] =>
+  (chip?.segments ?? []).flatMap((segment) => {
+    const reminder = (segment as { reminder?: ReminderValue }).reminder
+    return reminder ? [{ code: segment.code, reminder }] : []
+  })
+
+/** "PatD 15 minutes before; Spe 1 hour before", for a cell's label, or null */
+export function reminderSummary(chip: Chip | null | undefined) {
+  const list = remindersOf(chip)
+  return list.length ? list.map((item) => `${item.code} ${describeReminder(item.reminder)}`).join('; ') : null
+}
+
+/**
+ * Where a block's reminders show on its cell: one bell, however many segments have one, on the chip where tags have room (Compact in the Full layout,
+ * Detailed), otherwise the folded corner it shares with attachments (Compact and Mini layouts, Stacked).
+ */
+export const bellFits = (cells: CellView, layout: CellLayout = 'comfortable') => cells === 'detailed' || (cells === 'codes' && layout === 'comfortable')
+
+/** A cell's marks: what's attached, its reminders (described), and whether it gets the bell or the folded corner */
+export function cellMarks(chip: Chip | null | undefined, held: Attachments | null | undefined, bellShown: boolean) {
+  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : attachmentSummary(held ?? undefined)
+  const reminder = reminderSummary(chip)
+  return { attached, reminder, bell: !!reminder && bellShown, corner: !!attached || (!!reminder && !bellShown) }
+}
 
 export const noAttachments: Attachments = { tags: [], assets: [], tasks: [], note: '' }
 

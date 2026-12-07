@@ -14,6 +14,10 @@ export interface TaskReminder {
   until?: string
   /** Only for tasks from a scheduler: has the employee acknowledged it? */
   acknowledged?: boolean
+  /** The person has to acknowledge it */
+  ackRequired?: boolean
+  /** Escalation rule if it isn't acknowledged, e.g. "Timesheet submission" */
+  escalation?: string
 }
 
 /** Extra details shown for an activity or overtime assignment. Everything is optional. */

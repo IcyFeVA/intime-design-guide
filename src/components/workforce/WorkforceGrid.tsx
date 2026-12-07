@@ -14,7 +14,7 @@ import DetailedChip from './DetailedChip'
 import StackedChip from './StackedChip'
 import DayNoteChip from './DayNoteChip'
 import { describeOpenShift, overnightSegment, rankLabels, shortName, type OpenShift, type Watch, type WatchId } from './data'
-import { attachmentSummary, attachmentsOf, type Attachments } from './attachments'
+import { attachmentSummary, bellFits, cellMarks, type Attachments } from './attachments'
 import { AttachmentMark, WithAttachmentMark } from './AttachmentMark'
 import { HEADER_ROW, staffingMetrics, type GridModel, type GridRow, type StaffingMetric } from './model'
 import type { GridSelection } from './useGridSelection'
@@ -148,11 +148,11 @@ const MemberCell = memo(function MemberCell({ chip, held, name, overflow, warnin
 }) {
   const context = `${name}, ${formatHeader(state.day)}`
   const late = chip && overnight ? overnightSegment(chip) : undefined
-  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : attachmentSummary(held ?? undefined)
+  const { attached, reminder, bell, corner } = cellMarks(chip, held, bellFits(cells, state.density))
   const content = chip && (
     cells === 'detailed' ? <DetailedChip chip={chip} />
       : cells === 'stacked' ? <StackedChip chip={chip} />
-        : <ShiftChip chip={chip} density={state.density} context={context} interactive={false} tagLabels={SHOW_TAG_LABELS} />
+        : <ShiftChip chip={chip} density={state.density} context={context} interactive={false} tagLabels={SHOW_TAG_LABELS} reminder={bell} />
   )
   return (
     <div
@@ -160,13 +160,13 @@ const MemberCell = memo(function MemberCell({ chip, held, name, overflow, warnin
       className={classes.cell}
       data-overflow={overflow || undefined}
       data-found={found || undefined}
-      aria-label={`${context}: ${chip ? describeChip(chip) : state.selectable ? 'no activity' : 'empty'}${late ? `. Ends ${formatHour(segmentHours(late).end)} the next day` : ''}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}`}
+      aria-label={`${context}: ${chip ? describeChip(chip) : state.selectable ? 'no activity' : 'empty'}${late ? `. Ends ${formatHour(segmentHours(late).end)} the next day` : ''}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`}
     >
       {warning && <TriangleAlert size={16} strokeWidth={2} className={classes.warnMark} aria-hidden="true" />}
       {chip ? (
         late
-          ? <OvernightChip chip={chip} lastDay={lastDay} attached={!!attached}>{content}</OvernightChip>
-          : <WithAttachmentMark attached={!!attached}>{content}</WithAttachmentMark>
+          ? <OvernightChip chip={chip} lastDay={lastDay} attached={corner}>{content}</OvernightChip>
+          : <WithAttachmentMark attached={corner}>{content}</WithAttachmentMark>
       ) : held ? (
         <DayNoteChip held={held} cells={cells} density={state.density} />
       ) : state.selectable && (

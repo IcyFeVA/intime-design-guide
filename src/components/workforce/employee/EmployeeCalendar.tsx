@@ -12,7 +12,7 @@ import { WithAttachmentMark } from '../AttachmentMark'
 import DetailedChip from '../DetailedChip'
 import StackedChip from '../StackedChip'
 import DayNoteChip from '../DayNoteChip'
-import { attachmentSummary, attachmentsOf, type Attachments } from '../attachments'
+import { bellFits, cellMarks, type Attachments } from '../attachments'
 import { rankLabels, shortName, type WorkforceMember } from '../data'
 import type { GridModel } from '../model'
 import { WEEKLY_HOURS_CAP, workedHours } from '../warnings'
@@ -44,7 +44,7 @@ interface SlotProps {
 
 /** One block of a day, or a day's empty space (a + on hover). Memoised: a drag step re-renders only the slots that changed. */
 const Slot = memo(function Slot({ row, day, chip, held, warning, cells, selected, active, tabStop, stopEscape }: SlotProps) {
-  const attached = chip ? attachmentSummary(attachmentsOf(chip)) : attachmentSummary(held ?? undefined)
+  const { attached, reminder, bell, corner } = cellMarks(chip, held, bellFits(cells))
   return (
     <div
       role="button"
@@ -57,14 +57,14 @@ const Slot = memo(function Slot({ row, day, chip, held, warning, cells, selected
       aria-pressed={selected}
       tabIndex={tabStop ? 0 : -1}
       data-mantine-stop-propagation={stopEscape ? 'true' : undefined}
-      aria-label={`${formatHeader(day)}: ${chip ? describeChip(chip) : 'no activity'}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}`}
+      aria-label={`${formatHeader(day)}: ${chip ? describeChip(chip) : 'no activity'}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`}
     >
       {warning && <TriangleAlert size={16} strokeWidth={2} className={wf.warnMark} aria-hidden="true" />}
       {chip ? (
-        <WithAttachmentMark attached={!!attached}>
+        <WithAttachmentMark attached={corner}>
           {cells === 'detailed' ? <DetailedChip chip={chip} />
             : cells === 'stacked' ? <StackedChip chip={chip} />
-              : <ShiftChip chip={withTimes(chip)} interactive={false} tagLabels={SHOW_TAG_LABELS} />}
+              : <ShiftChip chip={withTimes(chip)} interactive={false} tagLabels={SHOW_TAG_LABELS} reminder={bell} />}
         </WithAttachmentMark>
       ) : held ? (
         <DayNoteChip held={held} cells={cells} density="comfortable" />

@@ -7,6 +7,8 @@ import { formatFullDate } from '../schedule/data'
 import {
   PROFILE_DEFAULTS, formatHours, formatShortDate, formatTime, formatTimeRange, type CalendarEvent, type SignUp, type TaskReminder,
 } from './events'
+import { ReminderFields } from './ReminderFields'
+import { reminderLeadTimes, type ReminderValue } from './reminders'
 import classes from './CalendarModals.module.css'
 
 /* ------------------------------------------------------------------ */
@@ -176,6 +178,8 @@ function TaskDetailsBody({ event }: { event: CalendarEvent }) {
             <div className={classes.row}><dt>Remind</dt><dd>{reminder.when}</dd></div>
             {reminder.repeats && <div className={classes.row}><dt>Repeats</dt><dd>{reminder.repeats}</dd></div>}
             {reminder.until && <div className={classes.row}><dt>Until</dt><dd>{reminder.until}</dd></div>}
+            {reminder.ackRequired && <div className={classes.row}><dt>Acknowledgment</dt><dd>Required</dd></div>}
+            {reminder.escalation && <div className={classes.row}><dt>Escalation</dt><dd>{reminder.escalation}</dd></div>}
           </dl>
         </div>
       ))}
@@ -241,12 +245,14 @@ const toHour = (value: string) => { const [h, m] = value.split(':').map(Number);
 
 const activities = ['None', 'Break', 'Paperwork', 'Training', 'Patrol']
 const recurrences = ['None', 'Every day', 'Every week', 'Every two weeks', 'Every month']
-const reminderWhen = ['Day of event', '1 day before', '2 days before', '1 week before']
+const reminderWhen = ['Day of event', ...reminderLeadTimes]
 const reminderRepeats = ['Every day', 'Every Sunday', 'Every week']
 const reminderUntil = ['Until removed', 'Until the task date']
 const MAX_REMINDERS = 3
 
-interface ReminderDraft { when: string; repeats: boolean; every: string; until: string }
+interface ReminderDraft extends ReminderValue { repeats: boolean; every: string; until: string }
+
+const newTaskReminder = (): ReminderDraft => ({ when: 'Day of event', ackRequired: false, escalation: null, repeats: false, every: 'Every Sunday', until: 'Until removed' })
 
 function TaskForm({ day, task, onClose, onSave, onDelete }: {
   day: number
@@ -262,7 +268,10 @@ function TaskForm({ day, task, onClose, onSave, onDelete }: {
   const [activity, setActivity] = useState(task?.activity ?? 'None')
   const [recurrence, setRecurrence] = useState('None')
   const [reminders, setReminders] = useState<ReminderDraft[]>(
-    (task?.reminders ?? []).map((reminder) => ({ when: reminder.when, repeats: !!reminder.repeats, every: reminder.repeats ?? 'Every Sunday', until: reminder.until ?? 'Until removed' })),
+    (task?.reminders ?? []).map((reminder) => ({
+      when: reminder.when, ackRequired: !!reminder.ackRequired, escalation: reminder.escalation ?? null,
+      repeats: !!reminder.repeats, every: reminder.repeats ?? 'Every Sunday', until: reminder.until ?? 'Until removed',
+    })),
   )
   const [noteOpen, setNoteOpen] = useState(!!task?.note)
   const [note, setNote] = useState(task?.note ?? '')
@@ -280,7 +289,13 @@ function TaskForm({ day, task, onClose, onSave, onDelete }: {
       start: timeMode === 'set' ? toHour(time) : undefined,
       activity: activity === 'None' ? undefined : activity,
       note: noteOpen && note.trim() ? note.trim() : undefined,
-      reminders: reminders.map((item): TaskReminder => ({ when: item.when, repeats: item.repeats ? item.every : undefined, until: item.repeats ? item.until : undefined })),
+      reminders: reminders.map((item): TaskReminder => ({
+        when: item.when,
+        repeats: item.repeats ? item.every : undefined,
+        until: item.repeats ? item.until : undefined,
+        ackRequired: item.ackRequired || undefined,
+        escalation: item.ackRequired ? item.escalation ?? undefined : undefined,
+      })),
     }
     onSave(saved, recurrence)
   }
@@ -313,21 +328,26 @@ function TaskForm({ day, task, onClose, onSave, onDelete }: {
               <Eyebrow>Reminder {index + 1}</Eyebrow>
               <ActionIcon variant="light" color="red" aria-label={`Remove reminder ${index + 1}`} onClick={() => setReminders((list) => list.filter((_, i) => i !== index))}><Trash2 size={16} /></ActionIcon>
             </Group>
-            <Stack gap="md">
-              <Select aria-label={`Reminder ${index + 1}: when`} data={reminderWhen} value={reminder.when} onChange={(value) => updateReminder(index, { when: value ?? reminder.when })} allowDeselect={false} />
+            <ReminderFields
+              value={reminder}
+              onChange={(next) => updateReminder(index, next)}
+              whenOptions={reminderWhen}
+              label={`Reminder ${index + 1}`}
+              layout="columns"
+            >
               <SimpleGrid cols={{ base: 1, xs: 2 }}>
                 <Checkbox label="Repeats" checked={reminder.repeats} onChange={(e) => updateReminder(index, { repeats: e.currentTarget.checked })} mt={8} />
                 <Stack gap="sm">
-                  <Select aria-label="Repeats" data={reminderRepeats} value={reminder.every} onChange={(value) => updateReminder(index, { every: value ?? reminder.every })} disabled={!reminder.repeats} allowDeselect={false} />
-                  <Select aria-label="Until" data={reminderUntil} value={reminder.until} onChange={(value) => updateReminder(index, { until: value ?? reminder.until })} disabled={!reminder.repeats} allowDeselect={false} />
+                  <Select aria-label={`Reminder ${index + 1}: repeats`} data={reminderRepeats} value={reminder.every} onChange={(value) => updateReminder(index, { every: value ?? reminder.every })} disabled={!reminder.repeats} allowDeselect={false} />
+                  <Select aria-label={`Reminder ${index + 1}: until`} data={reminderUntil} value={reminder.until} onChange={(value) => updateReminder(index, { until: value ?? reminder.until })} disabled={!reminder.repeats} allowDeselect={false} />
                 </Stack>
               </SimpleGrid>
-            </Stack>
+            </ReminderFields>
           </div>
         ))}
         <Stack gap={4} align="flex-start">
           {reminders.length < MAX_REMINDERS && (
-            <Button variant="subtle" leftSection={<Plus size={16} />} onClick={() => setReminders((list) => [...list, { when: 'Day of event', repeats: false, every: 'Every Sunday', until: 'Until removed' }])}>Add reminder</Button>
+            <Button variant="subtle" leftSection={<Plus size={16} />} onClick={() => setReminders((list) => [...list, newTaskReminder()])}>Add reminder</Button>
           )}
           {!noteOpen && <Button variant="subtle" leftSection={<Plus size={16} />} onClick={() => setNoteOpen(true)}>Add note</Button>}
         </Stack>

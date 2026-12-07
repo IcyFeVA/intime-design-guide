@@ -305,7 +305,7 @@ export default function Calendar() {
         <AddTaskDemo />
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>All day or a set time.</strong> The time field stays visible but disabled until Set time is picked.</Text>
-          <Text size="sm"><strong>Reminders</strong> appear as cards, up to three. Turn on Repeats to choose how often and until when.</Text>
+          <Text size="sm"><strong>Reminders</strong> appear as cards, up to three. Each one sets when it goes out (day of event, or 15 minutes to 12 months before). Turn on Repeats to choose how often and until when. Acknowledgment required makes the person confirm it, and Escalation picks what happens if they don’t.</Text>
           <Text size="sm"><strong>Delete</strong> only appears when editing an existing task.</Text>
         </Stack>
       </Section>

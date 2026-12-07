@@ -1,6 +1,6 @@
 import { formatHour, segmentHours, segmentKind, type Chip, type Segment } from '../schedule/data'
 import {
-  allDayLeaveOver, byStart, daysUnder, formatLongDay, isAllDayLeave, onLeaveChip, openShifts, sortWorkforce, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
+  allDayLeaveOver, byStart, daysUnder, formatLongDay, isAllDayLeave, onLeaveChip, openShifts, sortWorkforce, withReminder, type OpenShift, type OpenShiftEdit, type Watch, type WatchId, type WorkforceMember, type WorkforceSegment,
   type WorkforceSort,
 } from './data'
 import { dayWarnings } from './warnings'
@@ -375,7 +375,8 @@ const chipSpan = (chip: Chip) => {
  * `changed` is false when the day already held exactly this.
  */
 export function assignDay(chips: Chip[], lines: number[], source: Chip): { chips: Chip[]; changed: boolean; error?: string } {
-  const copy: Chip = { ...source, segments: source.segments.map((segment: WorkforceSegment) => ({ ...segment, id: `a${(assignIds += 1)}` })) }
+  // Copies don't take the segments' reminders along
+  const copy: Chip = { ...source, segments: source.segments.map((segment: WorkforceSegment) => ({ ...withReminder(segment), id: `a${(assignIds += 1)}` })) }
   delete copy.locked
   delete (copy as WorkforceChip).attachments
   const range = chipSpan(copy)

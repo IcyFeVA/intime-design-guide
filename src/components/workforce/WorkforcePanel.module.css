@@ -485,6 +485,19 @@
   border: 1px dashed var(--border-default);
 }
 
+.timeLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.reminderMark {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-dimmed);
+}
+
 .time {
   min-width: 0;
   overflow: hidden;

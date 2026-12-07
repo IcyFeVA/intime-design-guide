@@ -3,7 +3,7 @@ import { BookOpen, TriangleAlert } from 'lucide-react'
 import ShiftChip from '../schedule/ShiftChip'
 import { MOCK_TODAY, type Chip } from '../schedule/data'
 import { SHOW_TAG_LABELS, legendItems, viewDensities, type LegendKey, type ViewDensity } from '../../tokens/workforce'
-import type { OpenShift } from './data'
+import type { OpenShift, WorkforceSegment } from './data'
 import DetailedChip from './DetailedChip'
 import OpenShiftChip from './OpenShiftChip'
 import StackedChip from './StackedChip'
@@ -26,6 +26,8 @@ const chips: Partial<Record<LegendKey, Chip>> = {
   warning: { segments: [{ code: 'PatD' }] },
   attachments: { segments: [{ code: 'PatD' }] },
 }
+
+const withReminder: Chip = { segments: [{ code: 'PatD', reminder: { when: '15 minutes before', ackRequired: false, escalation: null } } as WorkforceSegment] }
 
 const dayNote = { ...noAttachments, note: 'Can be called in after 14:00' }
 
@@ -55,6 +57,11 @@ function Specimen({ item, view, times = false }: { item: LegendKey; view: ViewDe
         <WithAttachmentMark attached><Specimen item="scheduled" view={view} times={times} /></WithAttachmentMark>
       </span>
     )
+  }
+  if (item === 'reminder') {
+    if (view === 'stacked') return <span className={classes.legendWarning}><WithAttachmentMark attached><StackedChip chip={withReminder} /></WithAttachmentMark></span>
+    if (view === 'detailed') return <DetailedChip chip={withReminder} />
+    return <ShiftChip chip={times ? withTimes(withReminder) : withReminder} interactive={false} tagLabels={SHOW_TAG_LABELS} reminder />
   }
   const chip = chips[item]!
   if (view === 'detailed') return <DetailedChip chip={chip} />

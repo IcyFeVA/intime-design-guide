@@ -1,11 +1,12 @@
 import { Fragment, useState, type DragEvent, type ReactNode } from 'react'
 import { ActionIcon, Anchor, Button, Group, Menu, Popover, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
-import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TreePalm, TriangleAlert, UserSearch } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Bell, BellPlus, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TreePalm, TriangleAlert, UserSearch } from 'lucide-react'
 import { shiftCodeMap } from '../../../tokens/schedule'
 import { formatDuration, segmentHours, segmentKind } from '../../schedule/data'
 import { isAllDayLeave, leaveCover, spanHours, type LeaveCover, type Span, type WorkforceSegment } from '../data'
 import { codeFill, formatActual, formatSpan, fromIso, toIso } from './format'
+import { describeReminder } from '../../calendar/reminders'
 import classes from '../WorkforcePanel.module.css'
 
 export type PanelSegment = WorkforceSegment & { id: string }
@@ -24,6 +25,8 @@ export interface SegmentHandlers {
   onCancel?: (ids: string[], cancelled: boolean) => void
   /** Moves a child segment to where another child of its block is (drag and drop). Missing: no dragging. */
   onReorder?: (id: string, targetId: string) => void
+  /** Opens the segment's reminder: Add reminder… or Edit reminder… on a working segment's ⋯ menu. Missing: no reminders. */
+  onReminder?: (id: string) => void
 }
 
 /** What the list shows about an assignment besides its segments */
@@ -239,6 +242,8 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
   readOnly: boolean
 }) {
   const [moving, setMoving] = useState(false)
+  /** This segment's reminder, described: a bell after its times */
+  const reminder = segment.reminder ? describeReminder(segment.reminder) : undefined
   /** Cancel or Restore: a root takes the segments below it along */
   const setCancelled = (cancelled: boolean) => {
     if (handlers.onCancel) handlers.onCancel([segment.id, ...childIds], cancelled)
@@ -277,6 +282,11 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
             <Menu.Divider />
           </>
         )}
+        {handlers.onReminder && !isLeave(segment) && (
+          <Menu.Item leftSection={reminder ? <Bell size={16} aria-hidden="true" /> : <BellPlus size={16} aria-hidden="true" />} onClick={() => handlers.onReminder?.(segment.id)}>
+            {reminder ? 'Edit reminder…' : 'Add reminder…'}
+          </Menu.Item>
+        )}
         {!isLeave(segment) && (segment.cancelled
           ? <Menu.Item leftSection={<RotateCcw size={16} aria-hidden="true" />} onClick={() => setCancelled(false)}>Restore segment</Menu.Item>
           : <Menu.Item leftSection={<Ban size={16} aria-hidden="true" />} onClick={() => setCancelled(true)}>Cancel segment</Menu.Item>)}
@@ -307,14 +317,21 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
         className={classes.rowMain}
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${leaveLabel}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}`}
+        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${leaveLabel}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}${reminder ? `. Reminder: ${reminder}` : ''}`}
       >
         {!root && <CornerDownRight size={14} className={classes.indentMark} aria-hidden="true" />}
         {segment.code
-          ? <span className={classes.code} style={codeFill(leave?.kind === 'on-leave' ? leave.leave : segment.code)}>{segment.code}</span>
+          ? <span className={classes.code} style={leave?.kind === 'on-leave' ? codeFill(leave.leave) : codeFill(segment.code, segment.overtime)}>{segment.code}</span>
           : <span className={classes.code} data-empty aria-hidden="true">—</span>}
         <span className={classes.rowText}>
-          {mixed ? <span className={classes.time}>Mixed</span> : <Times segment={segment} remaining={cut?.remaining} />}
+          <span className={classes.timeLine}>
+            {mixed ? <span className={classes.time}>Mixed</span> : <Times segment={segment} remaining={cut?.remaining} />}
+            {reminder && (
+              <Tooltip label={`Reminder: ${reminder}`}>
+                <span className={classes.reminderMark}><Bell size={12} strokeWidth={2} aria-hidden="true" /></span>
+              </Tooltip>
+            )}
+          </span>
           {total && <span className={classes.total}>{total}</span>}
           {leaveTag && <span className={classes.rowTag} data-leave><TreePalm size={12} strokeWidth={2} aria-hidden="true" />{leaveTag}</span>}
           {tag && <span className={classes.rowTag}>{readOnly ? <Lock size={12} strokeWidth={2} aria-hidden="true" /> : <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />}{tag}</span>}

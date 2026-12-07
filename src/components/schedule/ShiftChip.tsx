@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
-import { ArrowUpRight, Clock3, Lock, UserX } from 'lucide-react'
+import { ArrowUpRight, Bell, Clock3, Lock, UserX } from 'lucide-react'
 import { chipFills, chipHasOvertime, describeChip, type Chip } from './data'
 import classes from './Schedule.module.css'
 
@@ -23,6 +23,8 @@ export interface ShiftChipProps {
   tagLabels?: boolean
   /** Shown instead of the codes, e.g. the person and the activity in Activity View. Fill and tags stay. */
   content?: ReactNode
+  /** The assignment has a reminder: a bell after the other tags, in the comfortable density only (Workforce Scheduling) */
+  reminder?: boolean
 }
 
 const fillStyle = (chip: Chip) => {
@@ -35,13 +37,15 @@ const fillStyle = (chip: Chip) => {
  * that branch. Locked (e.g. a court date): the same muted cell with a lock. `icons`: OU icon only (compact). `mini`: OU icon in the corner and the OT clock in the middle, since a mini cell has
  * no code and color alone can't tell overtime apart. `single`: one tag, OT first (mobile strip, hatching still shows OU).
  */
-function ChipTags({ chip, mode = 'full', labels = true }: { chip: Chip; mode?: 'full' | 'icons' | 'mini' | 'single'; labels?: boolean }) {
+function ChipTags({ chip, mode = 'full', labels = true, reminder = false }: { chip: Chip; mode?: 'full' | 'icons' | 'mini' | 'single'; labels?: boolean; reminder?: boolean }) {
   const overtime = chipHasOvertime(chip)
   const iconOnly = mode === 'icons' || mode === 'mini'
+  const bell = reminder && mode === 'full' && <span className={classes.tag}><Bell size={13} strokeWidth={2} /></span>
   if (chip.locked) {
     return (
       <span className={classes.tags} aria-hidden="true">
         <span className={classes.tag}><Lock size={iconOnly ? 12 : 13} strokeWidth={2} /></span>
+        {bell}
       </span>
     )
   }
@@ -49,18 +53,20 @@ function ChipTags({ chip, mode = 'full', labels = true }: { chip: Chip; mode?: '
     return (
       <span className={classes.tags} aria-hidden="true">
         <span className={classes.tag}><ArrowUpRight size={iconOnly ? 12 : 13} strokeWidth={2} /></span>
+        {bell}
       </span>
     )
   }
   const showOu = chip.outOfUnit && !(mode === 'single' && overtime)
   const showOt = overtime && mode !== 'icons'
-  if (!showOu && !showOt) return null
+  if (!showOu && !showOt && !bell) return null
   return (
     <>
-      {(showOu || (showOt && mode !== 'mini')) && (
+      {(showOu || (showOt && mode !== 'mini') || bell) && (
         <span className={classes.tags} aria-hidden="true">
           {showOu && <span className={classes.tag}><ArrowUpRight size={iconOnly ? 12 : 13} strokeWidth={2} />{!iconOnly && labels && 'OU'}</span>}
           {showOt && mode !== 'mini' && <span className={classes.tag}><Clock3 size={13} strokeWidth={2} />{labels && 'OT'}</span>}
+          {bell}
         </span>
       )}
       {showOt && mode === 'mini' && <Clock3 className={classes.miniOt} size={14} strokeWidth={2.25} aria-hidden="true" />}
@@ -69,7 +75,7 @@ function ChipTags({ chip, mode = 'full', labels = true }: { chip: Chip; mode?: '
 }
 
 /** One cell in the schedule grid: one or more assignments, filled by kind, with OT and OU tags. */
-export default function ShiftChip({ chip, density = 'comfortable', context, onClick, interactive = true, tagLabels = true, content: custom }: ShiftChipProps) {
+export default function ShiftChip({ chip, density = 'comfortable', context, onClick, interactive = true, tagLabels = true, content: custom, reminder = false }: ShiftChipProps) {
   const overtime = chipHasOvertime(chip)
   const visible = density === 'compact' ? chip.segments.slice(0, 2) : chip.segments
   const cancelled = chip.segments.every((segment) => segment.cancelled)
@@ -78,7 +84,7 @@ export default function ShiftChip({ chip, density = 'comfortable', context, onCl
     'data-density': density,
     'data-out-of-unit': (chip.outOfUnit && !chip.branch && !chip.locked) || undefined,
     'data-branch': chip.branch || chip.locked ? '' : undefined,
-    'data-tagged': (chip.outOfUnit || overtime || chip.branch || chip.locked) || undefined,
+    'data-tagged': (chip.outOfUnit || overtime || chip.branch || chip.locked || (reminder && density === 'comfortable')) || undefined,
     'data-cancelled': ((density === 'strip' || density === 'mini') && cancelled) || undefined,
     style: fillStyle(chip),
   }
@@ -91,7 +97,7 @@ export default function ShiftChip({ chip, density = 'comfortable', context, onCl
         </span>
       ))}
       {density === 'compact' && custom === undefined && chip.segments.length > 2 && <span className={classes.more} aria-hidden="true">…</span>}
-      <ChipTags chip={chip} mode={density === 'compact' ? 'icons' : density === 'mini' ? 'mini' : density === 'strip' ? 'single' : 'full'} labels={tagLabels} />
+      <ChipTags chip={chip} mode={density === 'compact' ? 'icons' : density === 'mini' ? 'mini' : density === 'strip' ? 'single' : 'full'} labels={tagLabels} reminder={reminder} />
     </>
   )
   return (

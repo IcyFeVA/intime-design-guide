@@ -4,6 +4,7 @@ import {
   MOCK_TODAY, PARTIAL_OVERTIME_HOURS, coverageLevel, formatHour, dayOf, formatHeader, rand, segmentHours, segmentKind, weekdayIndex, type Chip, type DayCoverage, type Segment,
 } from '../schedule/data'
 import type { EmployeeProfile } from '../schedule/profiles'
+import type { ReminderValue } from '../calendar/reminders'
 import { courtDate, emptyDayAttachments, haddadFriday, noAttachments, type Attachments, type WorkforceChip } from './attachments'
 
 /* ------------------------------------------------------------------ */
@@ -99,7 +100,16 @@ export interface SegmentDetails {
 }
 
 /** A segment as the panel edits it: a stable id and its fields. Unedited mock segments have neither. */
-export type WorkforceSegment = Segment & { id?: string; details?: SegmentDetails }
+/** `reminder`: the person is reminded before this segment (each segment can have its own; the cell shows one bell) */
+export type WorkforceSegment = Segment & { id?: string; details?: SegmentDetails; reminder?: ReminderValue }
+
+/** A copy of `segment` with `reminder` set, or without one when it's missing */
+export function withReminder<T extends WorkforceSegment>(segment: T, reminder?: ReminderValue): T {
+  const next = { ...segment }
+  if (reminder) next.reminder = reminder
+  else delete next.reminder
+  return next
+}
 
 /** Changes to an open shift. `deleted` takes it off the schedule. */
 export type OpenShiftEdit = Partial<Pick<OpenShift, 'code' | 'start' | 'end' | 'details' | 'filled' | 'attachments' | 'branch'>> & { deleted?: boolean }
@@ -141,8 +151,11 @@ const holdover = (code: string, extra: Partial<Segment> = {}): Segment[] => {
 const cell = (segments: Segment[], extra: Partial<Omit<Chip, 'segments'>> = {}): Chip => ({ segments, ...extra })
 /** Working for another unit in the same precinct */
 const ou = (segments: Segment[], unit: string): Chip => cell(segments, { outOfUnit: true, unit })
-/** A court date: the court sets it, so the scheduler can't change it */
-const court = (start: number, end: number, file: string, note: string): WorkforceChip => ({ ...cell([c('Court', { start, end })], { locked: COURT }), attachments: courtDate(file, note) })
+/** A court date: the court sets it, so the scheduler can't change it. The officer is reminded the day before and has to acknowledge it. */
+const court = (start: number, end: number, file: string, note: string): WorkforceChip => ({
+  ...cell([{ ...c('Court', { start, end }), reminder: { when: '1 day before', ackRequired: true, escalation: null } } as WorkforceSegment], { locked: COURT }),
+  attachments: courtDate(file, note),
+})
 const COURT = 'Kings County Court'
 
 /** The precinct the demo's unit belongs to, and another one people are sometimes lent to */
@@ -226,7 +239,12 @@ const specs: Record<WatchId, Spec[]> = {
     ['patel', 'Dev', 'Patel', 'PO', 1, { 3: [cell([c('PatD')], { branch: OTHER_BRANCH })] }],
     // Warning, on leave: scheduled on Fri, but on vacation for all of it
     ['lee', 'Christine', 'Lee', 'PO', 2, { 4: [cell([c('PatD'), c('Vac', { start: 7, end: 17 })])] }],
-    ['haddad', 'Bilal', 'Haddad', 'PO', 3, { 0: [cell([c('PatD')])], 1: [cell([c('PatD')])], 2: [cell([c('PatD')])], 3: [cell([c('PatD')])], 4: [{ ...cell([c('PatD')]), attachments: haddadFriday } as WorkforceChip], 5: [], 6: [] }],
+    // Mon: a reminder 15 minutes before patrol (escalated to the punch if he doesn't acknowledge it) and one before the
+    // evening's overtime detail
+    ['haddad', 'Bilal', 'Haddad', 'PO', 3, { 0: [cell([
+      { ...c('PatD'), reminder: { when: '15 minutes before', ackRequired: true, escalation: 'Supervisors punch' } } as WorkforceSegment,
+      { ...c('Spe', { start: 17, end: 19, overtime: 'full' }), reminder: { when: '1 hour before', ackRequired: false, escalation: null } } as WorkforceSegment,
+    ])], 1: [cell([c('PatD')])], 2: [cell([c('PatD')])], 3: [cell([c('PatD')])], 4: [{ ...cell([c('PatD')]), attachments: haddadFriday } as WorkforceChip], 5: [], 6: [] }],
     // Warning, double booked: the 84th Precinct has him on a detail during Wed's patrol
     ['johnson', 'Aaron', 'Johnson', 'PO', 4, { 2: [cell([c('PatD')]), cell([c('Spe', { start: 15, end: 19 })], { branch: OTHER_BRANCH })] }],
   ],

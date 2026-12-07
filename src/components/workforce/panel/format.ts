@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { formatHour, formatMonthDay, segmentHours, segmentKind, type Chip } from '../../schedule/data'
+import { formatHour, formatMonthDay, segmentHours, segmentKind, type Chip, type Segment } from '../../schedule/data'
 
 /**
  * A typed time → hours, or null when it isn't one. Schedulers type fast, so all of these work:
@@ -47,8 +47,9 @@ export const LONG_SPAN_HOURS = 16
 export const longSpanWarning = (start: number, end: number): string | null =>
   (end - start > LONG_SPAN_HOURS ? `Longer than ${LONG_SPAN_HOURS}h. Is that right?` : null)
 
-/** The code badge's fill: the shift kind's schedule color */
-export const codeFill = (code: string) => ({ '--code-fill': `var(--schedule-${segmentKind({ code })})` }) as CSSProperties
+/** The code badge's fill: the shift kind's schedule color, the overtime color for an overtime segment (as on the cell) */
+export const codeFill = (code: string, overtime?: Segment['overtime']) =>
+  ({ '--code-fill': `var(--schedule-${segmentKind({ code, overtime })})` }) as CSSProperties
 
 const DAY_MS = 86_400_000
 /** Day number → "2026-06-03" (Mantine Dates value) */

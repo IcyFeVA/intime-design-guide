@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Select, Stack } from '@mantine/core'
 import { formatHeader, segmentHours, segmentKind, type Segment } from '../../schedule/data'
-import { dayKey, HOME_BRANCH, isAllDayLeave, shortName, watches, type SegmentDetails, type WorkforceSegment } from '../data'
+import { dayKey, HOME_BRANCH, isAllDayLeave, shortName, watches, withReminder, type SegmentDetails, type WorkforceSegment } from '../data'
 import { usePanelPeople } from './people'
 import { flattenDay, regroupDay, reorderSegments, type AssignSource, type DaySegment, type PanelItem } from '../model'
 import type { EditCommit } from '../useScheduleEdits'
@@ -22,6 +22,8 @@ import { DraftForm } from './DraftForm'
 import { blankDetails, draftChips, draftLabel, draftReady, newDraft, type Draft } from './draft'
 import { AttachmentsHint, AttachmentsTab } from './AttachmentsTab'
 import { attachmentCount, attachmentsOf, EMPTY_DAY_KINDS, type Attachments } from '../attachments'
+import { describeReminder, type ReminderValue } from '../../calendar/reminders'
+import { ReminderModal } from './ReminderModal'
 import classes from '../WorkforcePanel.module.css'
 
 type DayItem = Extract<PanelItem, { kind: 'day' }>
@@ -101,8 +103,29 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
     if (error) setNote({ id, text: `${error}. Not saved.`, undo: false })
   }
 
+  /* Reminders: each segment can have one, added and edited from its ⋯ menu. Saved like any edit, so Undo reverts it. */
+  const [reminderId, setReminderId] = useState<string | null>(null)
+  const reminderSegment = reminderId ? items.find((entry) => entry.segment.id === reminderId)?.segment : undefined
+  const reminderAbout = reminderSegment
+    ? `${reminderSegment.code} ${formatSpan(segmentHours(reminderSegment).start, segmentHours(reminderSegment).end)}, ${formatHeader(day)}`
+    : ''
+  const saveReminder = (reminder: ReminderValue | undefined) => {
+    if (!reminderSegment) return
+    const had = !!reminderSegment.reminder
+    const error = save(items.map((entry) => {
+      return entry.segment.id === reminderSegment.id ? { ...entry, segment: withReminder(entry.segment, reminder) } : entry
+    }))
+    if (!error) {
+      onStatus(reminder
+        ? `${had ? 'Reminder changed' : 'Reminder added'} for ${shortName(member)}: ${describeReminder(reminder)} ${reminderAbout}. Undo reverts it.`
+        : `Removed the reminder on ${reminderAbout}. Undo reverts it.`)
+    }
+    setReminderId(null)
+  }
+
   const handlers: SegmentHandlers = {
     onPatch: patch,
+    onReminder: setReminderId,
     onCancel: (ids, cancelled) => {
       save(items.map((entry) => (ids.includes(entry.segment.id) ? { ...entry, segment: { ...entry.segment, cancelled } } : entry)))
     },
@@ -362,6 +385,15 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
             : form}
         </>
       )}
+      <ReminderModal
+        opened={reminderSegment !== undefined}
+        name={shortName(member)}
+        about={reminderAbout}
+        value={reminderSegment?.reminder}
+        onClose={() => setReminderId(null)}
+        onSave={saveReminder}
+        onRemove={() => saveReminder(undefined)}
+      />
     </div>
   )
 

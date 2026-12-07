@@ -13,6 +13,18 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    page: '/patterns/workforce-scheduling',
+    summary: 'Each segment can have a reminder, shown as a bell, and task reminders can require acknowledgment and escalate.',
+    changes: [
+      'Each working segment’s ⋯ menu in the panel has Add reminder… (Edit reminder… once it has one). The dialog sets when it goes out (15 minutes to 12 months before), Acknowledgment required and Escalation (Supervisors punch, Timesheet submission; only with acknowledgment). Remove is in the dialog. Every change is one Undo step.',
+      'The segment’s row in the panel shows a bell after its times. In the grid, a cell shows one bell however many of its segments have a reminder, with the OT and OU tags in Compact (Full layout) and Detailed; narrower cells and Stacked show the folded corner instead. New Legend row: Reminder. Same in Employee View and Activity View.',
+      'Each reminder card in the Add task dialog (Attachments tab and Calendar) has the same acknowledgment and escalation fields, below Repeats, and the same lead times after Day of event. A scheduler’s task shows them read-only.',
+      'Mock data: B. Haddad, Mon, Jun 1 (patrol, then an overtime detail, each with a reminder) and every court date.',
+      'A segment with an overtime hours modifier shows its code in the overtime color in the panel’s segment list, as its cell does in the grid.',
+    ],
+  },
+  {
+    date: '2026-12-07',
     page: null,
     summary: 'Vacation Bidding and Shift Bidding: a new Alerts section, and submitted bids withdraw one request or shift at a time.',
     changes: [
