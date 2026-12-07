@@ -123,10 +123,10 @@ const swap = (chips: Chip[], member: WorkforceMember, to: string, location?: str
 }
 
 /** Field training pairs: the training officer and their trainee ride together on Tuesdays and Thursdays */
-const fieldTraining: Record<string, { code: 'FT' | 'FTO'; location: string }> = {
-  okafor: { code: 'FTO', location: 'Sector B' },
+const fieldTraining: Record<string, { code: 'FT'; location: string }> = {
+  okafor: { code: 'FT', location: 'Sector B' },
   rodriguez: { code: 'FT', location: 'Sector B' },
-  thompson: { code: 'FTO', location: 'Sector C' },
+  thompson: { code: 'FT', location: 'Sector C' },
   yamamoto: { code: 'FT', location: 'Sector C' },
 }
 /** On call on some of their days off */

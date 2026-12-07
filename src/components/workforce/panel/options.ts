@@ -88,7 +88,7 @@ const heading = (label: string, children: TreeNode[]): TreeNode => ({ value: `gr
  * The headings only open and close; the codes are the values.
  */
 export const activityTree: TreeNode[] = [
-  heading('Activities', ['Train', 'FT', 'FTO', 'Spe', 'OnC'].map(activity)),
+  heading('Activities', ['Train', 'FT', 'Spe', 'OnC'].map(activity)),
   heading('Shifts', [
     heading('Administration', ['Office'].map(activity)),
     heading('Supervision', ['SupD', 'SupS', 'SupN', 'Act Sup'].map(activity)),

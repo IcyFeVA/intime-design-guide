@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    page: '/patterns/activity-view',
+    summary: 'The panel’s Activity list no longer offers FTO (Field training officer); training officers and trainees both work FT.',
+    changes: [
+      'Same list in Workforce Scheduling and Employee View, and the toolbar’s Activity picker no longer lists FTO.',
+    ],
+  },
+  {
+    date: '2026-12-07',
     page: '/patterns/workforce-scheduling',
     summary: 'Each segment can have a reminder, shown as a bell, and task reminders can require acknowledgment and escalate.',
     changes: [
