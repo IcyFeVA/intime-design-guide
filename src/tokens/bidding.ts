@@ -62,7 +62,7 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your requests. All at once: you signed up for at least one shift',
-    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete or adding); only Withdraw, which starts over. All at once: until the window closes you can select more shifts, re-rank and delete them, each change saved right away; deleting the last one takes the bid back to Open. Withdraw at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete, adding or re-ranking); only Withdraw on each row, and withdrawing the last one takes the bid back to Your Turn. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -111,7 +111,7 @@ export const shiftBidStates: typeof bidStates = [
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your shifts. All at once: you signed up for at least one shift',
-    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete or Select Shift; only Withdraw, which starts over. All at once: until the window closes you can select more shifts, re-rank and delete them, each change saved right away; deleting the last one takes the bid back to Open. Withdraw at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete, Select Shift or re-ranking; only Withdraw on each row, and withdrawing the last one takes the bid back to Your Turn. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -145,6 +145,28 @@ export const bidStatesFor = (kind: BidKind) => (kind === 'shift' ? shiftBidState
 
 /** Whether a shift on offer can still be selected. Full shifts can’t. */
 export type ShiftAvailability = 'available' | 'full'
+
+/* ------------------------------------------------------------------ */
+/* Alerts                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Which dialog shows the alerts a new request or sign-up sets off, by how many there are. */
+export const alertDialogs: { count: string; dialog: string; shows: string; buttons: string; status: TokenStatus }[] = [
+  {
+    count: 'None', dialog: 'No dialog', status: 'draft',
+    shows: 'The request or shift is added right away.', buttons: '',
+  },
+  {
+    count: '1 to 3', dialog: 'Alerts (small)', status: 'draft',
+    shows: 'One line per alert: its icon (red octagon for an error, amber triangle for a warning) and the message, e.g. “Vacation overdrawn (−59.5 hours).” Errors come first.',
+    buttons: 'Cancel, Proceed',
+  },
+  {
+    count: 'More than 3', dialog: 'Sign-Up Alerts (large)', status: 'draft',
+    shows: 'A table with one row per alert: Date, Level (icon and Error or Warning), Name and Description. It scrolls when the list is long.',
+    buttons: 'Cancel, Sign up',
+  },
+]
 
 /** “1st”, “2nd”, “3rd”, “4th”… for choices. */
 export function ordinal(value: number) {

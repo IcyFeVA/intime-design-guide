@@ -205,14 +205,18 @@ export function RequestCalendar({ request }: { request: Pick<BidRequest, 'start'
   )
 }
 
-/** Up, down, edit, delete and open. While locked (submitted) only delete and open show; once read-only, the request's status and open. */
-function RowActions({ name, rank, count, editable, ranking, deletable, status, expanded, deleteDisabled, onMove, onEdit, onDelete, onToggle }: {
+/**
+ * Up, down, edit, delete and open. While locked (submitted) only delete and open show; once read-only, the request's status and open.
+ * `withdrawable` (a submitted bid, either mode) shows Withdraw in place of Delete.
+ */
+function RowActions({ name, rank, count, editable, ranking, deletable, withdrawable, status, expanded, deleteDisabled, onMove, onEdit, onDelete, onToggle }: {
   name: string
   rank: number
   count: number
   editable: boolean
   ranking: boolean
   deletable: boolean
+  withdrawable?: boolean
   /** Badge for a read-only request: Awarded, Denied, or Pending while a scheduler decides */
   status?: string
   expanded: boolean
@@ -231,7 +235,9 @@ function RowActions({ name, rank, count, editable, ranking, deletable, status, e
         </>
       )}
       {editable && <Tooltip label="Edit"><ActionIcon variant="default" size={36} aria-label={`Edit ${name}`} onClick={onEdit}><SquarePen size={18} /></ActionIcon></Tooltip>}
-      {deletable && (
+      {withdrawable ? (
+        <Button variant="light" color="red" size="sm" aria-label={`Withdraw from ${name}`} onClick={onDelete}>Withdraw</Button>
+      ) : deletable && (
         <Tooltip label={deleteDisabled ?? 'Delete'}>
           <ActionIcon variant="default" size={36} aria-label={`Delete ${name}`} disabled={!!deleteDisabled} onClick={onDelete}><Trash2 size={18} /></ActionIcon>
         </Tooltip>
@@ -250,12 +256,14 @@ function RowActions({ name, rank, count, editable, ranking, deletable, status, e
  * The ranked requests. `ranking` adds drag handles and arrows (your turn, or any time an all-at-once bid is live);
  * `editable` adds the pencil and note Edit link (your turn only).
  */
-export function RequestList({ state, ranking, editable, deletable = true, readOnly = false, onEdit, onDelete }: {
+export function RequestList({ state, ranking, editable, deletable = true, withdrawable = false, readOnly = false, onEdit, onDelete }: {
   state: VacationBiddingState
   ranking: boolean
   editable: boolean
   /** Shows Delete: before submitting, and all at once until the bid closes */
   deletable?: boolean
+  /** Submitted (Pending, either mode): each row has Withdraw instead of Delete (calls onDelete) */
+  withdrawable?: boolean
   /** Can't be changed anymore (approved or closed): each row shows its status instead of Delete */
   readOnly?: boolean
   onEdit: (request: BidRequest) => void
@@ -332,6 +340,7 @@ export function RequestList({ state, ranking, editable, deletable = true, readOn
                   editable={editable}
                   ranking={ranking}
                   deletable={deletable && !readOnly}
+                  withdrawable={withdrawable && !readOnly}
                   status={readOnly ? request.outcome ?? 'pending' : undefined}
                   expanded={open}
                   onMove={(to) => state.reorder(index, to)}
@@ -616,12 +625,12 @@ export function SubmitBidModal({ opened, kind = 'vacation', onClose, onConfirm }
       {kind === 'shift' ? (
         <>
           <Text inherit>By clicking “Confirm” you will be submitting these shifts as part of your Shift Bid to a Scheduler.</Text>
-          <Text inherit><strong>You won’t be able to change your shifts</strong> after submitting: no selecting, removing or re-ranking. A scheduler then reviews your bid.</Text>
+          <Text inherit><strong>You won’t be able to change your shifts</strong> after submitting: no selecting or re-ranking, only withdrawing a shift. A scheduler then reviews your bid.</Text>
         </>
       ) : (
         <>
           <Text inherit>By clicking “Confirm” you will be submitting these leave requests as part of your Vacation Bid to a Scheduler.</Text>
-          <Text inherit><strong>You won’t be able to change your requests</strong> after submitting: no adding, removing or re-ranking. A scheduler then reviews your bid.</Text>
+          <Text inherit><strong>You won’t be able to change your requests</strong> after submitting: no adding or re-ranking, only withdrawing a request. A scheduler then reviews your bid.</Text>
         </>
       )}
 
@@ -639,17 +648,6 @@ export function LeaveBidModal({ count, noun = 'request', opened, onClose, onConf
   )
 }
 
-/** Before withdrawing a submitted bid: it starts over with no requests. */
-export function WithdrawBidModal({ opened, kind = 'vacation', onClose, onConfirm }: { opened: boolean; kind?: BidKind; onClose: () => void; onConfirm: () => void }) {
-  const shifts = kind === 'shift'
-  return (
-    <ConfirmDialog opened={opened} title="Withdraw bid?" confirmLabel="Withdraw" destructive onClose={onClose} onConfirm={onConfirm}>
-      <Text inherit>Your bid will no longer be submitted to the scheduler, and <strong>all your {shifts ? 'selected shifts' : 'requests'} will be removed</strong>. This can’t be undone.</Text>
-      <Text inherit>{shifts ? 'To take part, select your shifts again and submit before your bidding window ends.' : 'To take part, add your requests again and submit before your bidding window ends.'}</Text>
-    </ConfirmDialog>
-  )
-}
-
 /** Before skipping a turn: no leave in this bid, and the next employee's turn starts. */
 export function SkipTurnModal({ count, kind = 'vacation', opened, onClose, onConfirm }: { count: number; kind?: BidKind; opened: boolean; onClose: () => void; onConfirm: () => void }) {
   const shifts = kind === 'shift'
@@ -657,6 +655,44 @@ export function SkipTurnModal({ count, kind = 'vacation', opened, onClose, onCon
     <ConfirmDialog opened={opened} title="Skip your turn?" confirmLabel="Skip turn" destructive onClose={onClose} onConfirm={onConfirm}>
       <Text inherit>{shifts ? 'You won’t select any shifts' : 'You won’t request any leave'} in this bid, and the next employee’s turn starts. <strong>This can’t be undone.</strong></Text>
       {count > 0 && <Text inherit>Your {count === 1 ? (shifts ? 'selected shift' : 'request') : plural(count, shifts ? 'selected shift' : 'request')} will be discarded.</Text>}
+    </ConfirmDialog>
+  )
+}
+
+/**
+ * Asks before withdrawing one request or shift from a submitted bid. All at once, it can be selected again until the bid closes.
+ * Turn-based, it can't be added back; withdrawing the last one (`last`) takes the bid back to Your Turn.
+ */
+export function WithdrawSignUpModal({ request, mode = 'all-at-once', kind = 'vacation', last = false, onClose, onConfirm }: {
+  request: BidRequest | null
+  mode?: BidMode
+  kind?: BidKind
+  last?: boolean
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  const shown = useLast(request)
+  const name = shown ? requestName(shown) : ''
+  const shift = kind === 'shift' || mode === 'all-at-once'
+  const noun = shift ? 'shift' : 'request'
+  return (
+    <ConfirmDialog opened={!!request} title={shift ? 'Withdraw from this shift?' : 'Withdraw this request?'} confirmLabel="Withdraw" destructive onClose={onClose} onConfirm={onConfirm}>
+      {mode === 'all-at-once' ? (
+        <>
+          <Text inherit>You will no longer be signed up for <strong>{name}</strong>, and the shifts below it move up a rank.</Text>
+          <Text inherit>You can select it again until the bid closes.</Text>
+        </>
+      ) : last ? (
+        <>
+          <Text inherit><strong>{name}</strong> is the only {noun} in your bid, so withdrawing it takes the bid back to Your Turn.</Text>
+          <Text inherit>{kind === 'shift' ? 'Select your shifts again' : 'Add your requests again'} and submit before your bidding window ends.</Text>
+        </>
+      ) : (
+        <>
+          <Text inherit>Your bid will no longer include <strong>{name}</strong>, and the {noun}s below it move up a rank.</Text>
+          <Text inherit>A submitted bid can’t take new {noun}s, so <strong>it can’t be added back</strong>.</Text>
+        </>
+      )}
     </ConfirmDialog>
   )
 }
@@ -842,7 +878,6 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
   const [form, setForm] = useState<{ opened: boolean; request?: BidRequest }>({ opened: false })
   const [removing, setRemoving] = useState<BidRequest | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [withdrawing, setWithdrawing] = useState(false)
   const [skipping, setSkipping] = useState(false)
   const [teamOpen, setTeamOpen] = useState(false)
   const bid = state.active
@@ -922,9 +957,9 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
             <>
               <Text className={classes.lead}>
                 {allAtOnce ? (
-                  <>You’re signed up for <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order. Every change is saved.<br />Until the bid closes, you can select more shifts, remove them and change their ranking.</>
+                  <>You’re signed up for <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order. Every change is saved.<br />Until the bid closes, you can select more shifts, withdraw from them and change their ranking.</>
                 ) : (
-                  <>Your selection is locked in. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />A scheduler is reviewing your bid. Once it’s approved, the next employee’s turn starts.</>
+                  <>Your selection is locked in. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />A scheduler is reviewing your bid. Once it’s approved, the next employee’s turn starts. Until then you can withdraw a {noun}, but not add one.</>
                 )}
               </Text>
               {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
@@ -978,7 +1013,8 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
                 state={state}
                 ranking={ranking}
                 editable={yourTurn && !shiftBid}
-                deletable={ranking}
+                deletable={ranking && !allAtOnce}
+                withdrawable={pending}
                 readOnly={approved || closed}
                 onEdit={(request) => setForm({ opened: true, request })}
                 onDelete={setRemoving}
@@ -1018,11 +1054,6 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           </Tooltip>
         </div>
       )}
-      {pending && (
-        <div className={classes.footer}>
-          <Button variant="light" color="red" className={classes.withdraw} onClick={() => setWithdrawing(true)}>Withdraw</Button>
-        </div>
-      )}
       {!shiftBid && (
         <RequestFormModal
           opened={form.opened}
@@ -1033,13 +1064,13 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           onSave={state.save}
         />
       )}
-      <DeleteRequestModal request={removing} noun={noun} onClose={() => setRemoving(null)} onConfirm={() => { if (removing) state.remove(removing.id); setRemoving(null) }} />
+      <WithdrawSignUpModal request={pending ? removing : null} mode={bid.mode} kind={kindOf(bid)} last={count === 1} onClose={() => setRemoving(null)} onConfirm={() => { if (removing) state.remove(removing.id); setRemoving(null) }} />
+      <DeleteRequestModal request={pending ? null : removing} noun={noun} onClose={() => setRemoving(null)} onConfirm={() => { if (removing) state.remove(removing.id); setRemoving(null) }} />
       {!shiftBid && (allAtOnce
         ? <ViewSignUpsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />
         : <TeamBidsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />)}
       <SubmitBidModal opened={submitting} kind={kindOf(bid)} onClose={() => setSubmitting(false)} onConfirm={() => { state.submit(); setSubmitting(false) }} />
       <SkipTurnModal count={count} kind={kindOf(bid)} opened={skipping} onClose={() => setSkipping(false)} onConfirm={() => { state.skip(); setSkipping(false) }} />
-      <WithdrawBidModal opened={withdrawing} kind={kindOf(bid)} onClose={() => setWithdrawing(false)} onConfirm={() => { state.withdraw(); setWithdrawing(false) }} />
       <LeaveBidModal count={state.unsubmitted} noun={noun} opened={!!state.leaving} onClose={state.cancelLeave} onConfirm={state.confirmLeave} />
     </div>
   )

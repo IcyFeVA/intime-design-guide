@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-07',
+    page: null,
+    summary: 'Vacation Bidding and Shift Bidding: a new Alerts section, and submitted bids withdraw one request or shift at a time.',
+    changes: [
+      'Alerts: 1 to 3 alerts show the small Alerts dialog, more than 3 the Sign-Up Alerts table. No alerts, no dialog.',
+      'The Withdraw bar at the bottom is gone in both modes. Each ranked request or shift of a submitted bid has Withdraw in place of Delete; it asks first.',
+      'Turn-based, a withdrawn request can’t be added back; withdrawing the last one takes the bid back to Your Turn. All at once, a withdrawn shift can be selected again until the bid closes.',
+    ],
+  },
+  {
+    date: '2026-12-07',
     page: '/patterns/vacation-bidding',
     summary: 'Bidding shows alerts before a request or shift is added, and all-at-once bids save every change: no more Submit.',
     changes: [

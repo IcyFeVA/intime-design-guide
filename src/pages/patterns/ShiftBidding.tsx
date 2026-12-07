@@ -10,7 +10,7 @@ import { DesktopDemoFrame } from '../../components/schedule/ScheduleChrome'
 import { TARGET_WIDTH } from '../../tokens/workforce'
 import VacationBiddingWorkspace, { BidFilters, SignUpTabs } from '../../components/vacation-bidding/VacationBidding'
 import { useVacationBidding } from '../../components/vacation-bidding/useVacationBidding'
-import { shiftBidModes, shiftBidStates } from '../../tokens/bidding'
+import { alertDialogs, shiftBidModes, shiftBidStates } from '../../tokens/bidding'
 import classes from './ShiftBidding.module.css'
 
 const STATUS = {
@@ -144,8 +144,8 @@ export default function ShiftBidding() {
         <Stack gap="xs" mt="md">
           <Text size="sm"><strong>Submit</strong> (turn-based only) stays disabled until you select a shift, and asks for confirmation first.</Text>
           <Text size="sm"><strong>Skip turn</strong>, on the left of the footer during your turn, is how an employee says they don’t want any shifts in this bid. It asks first, because it can’t be undone, then the bid shows <strong>Skipped</strong> and the next employee’s turn starts. Submitting with no shifts is never treated as a skip.</Text>
-          <Text size="sm"><strong>Turn-based, Pending</strong>: the bid is read-only while a scheduler reviews it. There is no Edit, Delete or Select Shift; only Withdraw, which starts over. Once a scheduler approves it, the bid is <strong>Approved</strong>, fully read-only, and the next employee’s turn starts.</Text>
-          <Text size="sm"><strong>All at once, Pending</strong>: the first sign-up makes the bid Pending. Until the window closes, Select Shift, re-ranking and Delete stay on, and every change is saved right away; deleting the last shift takes the bid back to Open. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
+          <Text size="sm"><strong>Turn-based, Pending</strong>: the bid is read-only while a scheduler reviews it. There is no Edit, Delete, Select Shift, re-ranking or bar at the bottom; only Withdraw on each ranked shift, which asks first. A withdrawn shift can’t be selected again, and withdrawing the last one takes the bid back to Your Turn. Once a scheduler approves it, the bid is <strong>Approved</strong>, fully read-only, and the next employee’s turn starts.</Text>
+          <Text size="sm"><strong>All at once, Pending</strong>: the first sign-up makes the bid Pending. Until the window closes, Select Shift, re-ranking and Withdraw (on each ranked shift, in place of Delete) stay on, and every change is saved right away; withdrawing from the last shift takes the bid back to Open. There is no bar at the bottom. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
           <Text size="sm"><strong>Missed</strong> means the window closed before you submitted (all at once: before you signed up for a shift).</Text>
         </Stack>
       </Section>
@@ -160,10 +160,34 @@ export default function ShiftBidding() {
         </Stack>
       </Section>
 
+      <Section id="alerts" title="Alerts" description="Before a shift is added, the employee sees what it sets off: an overdrawn time bank, days short on coverage, overtime or too little rest. The number of alerts decides the dialog.">
+        <Table.ScrollContainer minWidth={640} className="doc-table">
+          <Table verticalSpacing="sm" horizontalSpacing="md">
+            <Table.Thead><Table.Tr><Table.Th w={120}>Alerts</Table.Th><Table.Th w={190}>Dialog</Table.Th><Table.Th>Shows</Table.Th><Table.Th w={140}>Buttons</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
+              {alertDialogs.map((item) => (
+                <Table.Tr key={item.count}>
+                  <Table.Td><Text size="sm" fw={600}>{item.count}</Text></Table.Td>
+                  <Table.Td><Text size="sm">{item.dialog}</Text></Table.Td>
+                  <Table.Td><Text size="sm">{item.shows}</Text></Table.Td>
+                  <Table.Td><Text size="sm">{item.buttons}</Text></Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+        <Stack gap="xs" mt="md">
+          <Text size="sm">The same rule applies in both modes. Editing an existing request shows no alerts.</Text>
+          <Text size="sm"><strong>Alerts never block.</strong> Proceed or Sign up adds it (all at once, saved right away); Cancel goes back without adding anything.</Text>
+          <Text size="sm">Every alert pairs its icon with its level, so errors and warnings don’t rely on color alone.</Text>
+          <Text size="sm" c="dimmed">The demo always shows the small Alerts turn-based and the large Sign-Up Alerts all at once, whatever the count.</Text>
+        </Stack>
+      </Section>
+
       <Section id="ranking" title="Ranking shifts" description="Your first choice is rank 1. Shifts are approved in this order, as far as places and seniority allow.">
         <Stack gap="xs">
           <Text size="sm"><strong>Drag</strong> a row by its handle, or use the up and down arrows. With the handle focused, the arrow keys move the row too.</Text>
-          <Text size="sm">Ranked shifts have no pencil. To change one, remove it and select another. Delete always asks first.</Text>
+          <Text size="sm">Ranked shifts have no pencil. To change one, remove it and select another. Delete (before submitting) and Withdraw (once submitted) always ask first.</Text>
           <Text size="sm">Turn-based, opening another bid or tab with shifts that aren’t submitted shows a warning, because they are discarded. All at once, nothing is ever unsaved.</Text>
         </Stack>
       </Section>
@@ -195,13 +219,13 @@ export default function ShiftBidding() {
             'Let people see who else signed up for a shift.',
             'Offer arrows next to drag and drop, so ranking works without a mouse.',
             'Ask before Skip turn, and say that it can’t be undone.',
-            'Show the alerts a shift sets off before it is added. All at once, list them day by day.',
+            'Show the alerts a shift sets off before it is added: the small Alerts for 1 to 3, the Sign-Up Alerts table for more.',
             'Lock a bid as soon as changes end: turn-based when the employee submits, all at once when the window closes or the bid is taken down.',
           ]}
           dontItems={[
             'Offer Select Shift on a full shift.',
             'Show places filled in an open all-at-once bid. Nothing is filled until it closes.',
-            'Let people change a submitted turn-based bid: no selecting, removing or re-ranking.',
+            'Let people change a submitted turn-based bid: no selecting or re-ranking. They can only withdraw shifts.',
             'Treat an empty Submit as skipping a turn. Offer Skip turn instead, so the choice is explicit.',
             'Show Approved or Rejected on an all-at-once bid before its window closes and a scheduler decides.',
             'Show selected shifts as approved. Keep them dashed until the bid closes.',

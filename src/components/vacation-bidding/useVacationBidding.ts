@@ -141,11 +141,17 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
       const request = requests.find((item) => item.id === id)
       update((bid) => {
         const rest = bid.requests.filter((item) => item.id !== id)
-        /* All at once, removing the last sign-up takes you off the bid: back to Open */
-        const signedOff = bid.mode === 'all-at-once' && bid.state === 'pending' && !rest.length
-        return { ...bid, requests: rest, ...(signedOff ? { state: 'open', submitted: false } : {}) }
+        /* Withdrawing the last one from a submitted bid starts it over: Open (all at once) or Your Turn */
+        const emptied = bid.state === 'pending' && !rest.length
+        return { ...bid, requests: rest, ...(emptied ? { state: bid.mode === 'all-at-once' ? 'open' : 'your-turn', submitted: false } : {}) }
       })
-      if (request) setHint(`Removed: ${describe(request)}.`)
+      const withdrawn = active?.state === 'pending'
+      const startsOver = withdrawn && active.mode === 'turn-based' && requests.length === 1
+      if (request) {
+        setHint(!withdrawn ? `Removed: ${describe(request)}.`
+          : startsOver ? `Withdrew ${describe(request)}. Your bid is back to Your Turn.`
+            : `Withdrew ${describe(request)}. Saved.`)
+      }
     },
     /** Moves a request from one rank to another and says where it went */
     reorder(from: number, to: number) {
@@ -163,12 +169,6 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     skip() {
       update((bid) => ({ ...bid, state: 'skipped', requests: [] }))
       setHint('You skipped your turn. The next employee is notified and their turn starts.')
-    },
-    /** Takes a submitted bid back and starts over: Your Turn (or Open) with no requests */
-    withdraw() {
-      update((bid) => ({ ...bid, state: bid.mode === 'all-at-once' ? 'open' : 'your-turn', submitted: false, requests: [] }))
-      setShiftNotes({})
-      setHint(`Bid withdrawn. Your ${noun}s were removed.`)
     },
     /** Demo only: the employee ahead of you finishes bidding */
     advanceQueue() {
