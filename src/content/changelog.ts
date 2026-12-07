@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-07',
+    page: '/patterns/vacation-bidding',
+    summary: 'Bidding shows alerts before a request or shift is added, and all-at-once bids save every change: no more Submit.',
+    changes: [
+      'Turn-based: Add Request (and Select Shift on Shift Bidding) first opens Alerts, one line per alert, errors before warnings. Proceed adds it; Cancel goes back.',
+      'All at once: Select Shift opens Sign-Up Alerts, a table of every alert by day (Date, Level, Name, Description). Sign up saves the shift right away.',
+      'All at once has no Submit and no Edit: the first sign-up makes the bid Pending, and re-ranking and Delete save as you go until the window closes. Deleting the last shift takes the bid back to Open.',
+      'Shift Bidding works the same way.',
+    ],
+  },
+  {
     date: '2026-12-04',
     page: null,
     summary: 'The Q2 pages moved to their own site, the Q2 preview. The main guide no longer lists them.',

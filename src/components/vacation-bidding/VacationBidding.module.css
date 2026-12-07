@@ -58,6 +58,79 @@
   color: var(--text-warning-default);
 }
 
+.errorIcon {
+  flex: none;
+  color: var(--text-error-default);
+}
+
+/* ---------- Alerts (turn-based) and Sign-Up Alerts (all at once) ---------- */
+
+.alerts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-block: 14px;
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.55;
+}
+
+.alert:first-child {
+  padding-top: 4px;
+}
+
+.alert + .alert {
+  border-top: 1px solid var(--border-default);
+}
+
+/* The icon sits on the first line of text */
+.alert > svg {
+  margin-top: 1px;
+}
+
+.alertTableWrap {
+  border: 1px solid var(--border-default);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.alertTable {
+  --table-sticky-header-background: var(--mantine-color-body);
+}
+
+.alertTable th {
+  padding-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dimmed);
+}
+
+.alertTable td {
+  height: 40px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.alertLevel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.alertLevel[data-level='error'] {
+  color: var(--text-error-default);
+}
+
+.alertLevel[data-level='warning'] {
+  color: var(--text-warning-default);
+}
+
 .confirmText {
   font-size: var(--mantine-font-size-md);
   line-height: 1.55;

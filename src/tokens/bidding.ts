@@ -15,8 +15,8 @@ export const bidModes: { key: BidMode; label: string; meaning: string; edits: st
   },
   {
     key: 'all-at-once', label: 'All at once', status: 'confirmed',
-    meaning: 'Everyone bids during the same window, shown as a countdown. You pick from the shifts on offer, rank them and submit. Nothing is approved while the window is open; once it closes, a scheduler approves or rejects the bids by the agency’s rules, usually seniority.',
-    edits: 'Any time while the window is open, also after submitting: add, remove and re-rank. Changes end when the window closes or a scheduler takes the bid down.',
+    meaning: 'Everyone bids during the same window, shown as a countdown. You sign up for shifts on offer and rank them; each sign-up is saved right away, so there is no Submit. Nothing is approved while the window is open; once it closes, a scheduler approves or rejects the bids by the agency’s rules, usually seniority.',
+    edits: 'Any time while the window is open: add, remove and re-rank. Every change is saved as you make it. Changes end when the window closes or a scheduler takes the bid down.',
   },
 ]
 
@@ -32,8 +32,8 @@ export const shiftBidModes: typeof bidModes = [
   },
   {
     key: 'all-at-once', label: 'All at once', status: 'confirmed',
-    meaning: 'Everyone bids during the same window, shown as a countdown. You select shifts, rank them and submit. Nothing is approved while the window is open; once it closes, a scheduler approves or rejects the bids by the agency’s rules, usually seniority.',
-    edits: 'Any time while the window is open, also after submitting: add, remove and re-rank. Changes end when the window closes or a scheduler takes the bid down.',
+    meaning: 'Everyone bids during the same window, shown as a countdown. You sign up for shifts and rank them; each sign-up is saved right away, so there is no Submit. Nothing is approved while the window is open; once it closes, a scheduler approves or rejects the bids by the agency’s rules, usually seniority.',
+    edits: 'Any time while the window is open: add, remove and re-rank. Every change is saved as you make it. Changes end when the window closes or a scheduler takes the bid down.',
   },
 ]
 
@@ -52,17 +52,17 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'your-turn', badge: 'your-turn', modes: ['turn-based'], when: 'It is your turn to bid',
-    panel: 'Add Request and View Team Bids, your ranked requests, and Submit at the bottom. Submit is disabled until you add a request.',
+    panel: 'Add Request and View Team Bids, your ranked requests, and Submit at the bottom. Submit is disabled until you add a request. Adding a request first shows its alerts (bank overdrawn, coverage); Proceed adds it.',
     list: 'Your Turn badge, the time left, and “Selected: N” once you add requests.', status: 'confirmed',
   },
   {
     key: 'open', badge: 'open', modes: ['all-at-once'], when: 'The bid window is open for everyone',
-    panel: 'View Team Bids with the number signed up, your ranked shifts (or an empty box), and the shifts on offer with Select Shift. Submit at the bottom.',
-    list: 'Open badge, the time left, and “Requests: N” once you select shifts.', status: 'confirmed',
+    panel: 'View Team Bids with the number signed up, an empty box for your shifts, and the shifts on offer with Select Shift. Select Shift shows the Sign-Up Alerts; Sign up saves it and the bid turns Pending. No Submit.',
+    list: 'Open badge and the time left.', status: 'confirmed',
   },
   {
-    key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'You submitted your requests',
-    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete or adding); only Withdraw, which starts over. All at once: you can still select more shifts, and Edit changes the ranking or removes shifts until the window closes. Withdraw at the bottom, and Edit when all at once.',
+    key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your requests. All at once: you signed up for at least one shift',
+    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete or adding); only Withdraw, which starts over. All at once: until the window closes you can select more shifts, re-rank and delete them, each change saved right away; deleting the last one takes the bid back to Open. Withdraw at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -76,12 +76,12 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
     list: 'Skipped badge and the time left.', status: 'draft',
   },
   {
-    key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted',
+    key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted (all at once: signed up)',
     panel: 'Read-only. All at once: each request shows Pending until a scheduler decides, then how many were approved and each request with Approved or Rejected.',
     list: 'Closed badge, then “Approved: N” once decided.', status: 'confirmed',
   },
   {
-    key: 'missed', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',
+    key: 'missed', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (all at once: signed up for a shift; turn-based: or before your turn)',
     panel: 'Nothing was sent. Requests that weren’t submitted are dropped.',
     list: 'Missed badge.', status: 'confirmed',
   },
@@ -101,17 +101,17 @@ export const shiftBidStates: typeof bidStates = [
   },
   {
     key: 'your-turn', badge: 'your-turn', modes: ['turn-based'], when: 'It is your turn to bid',
-    panel: 'Your ranked shifts (or an empty box), the shifts on offer with Select Shift, and Submit at the bottom. Submit is disabled until you select a shift.',
+    panel: 'Your ranked shifts (or an empty box), the shifts on offer with Select Shift, and Submit at the bottom. Submit is disabled until you select a shift. Select Shift first shows its alerts (overtime, rest); Proceed adds it.',
     list: 'Your Turn badge, the time left, and “Selected: N” once you select shifts.', status: 'confirmed',
   },
   {
     key: 'open', badge: 'open', modes: ['all-at-once'], when: 'The bid window is open for everyone',
-    panel: 'Your ranked shifts (or an empty box), the shifts on offer with Select Shift, and Submit at the bottom.',
-    list: 'Open badge, the time left, and “Selected: N” once you select shifts.', status: 'confirmed',
+    panel: 'An empty box for your shifts, and the shifts on offer with Select Shift. Select Shift shows the Sign-Up Alerts; Sign up saves it and the bid turns Pending. No Submit.',
+    list: 'Open badge and the time left.', status: 'confirmed',
   },
   {
-    key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'You submitted your shifts',
-    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete or Select Shift; only Withdraw, which starts over. All at once: you can still select more shifts, and Edit changes the ranking or removes shifts until the window closes. “Submitted on” at the bottom.',
+    key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your shifts. All at once: you signed up for at least one shift',
+    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete or Select Shift; only Withdraw, which starts over. All at once: until the window closes you can select more shifts, re-rank and delete them, each change saved right away; deleting the last one takes the bid back to Open. Withdraw at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -125,12 +125,12 @@ export const shiftBidStates: typeof bidStates = [
     list: 'Skipped badge and the time left.', status: 'draft',
   },
   {
-    key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted',
+    key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted (all at once: signed up)',
     panel: 'Read-only. All at once: each ranked shift shows Pending until a scheduler decides, then how many were approved and each with Approved or Rejected. The shifts that were on offer stay listed, read-only, with their sign-ups.',
     list: 'Closed badge, then “Approved: N” once decided.', status: 'confirmed',
   },
   {
-    key: 'missed', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (or, turn-based, before your turn)',
+    key: 'missed', badge: 'missed', modes: ['turn-based', 'all-at-once'], when: 'The window closed before you submitted (all at once: signed up for a shift; turn-based: or before your turn)',
     panel: 'Nothing was sent. Shifts that weren’t submitted are dropped.',
     list: 'Missed badge.', status: 'confirmed',
   },

@@ -75,12 +75,12 @@ export default function VacationBidding() {
         <div className="page-wide"><DesktopDemo /></div>
         <Stack gap="xs" mt="md">
           <Text size="sm">Vacation Bids is a tab of Sign-Ups. The bids are on the left, one for each state; the open bid is on the right with its period and the time left.</Text>
-          <Text size="sm">Click <strong>Add Request</strong>, pick the date range, start and end time and leave type (the time banks show the hours left), and add an optional note. Add as many as you like, rank them, then <strong>Submit</strong>.</Text>
-          <Text size="sm">Rank your requests, open a row to see its days, then Submit to see the Pending state. Edit there changes the ranking.</Text>
+          <Text size="sm">Click <strong>Add Request</strong>, pick the date range, start and end time and leave type (the time banks show the hours left), and add an optional note. Before a new request is added, <strong>Alerts</strong> lists what it sets off, such as an overdrawn time bank or days short on coverage. Proceed adds it; Cancel goes back to the form. Add as many as you like, rank them, then <strong>Submit</strong>.</Text>
+          <Text size="sm">Rank your requests, open a row to see its days, then Submit to see the Pending state.</Text>
           <Text size="sm"><strong>View Team Bids</strong> opens a calendar of the leave other employees bid for, approved and pending.</Text>
-          <Text size="sm"><strong>All at once</strong>: select shifts from the list under the card, rank them and submit. In both modes, the Winter, Fall and Holiday bids show Closed (with Approved and Rejected), Missed and Taken Down.</Text>
+          <Text size="sm"><strong>All at once</strong>: Select Shift on the list under the card opens <strong>Sign-Up Alerts</strong>, every alert day by day. Sign up saves the shift right away: there is no Submit. In both modes, the Winter, Fall and Holiday bids show Closed (with Approved and Rejected), Missed and Taken Down.</Text>
           <Text size="sm">Open the Spring Vacation Bid to see the queue. “Next employee done” in the demo bar moves it along until it is your turn.</Text>
-          <Text size="sm">After submitting a turn-based bid, <strong>Scheduler approves</strong> in the demo bar ends your turn and locks the bid. All at once, <strong>Close window</strong> ends the bidding (Pending bids wait for the scheduler, unsubmitted ones expire), then <strong>Scheduler decides</strong> awards or denies each shift.</Text>
+          <Text size="sm">After submitting a turn-based bid, <strong>Scheduler approves</strong> in the demo bar ends your turn and locks the bid. All at once, <strong>Close window</strong> ends the bidding (Pending bids wait for the scheduler; with no sign-ups the bid is Missed), then <strong>Scheduler decides</strong> approves or rejects each shift.</Text>
         </Stack>
       </Section>
 
@@ -99,7 +99,7 @@ export default function VacationBidding() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        <Text size="sm" mt="md">In short: all at once, changes are allowed until the bid closes. Turn-based, only during your own turn and until you submit; the submitted bid stays locked while a scheduler reviews it.</Text>
+        <Text size="sm" mt="md">In short: all at once, every change is saved as you make it, until the bid closes. Turn-based, only during your own turn and until you submit; the submitted bid stays locked while a scheduler reviews it.</Text>
       </Section>
 
       <Section id="states" title="Your place in the bid" description="The status badge and the card change as you wait, bid and submit.">
@@ -120,8 +120,9 @@ export default function VacationBidding() {
           </Table>
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
-          <Text size="sm"><strong>Submit</strong> stays disabled until there is at least one request. It asks for confirmation first. Turn-based, no requests can be added afterwards; all at once, shifts can still be selected until the window closes.</Text>
-          <Text size="sm"><strong>Pending</strong> rows are read-only. Turn-based, they stay that way: there is no Edit. All at once, Select Shift is hidden until <strong>Edit</strong>, which turns on Select Shift, re-ranking and Delete, then Save ranking or Cancel; the last shift can’t be deleted.</Text>
+          <Text size="sm"><strong>Submit</strong> (turn-based only) stays disabled until there is at least one request. It asks for confirmation first, and no requests can be added afterwards.</Text>
+          <Text size="sm"><strong>All at once</strong> has no Submit. The first sign-up makes the bid <strong>Pending</strong>; after that Select Shift, re-ranking and Delete stay on until the window closes, and every change is saved right away. Deleting the last shift takes the bid back to Open.</Text>
+          <Text size="sm"><strong>Turn-based, Pending</strong> rows are read-only: there is no Edit.</Text>
           <Text size="sm"><strong>Skip turn</strong>, on the left of the footer during your turn, is how an employee says they don’t want leave in this bid. It asks first, because it can’t be undone, then the bid shows <strong>Skipped</strong> and the next employee’s turn starts. Submitting with no requests is never treated as a skip.</Text>
           <Text size="sm"><strong>Withdraw</strong>, on the left of a Pending bid’s footer, asks first, then starts the bid over: back to Your Turn (Open when all at once) with every request removed.</Text>
           <Text size="sm"><strong>Turn-based</strong>, a scheduler approves each bid in turn. Then the bid is <strong>Approved</strong> and read-only: no Edit, Delete or Withdraw. The next employee is notified and their turn starts.</Text>
@@ -155,6 +156,7 @@ export default function VacationBidding() {
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
           <Text size="sm">The date picker only offers days inside the bid period. Click a day twice for a single day.</Text>
+          <Text size="sm"><strong>Add Request</strong> first opens <strong>Alerts</strong> over the form: one line per kind of alert, errors (red octagon) before warnings (amber triangle), e.g. “Vacation overdrawn (−30.0 hours).” and the days a coverage falls short. Alerts never block: Proceed adds the request, Cancel goes back to the form with everything still filled in. Editing a request doesn’t show them.</Text>
           <Text size="sm">New requests go to the bottom of the list. Move them up if they matter more.</Text>
         </Stack>
       </Section>
@@ -163,8 +165,9 @@ export default function VacationBidding() {
         <Stack gap="xs">
           <Text size="sm"><strong>Select Shift</strong> adds a shift to your ranked list as the next choice. Selected shifts say which choice they are, e.g. “2nd Choice”, and follow the ranking as you reorder.</Text>
           <Text size="sm"><strong>The chevron</strong> opens a shift: Add a note, and the weeks it covers. Shifts with set hours show them on the calendar instead of “Leave”.</Text>
-          <Text size="sm">Ranked shifts have no pencil; you remove one and select another. After submitting, the rows are read-only until <strong>Edit</strong>, but you can still select more shifts until the window closes.</Text>
-          <Text size="sm">Leaving the bid with selected shifts that aren’t submitted shows the same warning as turn-based bids.</Text>
+          <Text size="sm"><strong>Select Shift</strong> opens <strong>Sign-Up Alerts</strong>: a table of every alert, one row per day, with its level (Error or Warning, each with its icon), name and description. Sign up adds the shift and saves it; Cancel leaves the bid as it was.</Text>
+          <Text size="sm">There is no Submit: each sign-up, delete and new ranking is saved as you make it, so leaving the bid never discards anything.</Text>
+          <Text size="sm">Ranked shifts have no pencil; you remove one and select another.</Text>
         </Stack>
       </Section>
 
@@ -193,7 +196,7 @@ export default function VacationBidding() {
           { prop: 'activeId', type: 'string', default: "'summer'", description: 'The bid that is open at first.' },
         ]} />
         <Text size="sm" c="dimmed" mt="sm">
-          Returns the state every other piece takes as <code>state</code>: the bids, the open bid, its requests in order, filters, a hint for preview-only messages and the actions (save, remove, reorder, submit, withdraw, leave/confirmLeave/cancelLeave, startEditRanks, saveRanks, cancelRanks, skip) and the demo-only steps (advanceQueue, approve, closeWindow, decide, with nextStep saying which one applies).
+          Returns the state every other piece takes as <code>state</code>: the bids, the open bid, its requests in order, filters, a hint for preview-only messages and the actions (save, remove, reorder, submit, withdraw, leave/confirmLeave/cancelLeave, select, skip) and the demo-only steps (advanceQueue, approve, closeWindow, decide, with nextStep saying which one applies).
         </Text>
         <Text size="sm" fw={600} mb="xs" mt="lg">Pieces</Text>
         <PropsTable rows={[
@@ -204,13 +207,15 @@ export default function VacationBidding() {
           { prop: 'BidDetail', type: '{ state }', description: 'Header, the card for your place in the bid, the requests and the bottom bar.' },
           { prop: 'RequestList', type: '{ state, ranking, editable, onEdit, onDelete }', description: 'Ranked rows. ranking adds the handles and arrows; editable adds the pencil.' },
           { prop: 'RequestCalendar', type: '{ request }', description: 'The weeks around a request with its days marked.' },
-          { prop: 'RequestFormModal', type: '{ opened, bid, request?, onClose, onSave }', description: 'Add Leave Request (or edit): date range, start and end time, leave type with time banks, optional note.' },
-          { prop: 'OfferedShifts', type: '{ state }', description: 'All at once: the shifts on offer with Select Shift or “Nth Choice”, notes and calendars.' },
+          { prop: 'RequestFormModal', type: '{ opened, bid, request?, alertsFor?, onClose, onSave }', description: 'Add Leave Request (or edit): date range, start and end time, leave type with time banks, optional note. alertsFor checks a new request; its alerts open AlertsDialog over the form (Modal.Stack).' },
+          { prop: 'OfferedShifts', type: '{ state }', description: 'All at once: the shifts on offer with Select Shift or “Nth Choice”, notes and calendars. Select Shift opens SignUpAlertsModal (all at once) or AlertsDialog (turn-based).' },
+          { prop: 'AlertsDialog', type: '{ alerts, stackId?, onClose, onProceed }', description: 'Turn-based: one line per kind of alert (bidAlerts in alerts.ts), Cancel and Proceed. Open while alerts is set.' },
+          { prop: 'SignUpAlertsModal', type: '{ shift, alerts, onClose, onSignUp }', description: 'All at once: every alert by day, with Date, Level, Name and Description (signUpAlerts in alerts.ts), Cancel and Sign up. Open while shift is set.' },
           { prop: 'TeamBidsModal', type: '{ bid, opened, onClose }', description: 'Turn-based Team Bids: a month or week calendar of approved and pending leave (teamBidsFor in data.ts). TeamBidsCalendar renders it without the dialog.' },
           { prop: 'ViewSignUpsModal', type: '{ bid, opened, onClose }', description: 'All at once: who signed up, in the List Organizer’s order, with rank and Approved once closed and decided (signUpsFor in data.ts).' },
-          { prop: 'SubmitBidModal / LeaveBidModal / SkipTurnModal / WithdrawBidModal / DeleteRequestModal', type: '{ opened | request, onClose, onConfirm }', description: 'Warning dialogs before submitting, leaving with unsubmitted requests, skipping a turn, withdrawing and deleting. Built on ConfirmDialog.' },
+          { prop: 'SubmitBidModal (turn-based) / LeaveBidModal / SkipTurnModal / WithdrawBidModal / DeleteRequestModal', type: '{ opened | request, onClose, onConfirm }', description: 'Warning dialogs before submitting, leaving with unsubmitted requests, skipping a turn, withdrawing and deleting. Built on ConfirmDialog.' },
         ]} />
-        <Text size="sm" c="dimmed" mt="sm">Mock bids and date helpers are in src/components/vacation-bidding/data.ts. Modes, states, leave types and the --bidding-* variables are in src/tokens/bidding.ts. Status badges reuse RequestStatusBadge.</Text>
+        <Text size="sm" c="dimmed" mt="sm">Mock bids and date helpers are in src/components/vacation-bidding/data.ts, mock alerts (bank overdrawn, coverage, overtime, minimum rest) in alerts.ts. Modes, states, leave types and the --bidding-* variables are in src/tokens/bidding.ts. Status badges reuse RequestStatusBadge.</Text>
       </Section>
 
       <Section id="tokens" title="CSS variables" description="Aliases of theme tokens, so they follow the dark and light themes.">
@@ -239,12 +244,15 @@ export default function VacationBidding() {
             'Say how many employees are ahead while someone is queued, and that they will be notified.',
             'Ask before removing a request from a submitted bid, because it can’t be added back.',
             'Ask before Skip turn, and say that it can’t be undone.',
+            'Show the alerts a request or sign-up sets off before it is added, with the level as an icon and a word.',
+            'Save every all-at-once change as it is made: sign-ups, deletes and new rankings.',
             'Lock a bid as soon as changes end: turn-based when the employee submits, all at once when the window closes or the bid is taken down.',
           ]}
           dontItems={[
             'Enable Submit with no requests.',
             'Let people change a submitted turn-based bid: no adding, removing or re-ranking.',
-            'Show Delete on a submitted bid outside Edit.',
+            'Block a request or sign-up because of its alerts. The employee decides.',
+            'Add Submit to an all-at-once bid.',
             'Treat an empty Submit as skipping a turn. Offer Skip turn instead, so the choice is explicit.',
             'Show Approved or Rejected on an all-at-once bid before its window closes and a scheduler decides.',
             'Let anyone but the employee whose turn it is change a turn-based bid.',

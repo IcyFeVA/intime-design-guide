@@ -40,8 +40,6 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
   const [status, setStatus] = useState<BidStatusFilter>('all')
   const [dateRange, setDateRange] = useState<[number, number]>([dayOf(2026, 3, 1), dayOf(2027, 3, 18)])
   const [hint, setHint] = useState<string | null>(null)
-  /** Ranking being changed on a submitted bid; null when not editing */
-  const [rankDraft, setRankDraft] = useState<BidRequest[] | null>(null)
   /** Leaving a bid with unsubmitted requests waits for the Warning dialog */
   const [leaving, setLeaving] = useState<LeaveTarget | null>(null)
   /** All at once: notes on shifts on offer, by shift id. A selected shift's request shows the same note. */
@@ -58,8 +56,8 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
   const describe = (request: BidRequest) => `${nameOf(request)}, ${formatSpan(request.start, request.end)}`
   const withNote = (request: BidRequest) => (request.shiftId && shiftNotes[request.shiftId] !== undefined ? { ...request, note: shiftNotes[request.shiftId] || undefined } : request)
 
-  /** Requests in their current order: the draft while changing the ranking of a submitted bid */
-  const requests = (rankDraft ?? active?.requests ?? []).map(withNote)
+  /** Requests in their current order */
+  const requests = (active?.requests ?? []).map(withNote)
   /** Requests added that are not submitted yet */
   const unsubmitted = isDraft(active) ? active!.requests.length : 0
   /** All at once and shift bids: the shifts on offer in the open bid */
@@ -67,7 +65,6 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
 
   const open = (id: string) => {
     setActiveId(id)
-    setRankDraft(null)
     setHint(null)
   }
   const go = (target: LeaveTarget) => {
@@ -79,14 +76,13 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     setActiveId(initialActive)
     setSearch('')
     setStatus('all')
-    setRankDraft(null)
     setLeaving(null)
     setShiftNotes({})
     setHint(null)
   }
 
   return {
-    kind, noun, mode, bids, items, active, requests, offered, search, status, dateRange, hint, editingRanks: rankDraft !== null, unsubmitted, leaving,
+    kind, noun, mode, bids, items, active, requests, offered, search, status, dateRange, hint, unsubmitted, leaving,
     setSearch, setStatus, setDateRange, setHint,
     /** Switches the demo between turn-based and all at once, starting over */
     setMode(next: BidMode) {
@@ -118,13 +114,16 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
       })
       setHint(`Saved: ${describe(request)}.`)
     },
-    /** All at once: adds a shift on offer as the next choice (to the draft while editing the ranking) */
+    /**
+     * Adds a shift on offer as the next choice. All at once there is no Submit: each sign-up is saved right away,
+     * so the first one makes the bid Pending (signed up).
+     */
     select(shift: OfferedShift) {
       const request = requestForShift(shift)
       const count = requests.length + 1
-      if (rankDraft) setRankDraft([...rankDraft, request])
-      else update((bid) => ({ ...bid, requests: [...bid.requests, request] }))
-      setHint(`${shift.title} added as your ${ordinal(count)} choice.`)
+      const autosave = active?.mode === 'all-at-once'
+      update((bid) => ({ ...bid, requests: [...bid.requests, request], ...(autosave ? { state: 'pending', submitted: true } : {}) }))
+      setHint(autosave ? `Signed up for ${shift.title} as your ${ordinal(count)} choice. Saved.` : `${shift.title} added as your ${ordinal(count)} choice.`)
     },
     shiftNotes,
     setShiftNote(shiftId: string, note: string) {
@@ -140,23 +139,25 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     },
     remove(id: string) {
       const request = requests.find((item) => item.id === id)
-      update((bid) => ({ ...bid, requests: bid.requests.filter((item) => item.id !== id) }))
-      setRankDraft((draft) => draft?.filter((item) => item.id !== id) ?? null)
+      update((bid) => {
+        const rest = bid.requests.filter((item) => item.id !== id)
+        /* All at once, removing the last sign-up takes you off the bid: back to Open */
+        const signedOff = bid.mode === 'all-at-once' && bid.state === 'pending' && !rest.length
+        return { ...bid, requests: rest, ...(signedOff ? { state: 'open', submitted: false } : {}) }
+      })
       if (request) setHint(`Removed: ${describe(request)}.`)
     },
     /** Moves a request from one rank to another and says where it went */
     reorder(from: number, to: number) {
       if (to < 0 || to >= requests.length || from === to) return
       const request = requests[from]
-      if (rankDraft) setRankDraft(move(rankDraft, from, to))
-      else update((bid) => ({ ...bid, requests: move(bid.requests, from, to) }))
+      update((bid) => ({ ...bid, requests: move(bid.requests, from, to) }))
       setHint(`${nameOf(request)} moved to rank ${to + 1} of ${requests.length}.`)
     },
+    /** Turn-based only: all-at-once bids save every change as it is made */
     submit() {
       update((bid) => ({ ...bid, state: 'pending', submitted: true }))
-      setHint(active?.mode === 'all-at-once'
-        ? 'Submitted. Until the window closes you can still add shifts, remove them and change the ranking.'
-        : `Submitted. Your ${noun}s are locked while a scheduler reviews your bid.`)
+      setHint(`Submitted. Your ${noun}s are locked while a scheduler reviews your bid.`)
     },
     /** Turn-based: gives up your turn without requesting leave. The next employee's turn starts; can't be undone. */
     skip() {
@@ -166,22 +167,8 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     /** Takes a submitted bid back and starts over: Your Turn (or Open) with no requests */
     withdraw() {
       update((bid) => ({ ...bid, state: bid.mode === 'all-at-once' ? 'open' : 'your-turn', submitted: false, requests: [] }))
-      setRankDraft(null)
       setShiftNotes({})
       setHint(`Bid withdrawn. Your ${noun}s were removed.`)
-    },
-    startEditRanks() {
-      setRankDraft(active?.requests ?? [])
-      setHint('Drag the rows or use the arrows, then save.')
-    },
-    saveRanks() {
-      if (rankDraft) update((bid) => ({ ...bid, requests: rankDraft }))
-      setRankDraft(null)
-      setHint('Ranking saved.')
-    },
-    cancelRanks() {
-      setRankDraft(null)
-      setHint(null)
     },
     /** Demo only: the employee ahead of you finishes bidding */
     advanceQueue() {
@@ -194,17 +181,15 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     /** Demo only, turn-based: a scheduler approves the submitted bid. Your turn ends and it can't be changed anymore. */
     approve() {
       update((bid) => ({ ...bid, state: 'approved', requests: bid.requests.map((request) => ({ ...request, outcome: 'approved' })) }))
-      setRankDraft(null)
       setHint(`A scheduler approved your bid. The next employee is notified and their turn starts; your ${noun}s are locked.`)
     },
-    /** Demo only, all at once: the bid window closes. Submitted bids wait for the scheduler; unsubmitted ones expire. */
+    /** Demo only, all at once: the bid window closes. Bids with sign-ups (Pending) wait for the scheduler; open ones with none are Missed. */
     closeWindow() {
       const submitted = active?.state === 'pending'
       update((bid) => (submitted ? { ...bid, state: 'closed' } : { ...bid, state: 'missed', requests: [] }))
-      setRankDraft(null)
       setHint(submitted
         ? 'The window closed. Your bid can’t be changed anymore; a scheduler now approves or rejects the bids.'
-        : 'The window closed before you submitted, so you missed this bid.')
+        : 'The window closed before you signed up for a shift, so you missed this bid.')
     },
     /** Demo only, all at once: after the window closed, the scheduler approves or rejects each request */
     decide() {

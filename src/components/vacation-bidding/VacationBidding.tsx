@@ -1,20 +1,21 @@
 import { useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  ActionIcon, Anchor, Badge, Button, Collapse, Group, Modal, Select, Stack, Text, Textarea, TextInput, Tooltip, UnstyledButton,
+  ActionIcon, Anchor, Badge, Button, Collapse, Group, Modal, ScrollArea, Select, Stack, Table, Text, Textarea, TextInput, Tooltip, UnstyledButton, VisuallyHidden,
 } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
 import {
-  ArrowDown, ArrowUp, Calendar, CalendarDays, ChevronDown, CircleCheck, Clock, GripVertical, Inbox, MousePointer2, Plus, Search, SquarePen, StickyNote, Trash2, TriangleAlert, Users,
+  ArrowDown, ArrowUp, Calendar, CalendarDays, ChevronDown, CircleCheck, Clock, GripVertical, Inbox, MousePointer2, OctagonAlert, Plus, Search, SquarePen, StickyNote, Trash2, TriangleAlert, Users,
 } from 'lucide-react'
 import RequestStatusBadge from '../../pages/components/RequestStatusBadge'
 import { RangePicker } from '../date-picker/DatePickers'
 import { PickerMenu } from '../schedule/ScheduleChrome'
-import { weekdayIndex } from '../schedule/data'
+import { formatWeekday, weekdayIndex } from '../schedule/data'
 import { bidStatesFor, leaveTypeLabel, leaveTypes, ordinal, type BidKind, type BidMode, type LeaveTypeKey } from '../../tokens/bidding'
 import {
-  FULL_DAY, calendarDayLabel, coversDay, formatRangeShort, formatSpan, isDecided, isFull, plural, requestDayCount, requestTimes, requestWeeks, shiftSignUpsFor, signUpsFor, timeBanks,
+  FULL_DAY, calendarDayLabel, coversDay, formatRangeShort, formatSpan, isDecided, isFull, plural, requestDayCount, requestForShift, requestTimes, requestWeeks, shiftSignUpsFor, signUpsFor, timeBanks,
   type Bid, type BidRequest, type OfferedShift,
 } from './data'
+import { alertLevels, bidAlerts, signUpAlerts, type AlertLevel, type BidAlert, type DayAlert } from './alerts'
 import type { BidStatusFilter, VacationBiddingState } from './useVacationBidding'
 import { ShiftSignUpsModal, TeamBidsModal, ViewSignUpsModal } from './TeamBids'
 import classes from './VacationBidding.module.css'
@@ -246,14 +247,14 @@ function RowActions({ name, rank, count, editable, ranking, deletable, status, e
 }
 
 /**
- * The ranked requests. `ranking` adds drag handles and arrows (your turn, or Edit on a submitted bid);
+ * The ranked requests. `ranking` adds drag handles and arrows (your turn, or any time an all-at-once bid is live);
  * `editable` adds the pencil and note Edit link (your turn only).
  */
 export function RequestList({ state, ranking, editable, deletable = true, readOnly = false, onEdit, onDelete }: {
   state: VacationBiddingState
   ranking: boolean
   editable: boolean
-  /** Shows Delete: before submitting, and on a submitted bid only in Edit */
+  /** Shows Delete: before submitting, and all at once until the bid closes */
   deletable?: boolean
   /** Can't be changed anymore (approved or closed): each row shows its status instead of Delete */
   readOnly?: boolean
@@ -264,7 +265,6 @@ export function RequestList({ state, ranking, editable, deletable = true, readOn
   const [armed, setArmed] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null)
   const requests = state.requests
-  const locked = state.active?.state === 'pending'
   const toggle = (id: string) => setExpanded((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]))
 
   const onHandleKey = (event: KeyboardEvent, index: number) => {
@@ -334,7 +334,6 @@ export function RequestList({ state, ranking, editable, deletable = true, readOn
                   deletable={deletable && !readOnly}
                   status={readOnly ? request.outcome ?? 'pending' : undefined}
                   expanded={open}
-                  deleteDisabled={locked && requests.length === 1 ? `A submitted bid needs at least one ${state.noun}` : undefined}
                   onMove={(to) => state.reorder(index, to)}
                   onEdit={() => onEdit(request)}
                   onDelete={() => onDelete(request)}
@@ -458,19 +457,123 @@ function RequestForm({ bid, request, onClose, onSave }: { bid: Bid; request?: Bi
   )
 }
 
-export function RequestFormModal({ opened, bid, request, onClose, onSave }: {
+/**
+ * Add Leave Request (or edit). `alertsFor` checks a new request before it is added: when it gives alerts, the Alerts
+ * dialog opens over the form. Proceed adds the request; Cancel goes back to the form.
+ */
+export function RequestFormModal({ opened, bid, request, alertsFor, onClose, onSave }: {
   opened: boolean
   bid: Bid
   request?: BidRequest
+  alertsFor?: (request: BidRequest) => BidAlert[]
   onClose: () => void
   onSave: (request: BidRequest) => void
 }) {
+  const [checking, setChecking] = useState<{ request: BidRequest; alerts: BidAlert[] } | null>(null)
+  const done = (saved: BidRequest) => { onSave(saved); setChecking(null); onClose() }
   return (
-    <Modal opened={opened} onClose={onClose} centered size={600} title={request ? 'Edit Leave Request' : 'Add Leave Request'} classNames={{ title: classes.modalTitle }}>
-      <RequestForm key={`${request?.id ?? 'new'}-${String(opened)}`} bid={bid} request={request} onClose={onClose} onSave={(saved) => { onSave(saved); onClose() }} />
+    <Modal.Stack>
+      <Modal stackId="request-form" opened={opened} onClose={onClose} centered size={600} title={request ? 'Edit Leave Request' : 'Add Leave Request'} classNames={{ title: classes.modalTitle }}>
+        <RequestForm
+          key={`${request?.id ?? 'new'}-${String(opened)}`}
+          bid={bid}
+          request={request}
+          onClose={onClose}
+          onSave={(saved) => {
+            const alerts = !request && alertsFor ? alertsFor(saved) : []
+            if (alerts.length) setChecking({ request: saved, alerts })
+            else done(saved)
+          }}
+        />
+      </Modal>
+      <AlertsDialog stackId="request-alerts" alerts={opened ? checking?.alerts ?? null : null} onClose={() => setChecking(null)} onProceed={() => checking && done(checking.request)} />
+    </Modal.Stack>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Alerts                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Error: a red octagon; warning: an amber triangle. Always next to the level or the message. */
+function AlertIcon({ level, size = 22 }: { level: AlertLevel; size?: number }) {
+  return level === 'error'
+    ? <OctagonAlert size={size} strokeWidth={1.75} aria-hidden="true" className={classes.errorIcon} />
+    : <TriangleAlert size={size} strokeWidth={1.75} aria-hidden="true" className={classes.warnIcon} />
+}
+
+/** Keeps the last value while a dialog closes, so its content doesn't vanish mid-transition */
+function useLast<T>(value: T | null) {
+  const [last, setLast] = useState(value)
+  if (value !== null && value !== last) setLast(value)
+  return value ?? last
+}
+
+/**
+ * Turn-based: what adding a leave request or selecting a shift sets off, errors first. Alerts never block:
+ * Proceed adds it anyway, Cancel goes back. Open while `alerts` is set.
+ */
+export function AlertsDialog({ alerts, stackId, onClose, onProceed }: { alerts: BidAlert[] | null; stackId?: string; onClose: () => void; onProceed: () => void }) {
+  const shown = useLast(alerts) ?? []
+  return (
+    <Modal opened={!!alerts} stackId={stackId} onClose={onClose} centered size={480} title="Alerts" classNames={{ title: classes.modalTitle }}>
+      <ul className={classes.alerts}>
+        {shown.map((alert) => (
+          <li key={alert.message} className={classes.alert}>
+            <AlertIcon level={alert.level} />
+            <Text inherit><VisuallyHidden>{alertLevels[alert.level]}: </VisuallyHidden>{alert.message}</Text>
+          </li>
+        ))}
+      </ul>
+      <Group justify="flex-end" gap="sm" mt="xl">
+        <Button variant="default" onClick={onClose} data-autofocus>Cancel</Button>
+        <Button variant="outline" className={classes.confirm} onClick={onProceed}>Proceed</Button>
+      </Group>
     </Modal>
   )
 }
+
+/**
+ * All at once: every alert signing up for a shift sets off, one row per day. Sign up saves the sign-up right away
+ * (there is no Submit); Cancel leaves the bid as it was. Open while `shift` is set.
+ */
+export function SignUpAlertsModal({ shift, alerts, onClose, onSignUp }: { shift: OfferedShift | null; alerts: DayAlert[]; onClose: () => void; onSignUp: () => void }) {
+  const shown = useLast(shift)
+  const rows = useLast(shift ? alerts : null) ?? []
+  return (
+    <Modal opened={!!shift} onClose={onClose} centered size={800} title="Sign-Up Alerts" classNames={{ title: classes.modalTitle }}>
+      {shown && (
+        <Text className={classes.confirmText}>
+          Signing up for <strong>{shown.title}</strong> ({formatSpan(shown.start, shown.end)}) gives {plural(rows.length, 'alert')}. They don’t stop you from signing up.
+        </Text>
+      )}
+      <ScrollArea.Autosize mah={360} mt="lg" type="auto" offsetScrollbars className={classes.alertTableWrap}>
+        <Table className={classes.alertTable} stickyHeader verticalSpacing={8} horizontalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr><Table.Th w={170}>Date</Table.Th><Table.Th w={120}>Level</Table.Th><Table.Th w={150}>Name</Table.Th><Table.Th>Description</Table.Th></Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((alert, index) => (
+              <Table.Tr key={`${alert.day}-${alert.name}-${index}`}>
+                <Table.Td className="tabular">{formatWeekday(alert.day)} {formatSpan(alert.day, alert.day)}</Table.Td>
+                <Table.Td>
+                  <span className={classes.alertLevel} data-level={alert.level}><AlertIcon level={alert.level} size={18} />{alertLevels[alert.level]}</span>
+                </Table.Td>
+                <Table.Td>{alert.name}</Table.Td>
+                <Table.Td>{alert.description}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </ScrollArea.Autosize>
+      <Group justify="flex-end" gap="sm" mt="xl">
+        <Button variant="default" onClick={onClose} data-autofocus>Cancel</Button>
+        <Button variant="outline" className={classes.confirm} onClick={onSignUp}>Sign up</Button>
+      </Group>
+    </Modal>
+  )
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Confirmations                                                       */
@@ -506,27 +609,22 @@ export function ConfirmDialog({ opened, title, confirmLabel = 'Confirm', destruc
   )
 }
 
-/** Before submitting: after this, no requests can be added (turn-based). */
-export function SubmitBidModal({ opened, mode = 'turn-based', kind = 'vacation', onClose, onConfirm }: { opened: boolean; mode?: BidMode; kind?: BidKind; onClose: () => void; onConfirm: () => void }) {
-  const bidName = kind === 'shift' ? 'Shift Bid' : 'Vacation Bid'
+/** Turn-based, before submitting: after this, no requests can be added. All-at-once bids have no Submit. */
+export function SubmitBidModal({ opened, kind = 'vacation', onClose, onConfirm }: { opened: boolean; kind?: BidKind; onClose: () => void; onConfirm: () => void }) {
   return (
     <ConfirmDialog opened={opened} title="Submit Bid" onClose={onClose} onConfirm={onConfirm}>
-      {kind === 'shift' && mode === 'turn-based' ? (
+      {kind === 'shift' ? (
         <>
           <Text inherit>By clicking “Confirm” you will be submitting these shifts as part of your Shift Bid to a Scheduler.</Text>
           <Text inherit><strong>You won’t be able to change your shifts</strong> after submitting: no selecting, removing or re-ranking. A scheduler then reviews your bid.</Text>
         </>
-      ) : mode === 'turn-based' ? (
+      ) : (
         <>
           <Text inherit>By clicking “Confirm” you will be submitting these leave requests as part of your Vacation Bid to a Scheduler.</Text>
           <Text inherit><strong>You won’t be able to change your requests</strong> after submitting: no adding, removing or re-ranking. A scheduler then reviews your bid.</Text>
         </>
-      ) : (
-        <>
-          <Text inherit>By clicking “Confirm” you will be submitting these shifts as part of your {bidName} to a Scheduler.</Text>
-          <Text inherit><strong>You can still make changes until the bid closes:</strong> select more shifts, remove them and change their ranking.</Text>
-        </>
       )}
+
       <Text inherit>Do you want to proceed with your submission?</Text>
     </ConfirmDialog>
   )
@@ -609,7 +707,8 @@ function ShiftNote({ shiftId, state, readOnly }: { shiftId: string; state: Vacat
 
 /**
  * The shifts the agency offers. Select Shift adds one as your next choice; selected ones say which choice they are.
- * `selectable` hides Select Shift once the bid is submitted (Pending), except while Edit reopens an all-at-once bid's ranking. Places filled and Full show in turn-based
+ * Select Shift first shows the alerts it sets off: the Alerts dialog (turn-based; Proceed adds it) or Sign-Up Alerts (all at once;
+ * Sign up saves it right away, there is no Submit). `selectable` hides Select Shift once a turn-based bid is submitted. Places filled and Full show in turn-based
  * bids and once closed; an open all-at-once bid fills nothing until it closes. `readOnly` (a submitted turn-based or a closed, approved or skipped shift bid) also hides
  * Select Shift and note editing, so the shifts and their sign-ups stay visible. Shift bids add availability, places
  * filled and sign-ups, and hide Select Shift on full shifts.
@@ -617,6 +716,8 @@ function ShiftNote({ shiftId, state, readOnly }: { shiftId: string; state: Vacat
 export function OfferedShifts({ state, selectable = true, readOnly = false }: { state: VacationBiddingState; selectable?: boolean; readOnly?: boolean }) {
   const [expanded, setExpanded] = useState<string[]>([])
   const [signUpsShift, setSignUpsShift] = useState<OfferedShift | null>(null)
+  /** The shift whose alerts are open, before it is added */
+  const [picking, setPicking] = useState<OfferedShift | null>(null)
   const ranks = new Map(state.requests.map((request, index) => [request.shiftId, index + 1]))
   const toggle = (id: string) => setExpanded((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]))
   const shiftBid = state.kind === 'shift'
@@ -645,7 +746,7 @@ export function OfferedShifts({ state, selectable = true, readOnly = false }: { 
               {rank ? (
                 <Text className={classes.choice}>{ordinal(rank)} Choice</Text>
               ) : selectable && !readOnly && !full && (
-                <Button variant="subtle" fw={600} className={classes.teamBids} rightSection={<MousePointer2 size={18} aria-hidden="true" />} aria-label={`Select ${shift.title}`} onClick={() => state.select(shift)}>
+                <Button variant="subtle" fw={600} className={classes.teamBids} rightSection={<MousePointer2 size={18} aria-hidden="true" />} aria-label={`Select ${shift.title}`} onClick={() => setPicking(shift)}>
                   Select Shift
                 </Button>
               )}
@@ -695,6 +796,11 @@ export function OfferedShifts({ state, selectable = true, readOnly = false }: { 
         })}
       </ul>
       {bid && <ShiftSignUpsModal bid={bid} shift={signUpsShift} onClose={() => setSignUpsShift(null)} />}
+      {bid?.mode === 'all-at-once' ? (
+        <SignUpAlertsModal shift={picking} alerts={picking ? signUpAlerts(requestForShift(picking), state.requests, state.kind) : []} onClose={() => setPicking(null)} onSignUp={() => { if (picking) state.select(picking); setPicking(null) }} />
+      ) : (
+        <AlertsDialog alerts={picking ? bidAlerts(requestForShift(picking), state.requests, state.kind) : null} onClose={() => setPicking(null)} onProceed={() => { if (picking) state.select(picking); setPicking(null) }} />
+      )}
     </section>
   )
 }
@@ -763,7 +869,8 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
   const approved = bid.state === 'approved'
   const skipped = bid.state === 'skipped'
   const closed = bid.state === 'closed'
-  const ranking = draft || state.editingRanks
+  /** All at once, every change saves right away, so the ranking stays open until the bid closes */
+  const ranking = draft || (allAtOnce && pending)
   const signUpCount = allAtOnce ? signUpsFor(bid).length : 0
   const teamBids = (
     <Button
@@ -794,14 +901,15 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           )}
           {draft && (shiftBid ? (
             <Text className={classes.lead}>
-              Select the shifts you want from the list below, set their priority, and click <strong>Submit</strong> once you’re ready.{' '}
-              {allAtOnce ? 'You can make changes until the bid closes.' : 'You can make changes until you submit.'}
+              {allAtOnce
+                ? <>Select the shifts you want from the list below and set their priority. Each shift is saved as soon as you select it, and you can make changes until the bid closes.</>
+                : <>Select the shifts you want from the list below, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until you submit.</>}
             </Text>
           ) : (
             <>
               <Text className={classes.lead}>
                 {allAtOnce
-                  ? <>Select your shifts, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until the bid closes.</>
+                  ? <>Select your shifts and set their priority. Each shift is saved as soon as you select it, and you can make changes until the bid closes.</>
                   : <>Add your leave requests, set their priority, and click <strong>Submit</strong> once you’re ready. You can make changes until you submit.</>}
               </Text>
               <Group justify="flex-end" gap="sm" mt="lg">
@@ -814,7 +922,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
             <>
               <Text className={classes.lead}>
                 {allAtOnce ? (
-                  <>Your bid is submitted. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />Until the bid closes, you can add or remove shifts and change their ranking.</>
+                  <>You’re signed up for <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order. Every change is saved.<br />Until the bid closes, you can select more shifts, remove them and change their ranking.</>
                 ) : (
                   <>Your selection is locked in. You picked <RankBadge rank={count} /> {count === 1 ? 'shift' : 'shifts'} in ranked order.<br />A scheduler is reviewing your bid. Once it’s approved, the next employee’s turn starts.</>
                 )}
@@ -854,7 +962,7 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
           )}
           {bid.state === 'missed' && (
             <>
-              <Text className={classes.lead}>The bid closed before you submitted, so nothing was sent.</Text>
+              <Text className={classes.lead}>{allAtOnce ? 'The bid closed before you signed up for a shift, so nothing was sent.' : 'The bid closed before you submitted, so nothing was sent.'}</Text>
               {!shiftBid && <Group justify="flex-end" mt="lg">{teamBids}</Group>}
             </>
           )}
@@ -893,13 +1001,13 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
             </div>
           ))}
         </Card>
-        {offersShifts && (draft || pending) && <OfferedShifts state={state} selectable={draft || state.editingRanks} readOnly={pending && !allAtOnce} />}
+        {offersShifts && (draft || pending) && <OfferedShifts state={state} selectable={draft || allAtOnce} readOnly={pending && !allAtOnce} />}
         {shiftBid && (closed || approved || skipped) && <OfferedShifts state={state} readOnly />}
       </div>
-      {draft && (
+      {draft && !allAtOnce && (
         <div className={classes.footer}>
           {yourTurn && <Button variant="default" className={classes.withdraw} onClick={() => setSkipping(true)}>Skip turn</Button>}
-          <Tooltip label={offersShifts ? 'Select a shift first' : 'Add a request first'} disabled={count > 0}>
+          <Tooltip label={shiftBid ? 'Select a shift first' : 'Add a request first'} disabled={count > 0}>
             <Button
               data-disabled={!count || undefined}
               aria-disabled={!count || undefined}
@@ -912,25 +1020,24 @@ export function BidDetail({ state }: { state: VacationBiddingState }) {
       )}
       {pending && (
         <div className={classes.footer}>
-          {state.editingRanks ? (
-            <>
-              <Button variant="default" onClick={state.cancelRanks}>Cancel</Button>
-              <Button onClick={state.saveRanks}>Save ranking</Button>
-            </>
-          ) : (
-            <>
-              <Button variant="light" color="red" className={classes.withdraw} onClick={() => setWithdrawing(true)}>Withdraw</Button>
-              {allAtOnce && <Button variant="default" onClick={state.startEditRanks}>Edit</Button>}
-            </>
-          )}
+          <Button variant="light" color="red" className={classes.withdraw} onClick={() => setWithdrawing(true)}>Withdraw</Button>
         </div>
       )}
-      {!shiftBid && <RequestFormModal opened={form.opened} bid={bid} request={form.request} onClose={() => setForm((value) => ({ ...value, opened: false }))} onSave={state.save} />}
+      {!shiftBid && (
+        <RequestFormModal
+          opened={form.opened}
+          bid={bid}
+          request={form.request}
+          alertsFor={(request) => bidAlerts(request, bid.requests, 'vacation')}
+          onClose={() => setForm((value) => ({ ...value, opened: false }))}
+          onSave={state.save}
+        />
+      )}
       <DeleteRequestModal request={removing} noun={noun} onClose={() => setRemoving(null)} onConfirm={() => { if (removing) state.remove(removing.id); setRemoving(null) }} />
       {!shiftBid && (allAtOnce
         ? <ViewSignUpsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />
         : <TeamBidsModal bid={bid} opened={teamOpen} onClose={() => setTeamOpen(false)} />)}
-      <SubmitBidModal opened={submitting} mode={bid.mode} kind={kindOf(bid)} onClose={() => setSubmitting(false)} onConfirm={() => { state.submit(); setSubmitting(false) }} />
+      <SubmitBidModal opened={submitting} kind={kindOf(bid)} onClose={() => setSubmitting(false)} onConfirm={() => { state.submit(); setSubmitting(false) }} />
       <SkipTurnModal count={count} kind={kindOf(bid)} opened={skipping} onClose={() => setSkipping(false)} onConfirm={() => { state.skip(); setSkipping(false) }} />
       <WithdrawBidModal opened={withdrawing} kind={kindOf(bid)} onClose={() => setWithdrawing(false)} onConfirm={() => { state.withdraw(); setWithdrawing(false) }} />
       <LeaveBidModal count={state.unsubmitted} noun={noun} opened={!!state.leaving} onClose={state.cancelLeave} onConfirm={state.confirmLeave} />

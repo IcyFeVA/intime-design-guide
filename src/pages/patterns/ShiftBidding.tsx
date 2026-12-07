@@ -81,10 +81,10 @@ export default function ShiftBidding() {
         <div className="page-wide"><DesktopDemo /></div>
         <Stack gap="xs" mt="md">
           <Text size="sm">Shift Bids is a tab of Sign-Ups. The bids are on the left, one for each state; the open bid is on the right with its period and the time left.</Text>
-          <Text size="sm">Click <strong>Select Shift</strong> on the shifts you want. They move into the ranked list in the card, where you set their priority. Then <strong>Submit</strong>.</Text>
+          <Text size="sm">Click <strong>Select Shift</strong> on the shifts you want. Turn-based, <strong>Alerts</strong> first lists what the shift sets off (overtime, too little rest); Proceed adds it to the ranked list in the card, where you set their priority. Then <strong>Submit</strong>. All at once, <strong>Sign-Up Alerts</strong> lists every alert day by day, and Sign up saves the shift right away: there is no Submit.</Text>
           <Text size="sm">Open a shift with its chevron to add a note and see the days it covers. Open a ranked shift to see the same.</Text>
           <Text size="sm">Open Spring Coverage 2027 to see the queue. “Next employee done” in the demo bar moves it along until it is your turn. The other bids show Closed (with Approved and Rejected), Missed and Taken Down.</Text>
-          <Text size="sm">After submitting a turn-based bid, <strong>Scheduler approves</strong> in the demo bar ends your turn and locks the bid. All at once, <strong>Close window</strong> ends the bidding (Pending bids wait for the scheduler, unsubmitted ones are Missed), then <strong>Scheduler decides</strong> approves or rejects each shift.</Text>
+          <Text size="sm">After submitting a turn-based bid, <strong>Scheduler approves</strong> in the demo bar ends your turn and locks the bid. All at once, <strong>Close window</strong> ends the bidding (Pending bids wait for the scheduler; with no sign-ups the bid is Missed), then <strong>Scheduler decides</strong> approves or rejects each shift.</Text>
         </Stack>
       </Section>
 
@@ -103,7 +103,7 @@ export default function ShiftBidding() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        <Text size="sm" mt="md">Ranking, Submit, Edit, Withdraw, Skip turn, the editing rules and the warning dialogs are the same. See Vacation Bidding for the details.</Text>
+        <Text size="sm" mt="md">Ranking, Submit (turn-based), Withdraw, Skip turn, autosave all at once, the editing rules, the alerts and the warning dialogs are the same. See Vacation Bidding for the details.</Text>
       </Section>
 
       <Section id="modes" title="Bid modes" description="A bid is either turn-based or open to everyone at once. The agency picks the mode per bid.">
@@ -121,7 +121,7 @@ export default function ShiftBidding() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        <Text size="sm" mt="md">In short: all at once, changes are allowed until the bid closes. Turn-based, only during your own turn and until you submit; the submitted bid stays locked while a scheduler reviews it.</Text>
+        <Text size="sm" mt="md">In short: all at once, every change is saved as you make it, until the bid closes. Turn-based, only during your own turn and until you submit; the submitted bid stays locked while a scheduler reviews it.</Text>
       </Section>
 
       <Section id="states" title="Your place in the bid" description="The status badge and the card change as you wait, bid and submit.">
@@ -142,18 +142,18 @@ export default function ShiftBidding() {
           </Table>
         </Table.ScrollContainer>
         <Stack gap="xs" mt="md">
-          <Text size="sm"><strong>Submit</strong> stays disabled until you select a shift, and asks for confirmation first.</Text>
+          <Text size="sm"><strong>Submit</strong> (turn-based only) stays disabled until you select a shift, and asks for confirmation first.</Text>
           <Text size="sm"><strong>Skip turn</strong>, on the left of the footer during your turn, is how an employee says they don’t want any shifts in this bid. It asks first, because it can’t be undone, then the bid shows <strong>Skipped</strong> and the next employee’s turn starts. Submitting with no shifts is never treated as a skip.</Text>
           <Text size="sm"><strong>Turn-based, Pending</strong>: the bid is read-only while a scheduler reviews it. There is no Edit, Delete or Select Shift; only Withdraw, which starts over. Once a scheduler approves it, the bid is <strong>Approved</strong>, fully read-only, and the next employee’s turn starts.</Text>
-          <Text size="sm"><strong>All at once, Pending</strong>: Select Shift is hidden once you submit. Edit adds shifts (Select Shift comes back), changes the ranking and removes shifts until the window closes. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
-          <Text size="sm"><strong>Missed</strong> means the window closed before you submitted.</Text>
+          <Text size="sm"><strong>All at once, Pending</strong>: the first sign-up makes the bid Pending. Until the window closes, Select Shift, re-ranking and Delete stay on, and every change is saved right away; deleting the last shift takes the bid back to Open. Nothing is approved while the window is open: once it closes the bid is read-only and each shift shows Pending until a scheduler decides, then Approved or Rejected.</Text>
+          <Text size="sm"><strong>Missed</strong> means the window closed before you submitted (all at once: before you signed up for a shift).</Text>
         </Stack>
       </Section>
 
       <Section id="selecting" title="Selecting shifts" description="Every shift on offer shows whether it is still open, when it is and how many people signed up. Turn-based bids also show how many places are filled.">
         <Stack gap="xs">
           <Text size="sm"><strong>Turn-based</strong>: “1/6 Filled” counts the places taken by the employees who bid before you. <strong>Available</strong> shifts have places left and show Select Shift; <strong>Full</strong> ones show no action.</Text>
-          <Text size="sm"><strong>Select Shift</strong> adds the shift to your ranked list as the next choice. Selected shifts say which choice they are, e.g. “2nd Choice”, and follow the ranking as you reorder.</Text>
+          <Text size="sm"><strong>Select Shift</strong> first shows the alerts the shift sets off, then adds it to your ranked list as the next choice. Turn-based, <strong>Alerts</strong> sums them up, one line each (“Overtime (64.0 hours) on 8 days: …”), with Cancel and Proceed. All at once, <strong>Sign-Up Alerts</strong> lists them per day in a table (Date, Level, Name, Description), with Cancel and Sign up, which saves the sign-up. Alerts never block. Selected shifts say which choice they are, e.g. “2nd Choice”, and follow the ranking as you reorder.</Text>
           <Text size="sm"><strong>The chevron</strong> opens a shift: its note, and the weeks it covers with the shift’s hours on each day it is worked. Days off inside the range stay empty.</Text>
           <Text size="sm"><strong>Add a note</strong> opens a field. The note saves when you leave the field, then reads as a quote with Edit. A note icon after the shift name says it has one, here and in the ranked list.</Text>
           <Text size="sm"><strong>All at once</strong>: nothing is filled until the bid closes, so every shift is Available and shows no places filled. A closed bid shows how many places were filled and which shifts are Full.</Text>
@@ -164,7 +164,7 @@ export default function ShiftBidding() {
         <Stack gap="xs">
           <Text size="sm"><strong>Drag</strong> a row by its handle, or use the up and down arrows. With the handle focused, the arrow keys move the row too.</Text>
           <Text size="sm">Ranked shifts have no pencil. To change one, remove it and select another. Delete always asks first.</Text>
-          <Text size="sm">Opening another bid or tab with shifts that aren’t submitted shows a warning, because they are discarded.</Text>
+          <Text size="sm">Turn-based, opening another bid or tab with shifts that aren’t submitted shows a warning, because they are discarded. All at once, nothing is ever unsaved.</Text>
         </Stack>
       </Section>
 
@@ -179,7 +179,7 @@ export default function ShiftBidding() {
         <PropsTable rows={[
           { prop: "useVacationBidding({ kind: 'shift' })", type: "kind?: 'vacation' | 'shift'", default: "'vacation'", description: 'Loads the shift bids (initialBids(mode, kind)) and opens Winter Coverage 2026. state.kind and state.noun (“shift”) change the copy.' },
           { prop: 'SignUpTabs', type: "{ active?: 'Shift Bids' | 'Vacation Bids', onOther }", description: 'Pass active="Shift Bids".' },
-          { prop: 'OfferedShifts', type: '{ state, selectable? }', description: 'Shift bids add the Available/Full badge, places filled (turn-based, or once closed) and the sign-ups link, and hide Select Shift on full shifts. selectable={false} hides it everywhere (after submitting, unless Edit is on).' },
+          { prop: 'OfferedShifts', type: '{ state, selectable? }', description: 'Shift bids add the Available/Full badge, places filled (turn-based, or once closed) and the sign-ups link, and hide Select Shift on full shifts. selectable={false} hides it everywhere (after a turn-based submit). Select Shift opens AlertsDialog (turn-based) or SignUpAlertsModal (all at once).' },
           { prop: 'ShiftSignUpsModal', type: '{ bid, shift, onClose }', description: 'Who signed up for one shift (shiftSignUpsFor in data.ts). Open while shift is set.' },
           { prop: 'RequestCalendar', type: '{ request }', description: 'A request or shift with days marks only those days, one bar per run of days in a row.' },
         ]} />
@@ -195,6 +195,7 @@ export default function ShiftBidding() {
             'Let people see who else signed up for a shift.',
             'Offer arrows next to drag and drop, so ranking works without a mouse.',
             'Ask before Skip turn, and say that it can’t be undone.',
+            'Show the alerts a shift sets off before it is added. All at once, list them day by day.',
             'Lock a bid as soon as changes end: turn-based when the employee submits, all at once when the window closes or the bid is taken down.',
           ]}
           dontItems={[
