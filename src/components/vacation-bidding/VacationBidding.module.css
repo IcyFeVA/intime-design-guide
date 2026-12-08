@@ -769,11 +769,6 @@
   padding-block: 12px;
 }
 
-/* Turn-based: withdrawn from a submitted bid, read-only */
-.row[data-withdrawn] .shift {
-  color: var(--text-dimmed);
-}
-
 .row[data-dragging] {
   opacity: 0.5;
   outline-color: var(--bidding-row-dragging-border);

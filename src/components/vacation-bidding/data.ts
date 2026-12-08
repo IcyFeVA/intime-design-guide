@@ -19,8 +19,6 @@ export interface BidRequest {
   /** A shift on offer this request is for (all at once, or a shift bid), and its name */
   shiftId?: string
   title?: string
-  /** Turn-based: withdrawn from the submitted bid. It stays listed, read-only, and is never approved */
-  withdrawn?: boolean
   /** Once a scheduler decides: when a turn-based bid is approved, or after an all-at-once bid closes */
   outcome?: 'approved' | 'rejected'
 }
