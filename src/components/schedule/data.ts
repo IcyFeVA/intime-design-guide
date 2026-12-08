@@ -32,6 +32,11 @@ export interface Chip {
   partialKind?: ShiftKind
   /** All of it is on this leave (an all-day leave that day): shown in the leave fill, with its own codes */
   onLeave?: string
+  /**
+   * Shown in another day's cell: 1 the next day, -1 the day before. It still belongs to (and counts on) its own day;
+   * only where the grid draws it changes (Workforce Scheduling's Show on next / previous day).
+   */
+  displayOffset?: number
 }
 
 export interface ScheduleMember {

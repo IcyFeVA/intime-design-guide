@@ -825,6 +825,33 @@
 }
 
 /*
+ * The cell shows an assignment that belongs to another day (Show on next / previous day): a small round arrow in its
+ * bottom-left corner, pointing towards that day. Clear of the ⚠ (top left) and the attachments corner (bottom right).
+ */
+.shownMark {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  color: var(--mantine-color-body);
+  background: var(--text-default);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--mantine-color-body);
+}
+
+.cell[data-density='mini'] .shownMark {
+  bottom: 1px;
+  left: 1px;
+  width: 13px;
+  height: 13px;
+}
+
+/*
  * The assignment has attachments (tags, assets, tasks or a note): a folded corner on the shift's bottom right, like
  * a spreadsheet's comment mark, clear of the ⚠ (top left) and the OT, OU and lock tags (top right). In every density and layout, so it shows on a month too.
  */

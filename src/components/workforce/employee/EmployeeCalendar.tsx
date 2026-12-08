@@ -9,6 +9,8 @@ import { withTimes } from './withTimes'
 import { SHOW_TAG_LABELS, cellViewFor, type CellView, type ViewDensity } from '../../../tokens/workforce'
 import GridContextMenu, { type GridMenuActions } from '../GridContextMenu'
 import { WithAttachmentMark } from '../AttachmentMark'
+import { ShownElsewhereMark } from '../ShownElsewhereMark'
+import { shownElsewhereLabel } from '../shownElsewhere'
 import DetailedChip from '../DetailedChip'
 import StackedChip from '../StackedChip'
 import DayNoteChip from '../DayNoteChip'
@@ -57,9 +59,10 @@ const Slot = memo(function Slot({ row, day, chip, held, warning, cells, selected
       aria-pressed={selected}
       tabIndex={tabStop ? 0 : -1}
       data-mantine-stop-propagation={stopEscape ? 'true' : undefined}
-      aria-label={`${formatHeader(day)}: ${chip ? describeChip(chip) : 'no activity'}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`}
+      aria-label={`${formatHeader(day)}: ${chip ? describeChip(chip) : 'no activity'}${shownElsewhereLabel(chip, day)}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`}
     >
       {warning && <TriangleAlert size={16} strokeWidth={2} className={wf.warnMark} aria-hidden="true" />}
+      <ShownElsewhereMark chip={chip} />
       {chip ? (
         <WithAttachmentMark attached={corner}>
           {cells === 'detailed' ? <DetailedChip chip={chip} />

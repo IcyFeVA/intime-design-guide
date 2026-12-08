@@ -1,9 +1,9 @@
 import { Fragment, useState, type DragEvent, type ReactNode } from 'react'
 import { ActionIcon, Anchor, Button, Group, Menu, Popover, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DatePicker } from '@mantine/dates'
-import { ArrowDown, ArrowUp, ArrowUpRight, Ban, Bell, BellPlus, Lock, Plus, CalendarArrowUp, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TreePalm, TriangleAlert, UserSearch } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Ban, Bell, BellPlus, Lock, Plus, CalendarArrowUp, CalendarCheck, CornerDownRight, Ellipsis, Radio, RotateCcw, Trash2, TreePalm, TriangleAlert, UserSearch } from 'lucide-react'
 import { shiftCodeMap } from '../../../tokens/schedule'
-import { formatDuration, segmentHours, segmentKind } from '../../schedule/data'
+import { formatDuration, formatHeader, segmentHours, segmentKind } from '../../schedule/data'
 import { isAllDayLeave, leaveCover, spanHours, type LeaveCover, type Span, type WorkforceSegment } from '../data'
 import { codeFill, formatActual, formatSpan, fromIso, toIso } from './format'
 import { describeReminder } from '../../calendar/reminders'
@@ -37,12 +37,19 @@ export interface BlockInfo {
   readOnly?: boolean
   /** Warnings about the assignment, joined: its root row gets a ⚠ */
   warning?: string
+  /** Shown in the next (1) or previous (-1) day's cell, though it stays on its own day (`Chip.displayOffset`) */
+  offset?: number
 }
 
 /** Whole-block actions on a root row's menu */
 export interface BlockActions {
   day: number
   onMove: (block: number, toDay: number) => void
+  /**
+   * Shows the assignment in the next (1) or previous (-1) day's cell, or back in its own (0). It stays on its day:
+   * hours, coverage and warnings don't change. Missing: not offered.
+   */
+  onShowOn?: (block: number, offset: number) => void
 }
 
 const isLeave = (segment: WorkforceSegment) => segmentKind(segment) === 'leave'
@@ -178,6 +185,7 @@ export function SegmentList({ blocks, selectedId, onSelect, handlers, note, bloc
                 childIds={index === 0 ? segments.slice(1).filter((item) => !isLeave(item)).map((item) => item.id) : []}
                 tag={index === 0 ? blockInfo[block]?.tag : undefined}
                 warning={index === 0 ? blockInfo[block]?.warning : undefined}
+                offset={index === 0 ? blockInfo[block]?.offset : undefined}
                 readOnly={!!blockInfo[block]?.readOnly}
                 dragging={drag?.id === segment.id}
                 drop={dropAt(block, segment.id)}
@@ -212,7 +220,7 @@ function Times({ segment, remaining }: { segment: PanelSegment; remaining?: Span
   )
 }
 
-function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, childIds = [], total, leave, selected, onSelect, handlers, blockMenu, tag, warning, readOnly, mixed = false, dragging = false, drop, dragProps }: {
+function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, childIds = [], total, leave, selected, onSelect, handlers, blockMenu, tag, warning, offset = 0, readOnly, mixed = false, dragging = false, drop, dragProps }: {
   segment: PanelSegment
   /** What the day's leave does to it, or what a leave takes precedence over */
   leave?: RowLeave
@@ -239,6 +247,8 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
   blockMenu?: BlockActions & { block: number }
   tag?: string
   warning?: string
+  /** On a root: the assignment shows in the next (1) or previous (-1) day's cell */
+  offset?: number
   readOnly: boolean
 }) {
   const [moving, setMoving] = useState(false)
@@ -257,6 +267,7 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
     : leave.kind === 'on-leave' ? `${leaveName(leave.leave)} from: ${segment.code}`
       : leave.kind === 'cut' ? `${leaveName(leave.leave)} ${spansLabel(leave.taken)}`
         : `Replaces ${leave.codes.join(', ')}`
+  const shownOn = offset && blockMenu ? `Shown on ${formatHeader(blockMenu.day + offset)}` : null
   const leaveLabel = !leave ? ''
     : leave.kind === 'on-leave' ? `, on ${leaveName(leave.leave)}`
       : leave.kind === 'cut' ? `, cut back to ${spansLabel(leave.remaining)} by ${leaveName(leave.leave)}`
@@ -279,6 +290,23 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
         {blockMenu && (
           <>
             <Menu.Item leftSection={<CalendarArrowUp size={16} aria-hidden="true" />} onClick={() => setMoving(true)}>Move to another day…</Menu.Item>
+            {blockMenu.onShowOn && (offset ? (
+              <Menu.Item leftSection={<CalendarCheck size={16} aria-hidden="true" />} onClick={() => blockMenu.onShowOn?.(blockMenu.block, 0)}>
+                Show on its own day
+                <Text size="xs" c="dimmed">{formatHeader(blockMenu.day)}</Text>
+              </Menu.Item>
+            ) : (
+              <>
+                <Menu.Item leftSection={<ArrowLeft size={16} aria-hidden="true" />} onClick={() => blockMenu.onShowOn?.(blockMenu.block, -1)}>
+                  Show on previous day
+                  <Text size="xs" c="dimmed">{formatHeader(blockMenu.day - 1)} · stays on {formatHeader(blockMenu.day)}</Text>
+                </Menu.Item>
+                <Menu.Item leftSection={<ArrowRight size={16} aria-hidden="true" />} onClick={() => blockMenu.onShowOn?.(blockMenu.block, 1)}>
+                  Show on next day
+                  <Text size="xs" c="dimmed">{formatHeader(blockMenu.day + 1)} · stays on {formatHeader(blockMenu.day)}</Text>
+                </Menu.Item>
+              </>
+            ))}
             <Menu.Divider />
           </>
         )}
@@ -317,7 +345,7 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
         className={classes.rowMain}
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${leaveLabel}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${warning ? `. Warning: ${warning}` : ''}${reminder ? `. Reminder: ${reminder}` : ''}`}
+        aria-label={`${name}, ${span}${segment.cancelled ? ', cancelled' : ''}${leaveLabel}${total ? `. Assignment ${total}` : ''}${tag ? `. ${tag}` : ''}${shownOn ? `. ${shownOn}` : ''}${warning ? `. Warning: ${warning}` : ''}${reminder ? `. Reminder: ${reminder}` : ''}`}
       >
         {!root && <CornerDownRight size={14} className={classes.indentMark} aria-hidden="true" />}
         {segment.code
@@ -335,6 +363,7 @@ function SegmentRow({ segment, root, dayLeave = false, hasChildren = false, chil
           {total && <span className={classes.total}>{total}</span>}
           {leaveTag && <span className={classes.rowTag} data-leave><TreePalm size={12} strokeWidth={2} aria-hidden="true" />{leaveTag}</span>}
           {tag && <span className={classes.rowTag}>{readOnly ? <Lock size={12} strokeWidth={2} aria-hidden="true" /> : <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />}{tag}</span>}
+          {shownOn && <span className={classes.rowTag}>{offset > 0 ? <ArrowRight size={12} strokeWidth={2} aria-hidden="true" /> : <ArrowLeft size={12} strokeWidth={2} aria-hidden="true" />}{shownOn}</span>}
         </span>
         {warning && <TriangleAlert size={14} strokeWidth={2} className={classes.rowWarn} aria-hidden="true" />}
         {!mixed && <span className={classes.duration}>{formatDuration(cut ? spanHours(cut.remaining) : end - start)}</span>}

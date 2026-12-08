@@ -25,7 +25,7 @@ import {
   applyEdits, dayKey, findUnit, findWatch, formatLongDay, openShifts, shortName, stillNeeded, watches, type OpenShift, type Watch, type WatchId, type WorkforceMember,
   type WorkforceSegment, type WorkforceSort,
 } from './data'
-import { HEADER_ROW, assignDay, blockAt, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
+import { HEADER_ROW, assignDay, ownBlockAt, buildGridModel, memberRowKey, panelContent, type AssignSource } from './model'
 import { useGridSelection, type CellRef, type GridActivation, type GridContextTarget } from './useGridSelection'
 import { useScheduleEdits } from './useScheduleEdits'
 import WorkforceGrid from './WorkforceGrid'
@@ -191,7 +191,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       if (row?.kind !== 'member') continue
       const key = dayKey(row.member.id, cell.day)
       const entry = byDay.get(key) ?? { member: row.member, day: cell.day, lines: [] }
-      entry.lines.push(blockAt(row, activeModel.days.indexOf(cell.day)) ?? row.line)
+      entry.lines.push(ownBlockAt(row, activeModel.days.indexOf(cell.day), cell.day))
       byDay.set(key, entry)
     }
     if (!byDay.size) return
@@ -392,14 +392,14 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
 
   // Once the grid has the change (this render), select the revealed cell (the line that holds it) and move focus to the panel
   if (reveal && !onActivities && activeModel.days.includes(reveal.day)) {
-    const index = activeModel.days.indexOf(reveal.day)
-    const lines = activeModel.rows.filter((row) => row.kind === 'member' && !row.guest && row.member.id === reveal.member)
-    const row = (reveal.line !== undefined ? lines.find((line) => line.kind === 'member' && line.line === reveal.line && (line.line === 0 || !!line.cells[index])) : undefined)
-      ?? lines.find((line) => line.kind === 'member' && !!line.cells[index] && !!reveal.match?.(line.cells[index]!))
-      ?? lines[0]
+    const { member, day, line, match } = reveal
+    // The cell may show on another day (`displayOffset`): look for it where it shows
+    const cell = (line !== undefined ? activeModel.locate(member, day, (_, block) => block === line) : null)
+      ?? (match ? activeModel.locate(member, day, (chip) => match(chip)) : null)
+      ?? { row: memberRowKey(member, 0), day }
     setReveal(null)
-    if (row) {
-      active.select({ row: row.key, day: reveal.day })
+    if (activeModel.byKey.has(cell.row)) {
+      active.select(cell)
       setPanelOpen(true)
       setFocusTick((tick) => tick + 1)
     }
@@ -463,7 +463,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
       revealCell({ member: to.member, day: to.day, match: (chip) => chip.segments.some((segment: WorkforceSegment) => segment.id === to.segment) })
     },
     onSelectLine: (member, day, line) => {
-      if (!onActivities) return active.select({ row: memberRowKey(member, line), day })
+      if (!onActivities) return active.select(activeModel.locate(member, day, (_, block) => block === line) ?? { row: memberRowKey(member, line), day })
       const cell = activityModel.find(member, day, (_, block) => block === line)
       if (cell) activitySelection.select(cell)
       else setHint('That assignment is under another activity, so it isn’t in this grid.')

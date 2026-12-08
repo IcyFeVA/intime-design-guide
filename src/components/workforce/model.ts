@@ -37,6 +37,12 @@ export type GridRow =
   | { kind: 'staffing'; key: string; watch: Watch; metric: StaffingMetric }
   | {
     kind: 'member'; key: string; watch: Watch; member: WorkforceMember; line: number; overflow: boolean; cells: (Chip | null)[]
+    /**
+     * Per day (column): where this line's cell comes from, the person's day and which of their cells on it (index into
+     * `member.chips(day)`), or null when blank. Usually the column's own day; a cell shown on another day
+     * (`Chip.displayOffset`) comes from the day before or after.
+     */
+    from: (CellSource | null)[]
     /** What the grid draws per day: `cells`, in the leave fill on a day with all-day leave (`onLeaveChip`) */
     shown: (Chip | null)[]
     /** Per day: an empty day's tasks and note (first line only), or null when there are none */
@@ -45,11 +51,16 @@ export type GridRow =
     warnings: (string | null)[]
     /**
      * Set on a row for someone from another watch who works for this one (out of unit) in the range: `home` is their
-     * own watch, and `blocks` gives, per day, which of the person's cells this line shows (null: none). Only those
-     * cells show, as ordinary assignments here; the name is striped.
+     * own watch. Only those cells show (`from`), as ordinary assignments here; the name is striped.
      */
-    guest?: { home: Watch; blocks: (number | null)[] }
+    guest?: { home: Watch }
   }
+
+/** A person's cell: the day it belongs to and its index in `member.chips(day)` */
+export interface CellSource {
+  day: number
+  block: number
+}
 
 /** Work Scheduling's Coverage alerts: each watch-day below its minimum */
 export const watchAlerts = (alerts: UnderAlert[]): CoverageAlert[] => alerts.map(({ watch, day, have, need }) => ({
@@ -78,6 +89,11 @@ export interface GridModel {
   isSelectable: (row: string, day: number) => boolean
   /** A person's extra line falls back to their first line, e.g. when an edit removes the line */
   fallbackRow: (row: string) => string | null
+  /**
+   * Where the grid shows one of a person's cells (in their own rows, not a guest row): the first of their cells on
+   * `day` that `match` accepts. Null when none, or when it's shown outside the range.
+   */
+  locate: (member: string, day: number, match: (chip: Chip, block: number) => boolean) => { row: string; day: number } | null
 }
 
 export interface GridModelInput {
@@ -101,8 +117,31 @@ const fallbackRow = (row: string) => {
   return /^m:.+:[1-9]\d*$/.test(row) ? row.replace(/:\d+$/, ':0') : null
 }
 
-/** The person's cell a member row shows on a day (index into `member.chips(day)`), or null */
-export const blockAt = (row: Extract<GridRow, { kind: 'member' }>, index: number) => (row.guest ? row.guest.blocks[index] : row.line)
+type MemberRow = Extract<GridRow, { kind: 'member' }>
+
+/**
+ * Which of the person's cells on the column's own day a member row shows there, for assigning or pasting into it:
+ * -1 when it's blank or shows a cell from another day (that one stays; the new one is added to the column's day).
+ */
+export const ownBlockAt = (row: MemberRow, index: number, day: number) => {
+  const source = row.from[index]
+  return source && source.day === day ? source.block : -1
+}
+
+/**
+ * Per day, a person's cells that `include` keeps, laid out where they show: the cells shown there from the day before
+ * (`displayOffset` 1), the day's own, then those from the day after (-1). Days just outside the range count too.
+ */
+function shownCells(member: WorkforceMember, days: number[], include: (chip: Chip) => boolean = () => true): CellSource[][] {
+  const cache = new Map<number, Chip[]>()
+  const chipsOn = (day: number) => {
+    if (!cache.has(day)) cache.set(day, member.chips(day))
+    return cache.get(day)!
+  }
+  const from = (source: number, shownOn: number) => chipsOn(source).flatMap((chip, block) =>
+    include(chip) && (chip.displayOffset ?? 0) === shownOn - source ? [{ day: source, block }] : [])
+  return days.map((day) => [...from(day - 1, day), ...from(day, day), ...from(day + 1, day)])
+}
 
 /** A cell as a guest row shows it: an ordinary assignment of this unit (the name carries the stripes) */
 const asGuest = (chip: Chip): Chip => {
@@ -110,6 +149,32 @@ const asGuest = (chip: Chip): Chip => {
   delete next.outOfUnit
   delete next.unit
   return next
+}
+
+/** A person's days, warnings and all-day leave by day, worked out once each: what a member row's cells need */
+function sourceLookup(member: WorkforceMember) {
+  const chipsCache = new Map<number, Chip[]>()
+  const warningsCache = new Map<number, ReturnType<typeof dayWarnings>>()
+  const chips = (day: number) => {
+    if (!chipsCache.has(day)) chipsCache.set(day, member.chips(day))
+    return chipsCache.get(day)!
+  }
+  return {
+    chips,
+    /** As drawn: in the leave fill when the day has all-day leave */
+    shown: (chip: Chip | null, source: CellSource | null) => {
+      if (!chip || !source) return null
+      const leave = allDayLeaveOver(chips(source.day))
+      return leave ? onLeaveChip(chip, leave) : chip
+    },
+    /** The day's warnings about the cell, joined */
+    warning: (source: CellSource | null) => {
+      if (!source) return null
+      if (!warningsCache.has(source.day)) warningsCache.set(source.day, dayWarnings(member, source.day))
+      const titles = warningsCache.get(source.day)!.filter((warning) => warning.blocks.includes(source.block)).map((warning) => warning.title)
+      return titles.length ? titles.join('; ') : null
+    },
+  }
 }
 
 export function buildGridModel({ watches, days, collapsed, staffingCollapsed, sort, direction, filter, openEdits }: GridModelInput): GridModel {
@@ -126,7 +191,7 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
       filter === 'all' || (filter === 'supervisors' ? member.supervisor : days.some((day) => member.chips(day).length > 0)))
     // People from other watches who work for this one (out of unit) on a day in the range, with those cells per day
     const guests = watches.filter((other) => other.id !== watch.id).flatMap((home) => sortWorkforce(home.members, sort, direction).flatMap((member) => {
-      const blocks = days.map((day) => member.chips(day).flatMap((chip, index) => (chip.outOfUnit && chip.unit === watch.unit && !chip.branch ? [index] : [])))
+      const blocks = shownCells(member, days, (chip) => !!chip.outOfUnit && chip.unit === watch.unit && !chip.branch)
       return blocks.some((list) => list.length) ? [{ home, member, blocks }] : []
     }))
     const expanded = !collapsed.has(watch.id)
@@ -140,47 +205,35 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
     }
 
     for (const member of members) {
-      const chipsByDay = days.map((day) => member.chips(day))
-      const warningsByDay = days.map((day) => dayWarnings(member, day))
-      const leaveByDay = chipsByDay.map(allDayLeaveOver)
-      const lines = Math.max(1, ...chipsByDay.map((chips) => chips.length))
+      const blocks = shownCells(member, days)
+      const lines = Math.max(1, ...blocks.map((list) => list.length))
+      const look = sourceLookup(member)
       for (let line = 0; line < lines; line += 1) {
-        const warnings = warningsByDay.map((list) => {
-          const titles = list.filter((warning) => warning.blocks.includes(line)).map((warning) => warning.title)
-          return titles.length ? titles.join('; ') : null
-        })
+        const from = blocks.map((list) => list[line] ?? null)
         const held = days.map((day, index) => {
-          if (line > 0 || chipsByDay[index].length) return null
+          if (line > 0 || blocks[index].length || look.chips(day).length) return null
           const attachments = member.dayAttachments(day)
           return attachmentCount(attachments) ? attachments : null
         })
-        const cells = chipsByDay.map((chips) => chips[line] ?? null)
-        const shown = cells.map((chip, index) => (chip && leaveByDay[index] ? onLeaveChip(chip, leaveByDay[index]) : chip))
-        rows.push({ kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells, shown, held, warnings })
+        const cells = from.map((source) => (source ? look.chips(source.day)[source.block] : null))
+        const shown = cells.map((chip, index) => look.shown(chip, from[index]))
+        rows.push({
+          kind: 'member', key: memberRowKey(member.id, line), watch, member, line, overflow: line > 0, cells, from, shown, held,
+          warnings: from.map(look.warning),
+        })
       }
     }
 
     for (const { home, member, blocks } of guests) {
-      const chipsByDay = days.map((day) => member.chips(day))
-      const warningsByDay = days.map((day) => dayWarnings(member, day))
-      const leaveByDay = chipsByDay.map(allDayLeaveOver)
       const lines = Math.max(...blocks.map((list) => list.length))
+      const look = sourceLookup(member)
       for (let line = 0; line < lines; line += 1) {
-        const at = blocks.map((list) => list[line] ?? null)
-        const cells = at.map((block, index) => (block === null ? null : chipsByDay[index][block]))
-        const shown = cells.map((chip, index) => {
-          if (!chip) return null
-          const guest = asGuest(chip)
-          return leaveByDay[index] ? onLeaveChip(guest, leaveByDay[index]) : guest
-        })
-        const warnings = at.map((block, index) => {
-          if (block === null) return null
-          const titles = warningsByDay[index].filter((warning) => warning.blocks.includes(block)).map((warning) => warning.title)
-          return titles.length ? titles.join('; ') : null
-        })
+        const from = blocks.map((list) => list[line] ?? null)
+        const cells = from.map((source) => (source ? look.chips(source.day)[source.block] : null))
+        const shown = cells.map((chip, index) => look.shown(chip && asGuest(chip), from[index]))
         rows.push({
-          kind: 'member', key: guestRowKey(watch.id, member.id, line), watch, member, line, overflow: line > 0, cells, shown,
-          held: days.map(() => null), warnings, guest: { home, blocks: at },
+          kind: 'member', key: guestRowKey(watch.id, member.id, line), watch, member, line, overflow: line > 0, cells, from, shown,
+          held: days.map(() => null), warnings: from.map(look.warning), guest: { home },
         })
       }
     }
@@ -201,7 +254,17 @@ export function buildGridModel({ watches, days, collapsed, staffingCollapsed, so
   for (const keys of groups.values()) for (const key of keys) groupOf.set(key, keys)
   const dayIndex = new Map(days.map((day, index) => [day, index]))
 
+  const locate: GridModel['locate'] = (member, day, match) => {
+    for (const row of rows) {
+      if (row.kind !== 'member' || row.guest || row.member.id !== member) continue
+      const index = row.from.findIndex((source, at) => source?.day === day && match(row.cells[at]!, source.block))
+      if (index >= 0) return { row: row.key, day: days[index] }
+    }
+    return null
+  }
+
   return {
+    locate,
     rows,
     rowKeys: rows.map((row) => row.key),
     navRows: [HEADER_ROW, ...rows.map((row) => row.key)],
@@ -331,6 +394,7 @@ export function regroupDay(chips: Chip[], items: DaySegment[]): { chips: Chip[];
       if (old.branch) chip.branch = old.branch
       if (old.locked) chip.locked = old.locked
       if (old.partialKind) chip.partialKind = old.partialKind
+      if (old.displayOffset) chip.displayOffset = old.displayOffset
       const owners = [...firstOf].filter(([, index]) => block.includes(index)).map(([from]) => from)
       const attachments = mergeAttachments(owners.map((from) => attachmentsOf(chips[from])))
       if (attachments) chip.attachments = attachments
@@ -378,6 +442,7 @@ export function assignDay(chips: Chip[], lines: number[], source: Chip): { chips
   // Copies don't take the segments' reminders along
   const copy: Chip = { ...source, segments: source.segments.map((segment: WorkforceSegment) => ({ ...withReminder(segment), id: `a${(assignIds += 1)}` })) }
   delete copy.locked
+  delete copy.displayOffset
   delete (copy as WorkforceChip).attachments
   const range = chipSpan(copy)
   const overlaps = (chip: Chip) => {
@@ -420,10 +485,15 @@ export function panelItem(model: GridModel, row: string, day: number): PanelItem
   }
   if (gridRow.kind === 'member') {
     const { member } = gridRow
-    // A guest row edits the person's day as their own watch has it; `line` is the cell it shows
+    // A guest row edits the person's day as their own watch has it; `line` is the cell it shows. A cell shown on
+    // another day (`displayOffset`) edits the day it belongs to.
     const watch = gridRow.guest?.home ?? gridRow.watch
-    const line = blockAt(gridRow, index) ?? 0
-    return { kind: 'day', key, day, member, watch, blocks: member.chips(day), line, chip: gridRow.cells[index], held: member.dayAttachments(day) }
+    const source = gridRow.from[index]
+    const owner = source?.day ?? day
+    return {
+      kind: 'day', key, day: owner, member, watch, blocks: member.chips(owner), line: source?.block ?? -1, chip: gridRow.cells[index],
+      held: member.dayAttachments(owner),
+    }
   }
   return null
 }

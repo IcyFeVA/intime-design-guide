@@ -193,6 +193,28 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
     )
   }
 
+  /**
+   * Shows an assignment in the next (1) or previous (-1) day's cell, or back in its own (0), as the current app's
+   * arrows do. It stays on this day: its hours, coverage and warnings don't move. The grid selection follows the cell.
+   */
+  const showOn = (index: number, offset: number) => {
+    const chip = item.blocks[index]
+    if (!chip || (chip.displayOffset ?? 0) === offset) return
+    // Its segments keep the panel's ids, so the grid can find the cell where it shows now
+    const next = { ...chip, segments: blocks[index] }
+    if (offset) next.displayOffset = offset
+    else delete next.displayOffset
+    setNote(null)
+    onEdit({ days: [[key, item.blocks.map((block, b) => (b === index ? next : block))]] })
+    const what = `${blocks[index][0].code} ${spanOf(blocks[index])}`
+    people.onMoved?.(
+      { member: member.id, day, segment: blocks[index][0].id },
+      offset
+        ? `${what} now shows on ${formatHeader(day + offset)}. It stays on ${formatHeader(day)}, where its hours count. Undo reverts it.`
+        : `${what} shows on its own day, ${formatHeader(day)}, again. Undo reverts it.`,
+    )
+  }
+
   /** Picking another employee moves the selected assignment to them, on this day */
   const reassign = (id: string | null) => {
     const to = id ? people.member(id) : undefined
@@ -270,6 +292,7 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
       tag: chip.locked ? `Set by ${chip.locked}` : chip.branch ? 'Out of branch' : chip.outOfUnit ? chip.unit ?? 'Another unit' : undefined,
       readOnly: !!chip.locked,
       warning: titles.length ? titles.join('; ') : undefined,
+      offset: chip.displayOffset,
     }
   })
 
@@ -384,7 +407,7 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
               onSelect={selectSegment}
               handlers={handlers}
               note={note && noteBlock >= 0 ? { block: noteBlock, text: note.text, onUndo: note.undo ? () => { setNote(null); onUndo() } : undefined } : null}
-              blockActions={{ day, onMove: moveBlock }}
+              blockActions={{ day, onMove: moveBlock, onShowOn: showOn }}
               blockInfo={blockInfo}
             />
             <SegmentActions blocks={blocks} selectedId={selected?.id ?? null} onAdd={addSegment} onReorder={handlers.onReorder!} readOnly={readOnly} />

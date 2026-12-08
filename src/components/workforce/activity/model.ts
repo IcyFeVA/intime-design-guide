@@ -16,6 +16,8 @@ export interface ActivityCell {
   member: WorkforceMember
   /** The person's own watch */
   watch: Watch
+  /** The day it belongs to: the column's own day, unless it's shown on another day (`Chip.displayOffset`) */
+  day: number
   /** Which of the person's cells that day it is (index into `member.chips(day)`) */
   block: number
   chip: Chip
@@ -108,8 +110,15 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
   const found = new Map<string, Map<string, ActivityCell[][]>>(codes.map((code) => [code, new Map()]))
   const members = watches.flatMap((watch) => watch.members.map((member) => ({ member, watch })))
 
+  const dayIndex = new Map(days.map((day, index) => [day, index]))
+  /** code and location → per day, how many people work there and their hours (where a cell shows doesn't change them) */
+  const counts = new Map<string, { people: number[]; hours: number[] }>()
+  const countsOf = (code: string, location: string) => counts.get(`${code}\n${location}`) ?? { people: days.map(() => 0), hours: days.map(() => 0) }
+  // The days just outside the range too: a cell can show on the next or previous day (`displayOffset`)
+  const sourceDays = days.length ? [days[0] - 1, ...days, days[days.length - 1] + 1] : []
   for (const { member, watch } of members) {
-    days.forEach((day, index) => {
+    sourceDays.forEach((day) => {
+      const ownIndex = dayIndex.get(day)
       const chips = member.chips(day)
       if (!chips.length) return
       const items = flattenDay(chips)
@@ -117,6 +126,9 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
       const leave = allDayLeaveOver(chips)
       const warnings = dayWarnings(member, day)
       chips.forEach((chip, block) => {
+        const index = dayIndex.get(day + (chip.displayOffset ?? 0))
+        // Neither shown nor counted in the range
+        if (index === undefined && ownIndex === undefined) return
         const own = items.map((item, at) => ({ ...item, at })).filter((item) => item.from === block)
         const base = own.find((item) => !isLeaveCode(item.segment.code))
         const byCode = base && found.get(base.segment.code)
@@ -128,15 +140,24 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
         const end = Math.max(...working.map((hours) => hours.end))
         const set = shiftCodeMap[base.segment.code]
         const titles = warnings.filter((warning) => warning.blocks.includes(block)).map((warning) => warning.title)
+        const hours = own.reduce((sum, item) => sum + cover[item.at].worked, 0)
+        if (ownIndex !== undefined) {
+          const count = countsOf(base.segment.code, location)
+          count.people[ownIndex] += 1
+          count.hours[ownIndex] += hours
+          counts.set(`${base.segment.code}\n${location}`, count)
+        }
         const perDay = byCode.get(location) ?? days.map(() => [])
         byCode.set(location, perDay)
+        if (index === undefined) return
         perDay[index].push({
           member,
           watch,
+          day,
           block,
           chip,
           shown: leave ? onLeaveChip(chip, leave) : chip,
-          hours: own.reduce((sum, item) => sum + cover[item.at].worked, 0),
+          hours,
           code: base.segment.code,
           span: { start, end },
           custom: start !== set.start || end !== set.end,
@@ -156,19 +177,22 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
     if (!locations.length) continue
 
     const cellsOf = (location: string) => byLocation.get(location) ?? days.map(() => [])
-    const all = locations.flatMap((location) => cellsOf(location).flat())
+    // Totals count each assignment on its own day, wherever it shows
+    const hoursByDay = days.map((_, index) => locations.reduce((sum, location) => sum + countsOf(code, location).hours[index], 0))
     const expanded = !collapsed.has(code)
     rows.push({
-      kind: 'group', key: `ag:${code}`, code, expanded, locations: locations.length, assignments: all.length,
-      hours: all.reduce((sum, cell) => sum + cell.hours, 0),
+      kind: 'group', key: `ag:${code}`, code, expanded, locations: locations.length,
+      assignments: locations.reduce((sum, location) => sum + countsOf(code, location).people.reduce((total, people) => total + people, 0), 0),
+      hours: hoursByDay.reduce((sum, hours) => sum + hours, 0),
     })
     let first = true
     for (const location of locations) {
       const perDay = cellsOf(location)
       const needs = days.map((day) => needAt(code, location, day))
       const closed = days.map((day) => isClosed(code, location, day))
-      perDay.forEach((cells, index) => {
-        if (cells.length < needs[index]) alerts.push({ code, location, day: days[index], have: cells.length, need: needs[index] })
+      const have = countsOf(code, location).people
+      days.forEach((day, index) => {
+        if (have[index] < needs[index]) alerts.push({ code, location, day, have: have[index], need: needs[index] })
       })
       if (!expanded) continue
       const lines = Math.max(1, ...needs, ...perDay.map((cells) => cells.length))
@@ -183,12 +207,11 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
       }
     }
     if (expanded) {
-      rows.push({ kind: 'total', key: `at:${code}`, code, hours: days.map((_, index) => locations.reduce((sum, location) => sum + cellsOf(location)[index].reduce((total, cell) => total + cell.hours, 0), 0)) })
+      rows.push({ kind: 'total', key: `at:${code}`, code, hours: hoursByDay })
     }
   }
 
   const byKey = new Map(rows.map((row) => [row.key, row]))
-  const dayIndex = new Map(days.map((day, index) => [day, index]))
   const lineGroups = new Map<string, string[]>()
   for (const row of rows) {
     if (row.kind !== 'slot') continue
@@ -221,12 +244,12 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
     // A line that is gone (fewer people there now) falls back to the location's first line
     fallbackRow: (key) => (/^as:.+:[1-9]\d*$/.test(key) ? key.replace(/:\d+$/, ':0') : null),
     cellAt,
+    // Where the cell shows: its own day, or the next or previous one (`displayOffset`)
     find: (member, day, match) => {
-      const index = dayIndex.get(day)
-      if (index === undefined) return null
       for (const row of rows) {
-        const cell = row.kind === 'slot' ? row.cells[index] : null
-        if (cell && cell.member.id === member && (!match || match(cell.chip, cell.block))) return { row: row.key, day }
+        if (row.kind !== 'slot') continue
+        const index = row.cells.findIndex((cell) => cell?.day === day && cell.member.id === member && (!match || match(cell.chip, cell.block)))
+        if (index >= 0) return { row: row.key, day: days[index] }
       }
       return null
     },
@@ -246,8 +269,9 @@ export function activityPanel(model: ActivityModel, cells: CellRef[]): { content
       slots.push({ key: `${key}@${day}`, day, code: row.code, location: row.location, needed: row.needed[index] })
       continue
     }
-    const { member, watch, block, chip } = cell
-    items.push({ kind: 'day', key: `${key}@${day}`, day, member, watch, blocks: member.chips(day), line: block, chip, held: member.dayAttachments(day) })
+    // A cell shown on another day edits the day it belongs to
+    const { member, watch, block, chip, day: owner } = cell
+    items.push({ kind: 'day', key: `${key}@${day}`, day: owner, member, watch, blocks: member.chips(owner), line: block, chip, held: member.dayAttachments(owner) })
   }
   const content: PanelContent = items.length === 0 ? { mode: 'none' } : items.length === 1 ? { ...items[0], mode: 'single' } : { mode: 'bulk', items }
   return { content, slots }

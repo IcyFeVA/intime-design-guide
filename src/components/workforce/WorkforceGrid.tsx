@@ -18,6 +18,8 @@ import { attachmentSummary, bellFits, cellMarks, type Attachments } from './atta
 import { AttachmentMark, WithAttachmentMark } from './AttachmentMark'
 import { HEADER_ROW, staffingMetrics, type GridModel, type GridRow, type StaffingMetric } from './model'
 import type { GridSelection } from './useGridSelection'
+import { ShownElsewhereMark } from './ShownElsewhereMark'
+import { shownElsewhereLabel } from './shownElsewhere'
 import classes from './Workforce.module.css'
 
 type CellDensity = CellLayout
@@ -160,9 +162,10 @@ const MemberCell = memo(function MemberCell({ chip, held, name, overflow, warnin
       className={classes.cell}
       data-overflow={overflow || undefined}
       data-found={found || undefined}
-      aria-label={`${context}: ${chip ? describeChip(chip) : state.selectable ? 'no activity' : 'empty'}${late ? `. Ends ${formatHour(segmentHours(late).end)} the next day` : ''}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`}
+      aria-label={`${context}: ${chip ? describeChip(chip) : state.selectable ? 'no activity' : 'empty'}${shownElsewhereLabel(chip, state.day)}${late ? `. Ends ${formatHour(segmentHours(late).end)} the next day` : ''}${warning ? `. Warning: ${warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`}
     >
       {warning && <TriangleAlert size={16} strokeWidth={2} className={classes.warnMark} aria-hidden="true" />}
+      <ShownElsewhereMark chip={chip} />
       {chip ? (
         late
           ? <OvernightChip chip={chip} lastDay={lastDay} attached={corner}>{content}</OvernightChip>

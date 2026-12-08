@@ -614,6 +614,25 @@ Built without asking:
 
 Not yet (Later): copy/paste and copy mode in Activity View; adding a line when a location is full every day; editing staffing targets; Sort; open shifts and posts tied to empty places (Post this shift from an empty cell).
 
+## Show on another day (2026-12-08, user, from the current app's offset arrows)
+
+The current app has two small arrows in the panel that show the selected cell one day later or earlier while the
+shift stays on its day. Built as items in the root segment's ⋯ menu: Show on previous day, Show on next day (each with
+"<date> · stays on <own day>"), and Show on its own day once it's offset.
+- Data: `Chip.displayOffset` (1 or -1) on the block. `regroupDay` keeps it; `assignDay` copies (copy mode, paste,
+  Fill) drop it. Move to another day keeps it.
+- Grid: member rows carry `from` (per column, the source day and block); a column lists the cells shown there from the
+  day before, its own, then those from the day after, so lines can shift. `GridModel.locate` finds where a block shows
+  (reveal, `onSelectLine`). Assigning or pasting into a cell that shows another day's block adds to the column's day
+  and leaves that block alone (`ownBlockAt`).
+- The panel, hours, staffing and warnings stay on the own day; the panel's root row says "Shown on Tue, Jun 2".
+- Mark: a round arrow in the cell's bottom-left corner pointing to the own day (`ShownElsewhereMark`), legend row.
+- Employee View gets it from the same model. Activity View places its cells by the shown day and counts staffing
+  alerts and hours on the own day.
+- Decisions made without the user: one day either way only (not further); a blank cell left behind opens the day the
+  block belongs to (so the panel shows it, with "Shown on …") rather than a new assignment form; at the edge of the
+  range the cell leaves the grid until you page on.
+
 ## Later (out of scope now, keep room for them)
 
 - Saved filters: actually filter the rows (members need language/certification/OT-list attributes so the counts match).
@@ -631,6 +650,7 @@ Not yet (Later): copy/paste and copy mode in Activity View; adding a line when a
 - Panel as a drawer over the grid (built, hidden): bring back the pin in the panel header and document it.
 
 ## Open questions (ask the user when relevant)
+- Show on another day (2026-12-08): more than one day either way? Should it also be in the grid's right-click menu, or a keyboard shortcut? Should the own day's empty cell hint where the assignment shows?
 - Activity View (2026-12-03): real staffing targets per activity and location, and do they come from the activity setup? Should moving a busy person warn first, or offer to fill the place they leave?
 - Assign (2026-11-30): should leaving blank cells with an unsaved draft ask first? Should Leave be hidden (not disabled) on open shifts, like Assign? Should Assign require Customer, Unit etc. before it saves?
 

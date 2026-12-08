@@ -16,6 +16,8 @@ import { HEADER_ROW } from '../model'
 import type { GridSelection } from '../useGridSelection'
 import { activityLabel, locationPath } from './activities'
 import type { ActivityCell, ActivityModel, ActivityRow } from './model'
+import { ShownElsewhereMark } from '../ShownElsewhereMark'
+import { shownElsewhereLabel } from '../shownElsewhere'
 import workforce from '../Workforce.module.css'
 import classes from './ActivityGrid.module.css'
 
@@ -95,7 +97,7 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
   const { attached, reminder, bell, corner } = cellMarks(cell?.chip, null, bellFits(state.cells, state.layout))
   const where = `${location}, ${formatHeader(state.day)}`
   const label = cell
-    ? `${shortName(cell.member)}, ${where}: ${describeChip(cell.shown)}${cell.warning ? `. Warning: ${cell.warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`
+    ? `${shortName(cell.member)}, ${where}: ${describeChip(cell.shown)}${shownElsewhereLabel(cell.chip, state.day)}${cell.warning ? `. Warning: ${cell.warning}` : ''}${attached ? `. Attached: ${attached}` : ''}${reminder ? `. Reminders: ${reminder}` : ''}`
     : `${where}: ${closed ? 'closed, no one works here' : needed ? 'empty, needed' : 'empty, not needed'}`
   const chip = cell && (
     state.cells === 'stacked'
@@ -133,6 +135,7 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
       aria-label={label}
     >
       {cell?.warning && <TriangleAlert size={16} strokeWidth={2} className={workforce.warnMark} aria-hidden="true" />}
+      <ShownElsewhereMark chip={cell?.chip} />
       {chip ? (
         <span className={classes.chipWrap}><WithAttachmentMark attached={corner}>{chip}</WithAttachmentMark></span>
       ) : closed ? null : (

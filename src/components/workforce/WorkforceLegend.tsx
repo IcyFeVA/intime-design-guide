@@ -9,6 +9,7 @@ import OpenShiftChip from './OpenShiftChip'
 import StackedChip from './StackedChip'
 import { WithAttachmentMark } from './AttachmentMark'
 import DayNoteChip from './DayNoteChip'
+import { ShownElsewhereMark } from './ShownElsewhereMark'
 import { noAttachments } from './attachments'
 import { withTimes } from './employee/withTimes'
 import classes from './Workforce.module.css'
@@ -55,6 +56,14 @@ function Specimen({ item, view, times = false }: { item: LegendKey; view: ViewDe
     return (
       <span className={classes.legendWarning}>
         <WithAttachmentMark attached><Specimen item="scheduled" view={view} times={times} /></WithAttachmentMark>
+      </span>
+    )
+  }
+  if (item === 'shownElsewhere') {
+    return (
+      <span className={classes.legendWarning}>
+        <Specimen item="scheduled" view={view} times={times} />
+        <ShownElsewhereMark chip={{ segments: [], displayOffset: 1 }} />
       </span>
     )
   }

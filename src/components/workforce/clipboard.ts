@@ -1,6 +1,6 @@
 import { formatHeader, type Chip } from '../schedule/data'
 import { dayKey, shortName, type WorkforceMember } from './data'
-import { assignDay, blockAt, type GridModel } from './model'
+import { assignDay, ownBlockAt, type GridModel } from './model'
 import type { CellRef } from './useGridSelection'
 
 /* ------------------------------------------------------------------ */
@@ -33,7 +33,7 @@ function personDays(model: GridModel, cells: CellRef[]) {
     const key = dayKey(row.member.id, cell.day)
     const entry = byDay.get(key) ?? { member: row.member, day: cell.day, lines: [], chips: [] }
     const index = model.days.indexOf(cell.day)
-    entry.lines.push(blockAt(row, index) ?? row.line)
+    entry.lines.push(ownBlockAt(row, index, cell.day))
     const chip = row.cells[index]
     if (chip) entry.chips.push(chip)
     byDay.set(key, entry)

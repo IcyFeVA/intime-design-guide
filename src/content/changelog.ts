@@ -14,6 +14,16 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
     page: '/patterns/workforce-scheduling',
+    summary: 'An assignment can show on the next or previous day while it stays on its own day, like the arrows in the current app.',
+    changes: [
+      'The first segment’s ⋯ menu in the panel has Show on previous day and Show on next day, then Show on its own day to put it back. Each is one Undo step, and the grid selection follows the cell.',
+      'The cell moves to that day’s column, with a round arrow in its bottom-left corner pointing to its own day. Its hours, staffing, warnings and the panel’s date stay on its own day. New Legend row: Shown on another day.',
+      'The first segment’s row in the panel says where it shows (“Shown on Tue, Jun 2”). Same in Employee View and Activity View.',
+    ],
+  },
+  {
+    date: '2026-12-08',
+    page: '/patterns/workforce-scheduling',
     summary: 'The leave form has a Post button: it adds the leave and posts the hours the person will be away as a live shift for sign-up.',
     changes: [
       'One live post per stretch of work the leave takes, with the assignment’s activity and location. Hours already on leave and locked assignments aren’t posted.',
