@@ -89,6 +89,7 @@ export function ViewTabs({ active }: { active: ScheduleView }) {
 /**
  * App-shell mock for the desktop demos: collapsed nav, top bar, title with view tabs, a toolbar and the grid.
  * Includes the demo bar (status, Target resolution when `targetWidth` is set, Full screen, Reset demo).
+ * Full screen repeats `controls` and Reset demo in its header.
  */
 /** A back link before a page title, e.g. "← Back to Scheduling" on a screen opened on top of it. */
 export type BackLink = { label: string; onClick: () => void }
@@ -196,6 +197,7 @@ export function DesktopDemoFrame({ view, title = 'Team View', tabs, actions, nav
       </div>
     </div>
   )
+  const resetButton = <Button variant="subtle" color="gray" size="compact-xs" leftSection={<RotateCcw size={14} />} onClick={onReset}>Reset demo</Button>
   return (
     <>
       <Group justify="space-between" px="md" py="xs" className={classes.demoBar} wrap="nowrap">
@@ -206,20 +208,27 @@ export function DesktopDemoFrame({ view, title = 'Team View', tabs, actions, nav
             <Button variant="subtle" color="gray" size="compact-xs" leftSection={<Laptop size={14} />} onClick={() => setScreen('target')}>Target resolution</Button>
           )}
           <Button variant="subtle" color="gray" size="compact-xs" leftSection={<Maximize2 size={14} />} onClick={() => setScreen('full')}>Full screen</Button>
-          <Button variant="subtle" color="gray" size="compact-xs" leftSection={<RotateCcw size={14} />} onClick={onReset}>Reset demo</Button>
+          {resetButton}
         </Group>
       </Group>
       {!fullScreen && shell}
-      <Modal
-        opened={fullScreen}
-        onClose={() => setScreen('inline')}
-        fullScreen
-        title={`${view === 'location' ? 'Location View' : title}, ${target ? `${targetWidth}px wide` : 'desktop'}`}
-        padding={0}
-        classNames={{ body: classes.modalBody, header: classes.modalHeader }}
-      >
-        {fullScreen && shell}
-      </Modal>
+      {/* Full screen keeps the demo controls and Reset demo in its header, so you don't have to close it first */}
+      <Modal.Root opened={fullScreen} onClose={() => setScreen('inline')} fullScreen padding={0}>
+        <Modal.Overlay />
+        <Modal.Content>
+          <Modal.Header className={classes.modalHeader}>
+            <Modal.Title className={classes.modalTitle}>{`${view === 'location' ? 'Location View' : title}, ${target ? `${targetWidth}px wide` : 'desktop'}`}</Modal.Title>
+            <Group gap={4} wrap="nowrap" className={classes.modalControls}>
+              {controls}
+              {resetButton}
+            </Group>
+            <Modal.CloseButton />
+          </Modal.Header>
+          <Modal.Body className={classes.modalBody}>
+            {fullScreen && shell}
+          </Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
     </>
   )
 }

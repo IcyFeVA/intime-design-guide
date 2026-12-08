@@ -277,3 +277,13 @@
 .titleActions {
   margin-left: auto;
 }
+
+/* Demo controls and Reset demo in the full-screen header, before the close button */
+.modalTitle {
+  flex: 1;
+  min-width: 0;
+}
+
+.modalControls {
+  margin-right: var(--mantine-spacing-sm);
+}

@@ -13,6 +13,11 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
+    page: null,
+    summary: 'Full screen demos keep their demo controls: Reset demo and switches like Turn-based / All at once sit in the header, beside the close button.',
+  },
+  {
+    date: '2026-12-08',
     page: '/patterns/workforce-scheduling',
     summary: 'An assignment can show on the next or previous day while it stays on its own day, like the arrows in the current app.',
     changes: [
