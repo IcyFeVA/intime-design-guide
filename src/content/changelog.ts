@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
+    page: '/patterns/activity-view',
+    summary: 'An assignment at other times than its activity’s set times moves to a group of its own.',
+    changes: [
+      'Change Day patrol from 07:00–17:00 to 11:00–17:00 and the cell moves to a new “11:00–17:00 Day patrol” group below, with the same location. The grid selection follows it.',
+      'These groups show only while someone works those times, and have no needed places. The place left at the set times counts as understaffed.',
+      'Extra segments don’t move a cell: it keeps its first segment’s times, and the whole span shows on a second line.',
+    ],
+  },
+  {
+    date: '2026-12-08',
     page: '/patterns/workforce-scheduling',
     summary: 'An assignment can show on the next or previous day while it stays on its own day, like the arrows in the current app.',
     changes: [

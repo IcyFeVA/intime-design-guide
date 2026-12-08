@@ -37,7 +37,7 @@ export default function ActivityView() {
     <>
       <PageHeader />
 
-      <Section id="desktop" title="Desktop" description="Pick an activity or a folder of them in the toolbar. Each activity is a group with its set times, its locations, and a line per person or needed place.">
+      <Section id="desktop" title="Desktop" description="Pick an activity or a folder of them in the toolbar. Each activity is a group with its set times, its locations, and a line per person or needed place. Other times get a group of their own.">
         <div className="page-wide">
           <Preview flush title="Activity View, desktop">
             <WorkforceDemo view="activities" />
@@ -49,8 +49,9 @@ export default function ActivityView() {
         <Stack gap={6}>
           <Point lead="The Activity picker chooses what the grid shows.">It is the panel’s Activity list (without leave), under All: Activities, then Shifts with Administration, Supervision, Court and Patrol shifts. Pick a folder to see every activity in it (“Patrol shifts”), or one activity (“Day patrol”). Search finds an activity by code or name.</Point>
           <Point lead="Each activity is a group.">Its header gives the set times and the activity (“07:00–17:00 Day patrol PatD”), then its locations, assignments and scheduled hours. Click it to collapse the group; View › Collapse all closes every group.</Point>
+          <Point lead="Other times, another group.">Someone who works the activity at other times (Day patrol from 11:00 to 17:00) moves to a group of its own below the set times, “11:00–17:00 Day patrol”, with the same locations. It shows while anyone works those times, and has no needed places: their place at the set times opens up and counts as understaffed. Change the times back and the cell returns.</Point>
           <Point lead="Locations, then lines.">Each location shows its place in the location tree (“South Patrol › Sector C”) on its first line. A location has a line for each person it needs, or more when more people work there. People fill the lines in watch order, so each day reads top to bottom.</Point>
-          <Point lead="A cell is one person’s assignment.">It shows the person and the activity’s code (“B. Haddad PatD”). When the times differ from the activity’s set times, they get a second line (“PatD 07–18”). When the column is narrow, the code goes first and the name stays.</Point>
+          <Point lead="A cell is one person’s assignment.">It shows the person and the activity’s code (“B. Haddad PatD”). When extra segments make it longer than its group’s times, the whole span gets a second line (“PatD 07–18”). When the column is narrow, the code goes first and the name stays.</Point>
           <Point lead="Extra segments stay in the cell.">An assignment that runs into another activity (Day patrol, then an hour of Extra patrol) stays one cell under the activity it starts with. Its times show the whole span.</Point>
           <Point lead="Empty places.">An empty cell with a dashed outline is a place the location needs filled that day. Plain empty cells aren’t needed: extra lines, or days the location needs no one (Sector D’s night patrol from Monday to Thursday). Someone can still be assigned there. Under Staffed counts and lists the needed ones, by activity, location and day.</Point>
           <Point lead="Closed days.">A hatched cell is a day the location isn’t worked for that activity: no day patrol in Sector D at weekends, the office shut. It can’t be selected or assigned, and it doesn’t count as understaffed.</Point>
@@ -61,11 +62,11 @@ export default function ActivityView() {
 
       <Section id="assigning" title="Assigning someone" description="Click an empty cell, pick the person in the panel, then Assign.">
         <Stack gap={6}>
-          <Point lead="The panel starts with the place.">Its title names the activity and location, and the date says whether the place is needed. The new assignment has the activity, its set times and the location filled in.</Point>
+          <Point lead="The panel starts with the place.">Its title names the activity and location, and the date says whether the place is needed. The new assignment has the activity, the group’s times and the location filled in.</Point>
           <Point lead="Pick who works it">where the person’s name goes. The list puts people who are free first, then those who would get a warning (rest, hours cap, certification), with the reason beside each name. People who work another assignment then are listed apart, with what they work: picking them moves them, and that place opens up. People on leave or on an assignment set outside scheduling can’t be picked.</Point>
           <Point lead="Adjust before assigning.">Add segments, change the times or any field, as for a blank cell in Work Scheduling. Assign waits until someone is picked.</Point>
           <Point lead="After Assign">the person’s cell is selected and the panel shows their day, as for any filled cell. Undo takes it back.</Point>
-          <Point lead="Several empty cells at once.">Select them (Shift, Ctrl/⌘ or a drag), pick one person and Assign to N. Each place gets its own activity with the set times. Where the person works something else then, they’re moved from it. Places on days they’re on leave or locked are skipped, and the status line says which.</Point>
+          <Point lead="Several empty cells at once.">Select them (Shift, Ctrl/⌘ or a drag), pick one person and Assign to N. Each place gets its own activity at its group’s times. Where the person works something else then, they’re moved from it. Places on days they’re on leave or locked are skipped, and the status line says which.</Point>
         </Stack>
       </Section>
 

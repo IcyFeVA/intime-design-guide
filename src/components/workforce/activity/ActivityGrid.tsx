@@ -3,7 +3,7 @@ import { useElementSize, useMergedRef, useReducedMotion } from '@mantine/hooks'
 import { UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
 import ShiftChip from '../../schedule/ShiftChip'
-import { dayNumber, describeChip, formatFullDate, formatHeader, formatHours, formatWeekday, isPeriodStart, segmentHours } from '../../schedule/data'
+import { dayNumber, describeChip, formatFullDate, formatHeader, formatHours, formatWeekday, isPeriodStart } from '../../schedule/data'
 import {
   ACTIVITY_LABELS_WIDTH, DAY_MAX_WIDTH, SHOW_TAG_LABELS, cellViewFor, fitColumns, type CellLayout, type CellView, type ViewDensity,
 } from '../../../tokens/workforce'
@@ -26,7 +26,8 @@ export interface ActivityGridProps {
   selection: GridSelection
   view: ViewDensity
   today: number
-  onToggleGroup: (code: string) => void
+  /** Collapses or opens a group: its `ActivityGroup.id` */
+  onToggleGroup: (id: string) => void
   contextMenu?: GridMenuActions
   /** Find in schedule: this person's cells flash. Set it again (after null) to flash again. */
   found?: string | null
@@ -50,7 +51,7 @@ function CellText({ cell, cells, layout }: { cell: ActivityCell; cells: CellView
       </span>
     )
   }
-  // Its own times matter more than the code: they get a line of their own
+  // Extra segments make it longer than its group's times: they get a line of their own, before the code
   if (cell.custom) {
     return (
       <span className={classes.text} data-lines="2">
@@ -148,7 +149,8 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
 })
 
 /**
- * Activity View's grid: for the picked kind of work, each activity (with its set times) as a collapsible group,
+ * Activity View's grid: for the picked kind of work, each activity at its set times (then at any other times someone
+ * works it) as a collapsible group,
  * its locations, and a line per person or needed place. Empty cells are places to assign someone to. Selecting works
  * as in Work Scheduling (see `useGridSelection`); the selected person's other cells get a dashed outline.
  */
@@ -184,8 +186,7 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
   const renderRow = (row: ActivityRow) => {
     switch (row.kind) {
       case 'group': {
-        const set = segmentHours({ code: row.code })
-        const time = formatHours(set.start, set.end)
+        const time = formatHours(row.start, row.end)
         return (
           <div role="row" className={workforce.row} key={row.key}>
             <div role="rowheader" className={classes.group} style={{ gridColumn: `span ${days.length + 2}` }}>
@@ -196,7 +197,7 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
                 {...esc}
                 tabIndex={selection.isTabStop(row.key, null) ? 0 : -1}
                 aria-expanded={row.expanded}
-                onClick={() => onToggleGroup(row.code)}
+                onClick={() => onToggleGroup(row.id)}
               >
                 <ChevronDown size={16} strokeWidth={2} className={workforce.chevron} data-collapsed={!row.expanded || undefined} aria-hidden="true" />
                 <span className={`${classes.groupTime} tabular`}>{time}</span>

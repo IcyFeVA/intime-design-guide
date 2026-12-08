@@ -612,6 +612,8 @@ Built without asking:
 - `ShiftChip` takes `content` (replaces the codes, keeps fill and tags). Cell text wraps out of sight so the code drops before the name is shortened. Tagged cells keep text at the top with room on the right for tags.
 - `fitColumns` takes the label width (Activity + Location = `ACTIVITY_LABELS_WIDTH`).
 
+**Other times, another group** (2026-12-08, user, from the current app's screenshots): an assignment whose first working segment isn't at the activity's set times moves to a group of its own below the set-times one ("11:00–16:00 Extra patrol"), same activity and location. Built: `ActivityGroup` (`id` = code, or `code@start-end`), groups sorted by start then end after the set one, no staffing target (needs 0; closed days still apply), shown only while someone works them; collapse and Collapse all use group ids; an empty cell there assigns at that group's times (`ActivitySlot.start/end`). Without asking: grouped by the first working segment's times, not the block's span, so extra segments (overtime after a shift) keep the cell in place and still show the span on a second line.
+
 Not yet (Later): copy/paste and copy mode in Activity View; adding a line when a location is full every day; editing staffing targets; Sort; open shifts and posts tied to empty places (Post this shift from an empty cell).
 
 ## Show on another day (2026-12-08, user, from the current app's offset arrows)
@@ -652,6 +654,7 @@ shift stays on its day. Built as items in the root segment's ⋯ menu: Show on p
 ## Open questions (ask the user when relevant)
 - Show on another day (2026-12-08): more than one day either way? Should it also be in the grid's right-click menu, or a keyboard shortcut? Should the own day's empty cell hint where the assignment shows?
 - Activity View (2026-12-03): real staffing targets per activity and location, and do they come from the activity setup? Should moving a busy person warn first, or offer to fill the place they leave?
+- Activity View other-times groups (2026-12-08): should someone at other times count toward the set group's staffing (11:00–17:00 still covers part of 07:00–17:00)? Group by the first segment's times or the whole block's span?
 - Assign (2026-11-30): should leaving blank cells with an unsaved draft ask first? Should Leave be hidden (not disabled) on open shifts, like Assign? Should Assign require Customer, Unit etc. before it saves?
 
 - Overnight overlap (proposal, 2026-11-26): some supervisors want a graveyard shift (22:00–08:00) to show on the day with most of its hours. The demo instead keeps it on its start day and adds a tip over the next day's cell (switch in the demo bar, 3 examples in the Night watch). Do stakeholders accept it? If yes: make it the default and drop the switch; decide whether the panel and Day view say "+1" too.
