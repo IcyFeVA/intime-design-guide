@@ -5,7 +5,7 @@ import { flattenDay, HEADER_ROW, type PanelContent, type PanelItem } from '../mo
 import { dayWarnings } from '../warnings'
 import { segmentDetails } from '../panel/options'
 import type { CellRef } from '../useGridSelection'
-import { isClosed, needAt, staffingTargets } from './activities'
+import { demandAt, isClosed, needAt, staffingTargets } from './activities'
 
 /* ------------------------------------------------------------------ */
 /* Activity View's grid: activities and times (groups) › locations › lines */
@@ -27,11 +27,9 @@ export interface ActivityCell {
   hours: number
   /** The activity (its first working segment's code) */
   code: string
-  /** Its first working segment's times: the group it shows in */
-  times: { start: number; end: number }
   /** Start and end of its working segments */
   span: { start: number; end: number }
-  /** Extra segments make it longer than its group's times */
+  /** Its times aren't its group's: other times on a day with no demand, or extra segments making it longer */
   custom: boolean
   /** The day's warnings about it, joined */
   warning: string | null
@@ -44,7 +42,7 @@ export interface ActivityGroup {
   code: string
   start: number
   end: number
-  /** Not the activity's set times: no staffing target, shows only while someone works it */
+  /** Not the activity's set times (someone works it at others on a day with demand): no staffing target or demand, shows only while someone works it */
   custom: boolean
 }
 
@@ -62,7 +60,13 @@ export type ActivityRow =
     /** Per day: the location is closed for the activity, so an empty cell is disabled */
     closed: boolean[]
   } & ActivityGroup)
-  | { kind: 'total'; key: string; code: string; hours: number[] }
+  | {
+    kind: 'total'; key: string; code: string
+    /** Per day, the hours worked */
+    hours: number[]
+    /** Per day, the hours the activity needs worked (`demandAt`): 0 for none, always for other times */
+    demand: number[]
+  }
 
 /** A location and day with fewer people than it needs */
 export interface ActivityAlert {
@@ -111,9 +115,13 @@ export interface ActivityModelInput {
 }
 
 const slotKey = (group: string, location: string, line: number) => `as:${group}:${location}:${line}`
-const groupId = (code: string, start: number, end: number) => {
+/**
+ * The group an assignment shows in: its activity at the set times, or (on a day the activity has demand) at the times
+ * of its first working segment, out of the demand. With no demand that day it stays put and shows its own times.
+ */
+const groupId = (code: string, day: number, start: number, end: number) => {
   const set = shiftCodeMap[code]
-  return start === set.start && end === set.end ? code : `${code}@${start}-${end}`
+  return (start === set.start && end === set.end) || demandAt(code, day) === 0 ? code : `${code}@${start}-${end}`
 }
 const isLeaveCode = (code: string) => shiftCodeMap[code]?.kind === 'leave'
 export const NO_LOCATION = 'No location'
@@ -121,8 +129,9 @@ export const NO_LOCATION = 'No location'
 /**
  * Each person's assignments, by activity, times and location, for `codes`. An assignment (a block of touching segments, one grid
  * cell in Work Scheduling) belongs to the activity, times and location of its first working segment; segments added to it
- * show in the same cell. Each activity's set times come first; other times someone works it at get a group of their own
- * below it, with no staffing target, while anyone works them. Leave alone (no activity) isn't an assignment. Locations with a staffing target always show, with as
+ * show in the same cell. Each activity's set times come first. On days the activity has demand (`demandAt`), other times
+ * someone works it at take the assignment out of the demand, to a group of their own below it, with no staffing target or
+ * demand, while anyone works them; on days without demand it stays and shows its times. Leave alone (no activity) isn't an assignment. Locations with a staffing target always show, with as
  * many lines as they need, or more when more people are there. People fill the lines in watch order. On days a
  * location is closed for the activity, its empty cells are disabled.
  */
@@ -157,11 +166,12 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
         if (!base || !found.has(base.segment.code)) return
         const code = base.segment.code
         const times = segmentHours(base.segment)
-        const group = groupId(code, times.start, times.end)
+        const group = groupId(code, day, times.start, times.end)
         if (group !== code && !found.has(group)) {
           found.set(group, new Map())
           others.set(code, (others.get(code) ?? new Map()).set(group, { id: group, code, start: times.start, end: times.end, custom: true }))
         }
+        const shownTimes = group === code ? shiftCodeMap[code] : times
         const byLocation = found.get(group)!
         const unit = chip.outOfUnit ? chip.unit ?? watch.unit : watch.unit
         const location = segmentDetails(base.segment, unit, `${dayKey(member.id, day)}:${base.segment.id}`).location ?? NO_LOCATION
@@ -188,9 +198,8 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
           shown: leave ? onLeaveChip(chip, leave) : chip,
           hours,
           code,
-          times,
           span: { start, end },
-          custom: start !== times.start || end !== times.end,
+          custom: start !== shownTimes.start || end !== shownTimes.end,
           warning: titles.length ? titles.join('; ') : null,
         })
       })
@@ -245,7 +254,7 @@ export function buildActivityModel({ watches, days, codes, collapsed }: Activity
       }
     }
     if (expanded) {
-      rows.push({ kind: 'total', key: `at:${id}`, code, hours: hoursByDay })
+      rows.push({ kind: 'total', key: `at:${id}`, code, hours: hoursByDay, demand: days.map((day) => (group.custom ? 0 : demandAt(code, day))) })
     }
   }
 

@@ -61,7 +61,12 @@
 }
 
 .groupMeta {
+  font-size: 14px;
+  min-width: 0;
+  margin-inline-start: auto;
+  padding-inline: 12px 4px;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--text-dimmed);
 }
@@ -145,6 +150,16 @@
 
 .total[data-boundary] {
   box-shadow: inset 2px 0 0 var(--schedule-boundary);
+}
+
+/* Fewer hours than the demand: the worked hours turn red */
+.total[data-short] {
+  color: var(--text-error-default);
+}
+
+.demand {
+  white-space: pre;
+  color: var(--text-dimmed);
 }
 
 /* ---------- Cells ---------- */

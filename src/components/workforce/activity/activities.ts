@@ -57,16 +57,17 @@ export const activityLabel = (code: string) => shiftCodeMap[code]?.label ?? code
  * Activities without targets (training, court…) show their assignments only.
  */
 export type Need = number | null
+const sectors = ['Sector A', 'Sector B', 'Sector C', 'Sector D']
 const every = (need: number): Need[] => [need, need, need, need, need, need, need]
 const weekdays = (need: number, weekend: 0 | null = 0): Need[] => [need, need, need, need, need, weekend, weekend]
 export const staffingTargets: Record<string, { location: string; need: Need[] }[]> = {
-  // Sector D (the park) has no day patrol at weekends; Sector B is short-handed on purpose at weekends
-  PatD: [{ location: 'Sector A', need: every(1) }, { location: 'Sector B', need: [1, 1, 1, 1, 1, 0, 0] }, { location: 'Sector C', need: every(1) }, { location: 'Sector D', need: weekdays(1, null) }],
-  // Sector C needs no one on Sundays
-  PatS: [{ location: 'Sector A', need: every(1) }, { location: 'Sector B', need: every(1) }, { location: 'Sector C', need: [1, 1, 1, 1, 1, 1, 0] }, { location: 'Sector D', need: every(1) }],
-  // Sector B is covered by the neighboring precinct on Monday and Tuesday nights; Sector D needs someone Friday to Sunday only
-  PatN: [{ location: 'Sector A', need: every(1) }, { location: 'Sector B', need: [null, null, 1, 1, 1, 1, 1] }, { location: 'Sector C', need: every(1) }, { location: 'Sector D', need: [0, 0, 0, 0, 1, 1, 1] }],
-  SupD: [{ location: 'Station house', need: weekdays(1) }],
+  // Sector D (the park) has no day patrol at weekends, Sector B none on Sundays and is short-handed on purpose on Saturdays
+  PatD: [{ location: 'Sector A', need: every(1) }, { location: 'Sector B', need: [1, 1, 1, 1, 1, 0, null] }, { location: 'Sector C', need: every(1) }, { location: 'Sector D', need: weekdays(1, null) }],
+  // Sector D has no swing patrol on Mondays and Tuesdays; Sector C none on Sundays
+  PatS: [{ location: 'Sector A', need: every(1) }, { location: 'Sector B', need: every(1) }, { location: 'Sector C', need: [1, 1, 1, 1, 1, 1, null] }, { location: 'Sector D', need: [null, null, 1, 1, 1, 1, 1] }],
+  // Sector B is covered by the neighboring precinct on Monday and Tuesday nights; Sector D is patrolled at night from Friday to Sunday only
+  PatN: [{ location: 'Sector A', need: every(1) }, { location: 'Sector B', need: [null, null, 1, 1, 1, 1, 1] }, { location: 'Sector C', need: every(1) }, { location: 'Sector D', need: [null, null, null, null, 1, 1, 1] }],
+  SupD: [{ location: 'Station house', need: weekdays(1, null) }],
   SupS: [{ location: 'Station house', need: every(1) }],
   SupN: [{ location: 'Station house', need: every(1) }],
   OnC: [{ location: 'Station house', need: every(1) }],
@@ -74,16 +75,42 @@ export const staffingTargets: Record<string, { location: string; need: Need[] }[
   Office: [{ location: 'Station house', need: weekdays(1, null) }],
 }
 
+/**
+ * For now, an activity's demand: the hours it needs worked each day, Monday to Sunday, shown in its Total hours row.
+ * 0 (or no entry): no demand that day. Its locations need no one then (no needed places, nothing understaffed), and an
+ * assignment changed to other times stays where it is. On days with demand, other times move it out of the demand, to
+ * a group of its own.
+ */
+export const demandHours: Record<string, number[]> = {
+  // About what the day watch works: busier toward the weekend
+  PatD: [40, 50, 50, 60, 60, 60, 60],
+  PatS: [30, 40, 40, 40, 50, 50, 50],
+  // No demand set on weeknights: only from Friday to Sunday, four sectors at 5 hours
+  PatN: [0, 0, 0, 0, 20, 20, 20],
+  SupD: [10, 10, 10, 10, 10, 0, 0],
+  SupS: [10, 10, 10, 10, 10, 10, 10],
+  // Night supervision, on call, office duty, training and court have no demand
+}
+
+/** The hours an activity needs worked on a day: 0 for none */
+export const demandAt = (code: string, day: number) => demandHours[code]?.[weekdayIndex(day)] ?? 0
+
 const targetAt = (code: string, location: string, day: number): Need => {
   const target = staffingTargets[code]?.find((item) => item.location === location)
   return target ? target.need[weekdayIndex(day)] : 0
 }
 
-/** People a location needs for an activity on a day (0 when closed) */
-export const needAt = (code: string, location: string, day: number) => targetAt(code, location, day) ?? 0
+/** People a location needs for an activity on a day: 0 when closed, or when the activity has no demand that day */
+export const needAt = (code: string, location: string, day: number) => (demandAt(code, day) > 0 ? targetAt(code, location, day) ?? 0 : 0)
 
 /** The location is closed for the activity that day: no one works it, and its empty cells are disabled */
 export const isClosed = (code: string, location: string, day: number) => targetAt(code, location, day) === null
+
+/** Sectors to spread an activity's people over on a day: the ones that need someone, else (no demand) the open ones */
+const placesFor = (code: string, day: number) => {
+  const needed = sectors.filter((sector) => needAt(code, sector, day) > 0)
+  return needed.length ? needed : sectors.filter((sector) => !isClosed(code, sector, day))
+}
 
 /** Where a location sits in the location tree, for its label: "South Patrol › Sector C" (the place and its parent) */
 export function locationPath(name: string): string {
@@ -142,8 +169,6 @@ function otherActivity(member: WorkforceMember, day: number): { code: string; lo
   return null
 }
 
-const sectors = ['Sector A', 'Sector B', 'Sector C', 'Sector D']
-
 /**
  * Assignments the spread below leaves alone (overtime, out of unit…) keep their mock location. One that would land in
  * a sector closed that day moves to one that needs someone, so closed days stay empty. Same seed as the grid's.
@@ -157,7 +182,7 @@ function avoidClosed(member: WorkforceMember, day: number, chips: Chip[]): Chip[
       const seed = `${dayKey(member.id, day)}:${segment.id ?? `s${block}.${index}`}`
       const location = locationOf(activityOf(segment.code), seed)
       if (!location || !isClosed(segment.code, location, day)) return segment
-      const open = sectors.filter((sector) => needAt(segment.code, sector, day) > 0)
+      const open = placesFor(segment.code, day)
       const home = findWatch(member.watch).unit
       moved = true
       return { ...segment, details: segmentDetails(segment, chip.outOfUnit ? chip.unit ?? home : home, seed, open[(block + index + day) % open.length]) }
@@ -187,7 +212,7 @@ function arrange(member: WorkforceMember, day: number, chips: Chip[]): Chip[] | 
   const colleagues = findWatch(member.watch).members
   const turn = colleagues.slice(0, colleagues.indexOf(member))
     .filter((colleague) => !otherActivity(colleague, day) && colleague.chips(day).some((chip) => plain(chip, base))).length
-  // Only the sectors that need someone that day: the others stay empty
-  const open = sectors.filter((sector) => needAt(base, sector, day) > 0)
+  // Only the sectors that need someone that day (on days with no demand, the open ones): the others stay empty
+  const open = placesFor(base, day)
   return swap(chips, member, base, open[(turn + day) % open.length])
 }

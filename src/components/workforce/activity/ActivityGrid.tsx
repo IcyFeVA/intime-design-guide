@@ -51,7 +51,7 @@ function CellText({ cell, cells, layout }: { cell: ActivityCell; cells: CellView
       </span>
     )
   }
-  // Extra segments make it longer than its group's times: they get a line of their own, before the code
+  // Other times than its group's (no demand that day, or extra segments): they get a line of their own, before the code
   if (cell.custom) {
     return (
       <span className={classes.text} data-lines="2">
@@ -197,16 +197,18 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
                 {...esc}
                 tabIndex={selection.isTabStop(row.key, null) ? 0 : -1}
                 aria-expanded={row.expanded}
+                aria-describedby={`${row.key}-meta`}
                 onClick={() => onToggleGroup(row.id)}
               >
                 <ChevronDown size={16} strokeWidth={2} className={workforce.chevron} data-collapsed={!row.expanded || undefined} aria-hidden="true" />
                 <span className={`${classes.groupTime} tabular`}>{time}</span>
                 <span className={classes.groupName}>{activityLabel(row.code)}</span>
                 <span className={classes.groupCode}>{row.code}</span>
-                <span className={classes.groupMeta}>
-                  · {row.locations} {row.locations === 1 ? 'location' : 'locations'} · {row.assignments} {row.assignments === 1 ? 'assignment' : 'assignments'} · <span className="tabular">{row.hours.toFixed(1)}h</span> scheduled
-                </span>
               </UnstyledButton>
+              {/* The counts sit at the row's right end, over the days */}
+              <span id={`${row.key}-meta`} className={classes.groupMeta}>
+                {row.locations} {row.locations === 1 ? 'location' : 'locations'} · {row.assignments} {row.assignments === 1 ? 'assignment' : 'assignments'} · <span className="tabular">{row.hours.toFixed(1)}h</span> scheduled
+              </span>
             </div>
           </div>
         )
@@ -216,13 +218,24 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
         return (
           <div role="row" className={workforce.row} key={row.key}>
             <div role="rowheader" className={classes.totalLabel} style={{ gridColumn: 'span 2' }}>
-              Total hours<VisuallyHidden>, {activityLabel(row.code)}</VisuallyHidden>
+              Total hours / demand<VisuallyHidden>, {activityLabel(row.code)}</VisuallyHidden>
             </div>
-            {row.hours.map((hours, index) => (
-              <div role="gridcell" className={`${classes.total} tabular`} data-boundary={(index > 0 && isPeriodStart(days[index])) || undefined} key={days[index]}>
-                {hours.toFixed(mini ? 0 : 1)}
-              </div>
-            ))}
+            {row.hours.map((hours, index) => {
+              const demand = row.demand[index]
+              return (
+                <div
+                  role="gridcell"
+                  className={`${classes.total} tabular`}
+                  data-boundary={(index > 0 && isPeriodStart(days[index])) || undefined}
+                  data-short={(demand > 0 && hours < demand) || undefined}
+                  aria-label={demand > 0 ? `${formatFullDate(days[index])}: ${hours.toFixed(1)} of ${demand} hours` : `${formatFullDate(days[index])}: ${hours.toFixed(1)} hours, no demand`}
+                  key={days[index]}
+                >
+                  {hours.toFixed(mini ? 0 : 1)}
+                  {demand > 0 ? <span className={classes.demand}>{mini ? '/' : ' / '}{demand}</span> : null}
+                </div>
+              )
+            })}
           </div>
         )
 
