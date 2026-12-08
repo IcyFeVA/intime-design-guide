@@ -72,6 +72,8 @@ interface StatusButtonsProps {
   unit?: string
   /** Requests waiting for a decision, shown on the Approvals button */
   approvals: number
+  /** Shifts posted in the demo (e.g. from Post in the leave form), added to the Posts count */
+  newPosts?: number
   /** Tooltip on the Approvals button, e.g. whose requests it counts (Employee View) */
   approvalsTooltip?: string
   /** Opens Approvals on top of the schedule */
@@ -83,7 +85,7 @@ interface StatusButtonsProps {
 }
 
 /** Understaffed (with `underAlerts`), Approvals, Posts and Mandate: the right end of the toolbar in Work Scheduling and Employee View. */
-export function StatusButtons({ underAlerts, alerts, unit, approvals, approvalsTooltip, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
+export function StatusButtons({ underAlerts, alerts, unit, approvals, newPosts = 0, approvalsTooltip, onApprovals, approvalsRef, onPreview }: StatusButtonsProps) {
   const labelled = (label: string, Icon: typeof Search, count?: ReactNode, onClick = () => onPreview(label), ref?: Ref<HTMLButtonElement>) => (
     <Button
       ref={ref}
@@ -125,7 +127,7 @@ export function StatusButtons({ underAlerts, alerts, unit, approvals, approvalsT
       <div className={classes.spacer} />
       {understaffed}
       {counted('Approvals', Inbox, approvals, 'red', onApprovals, approvalsRef, approvalsTooltip)}
-      {counted('Posts', Megaphone, postedShifts.length)}
+      {counted('Posts', Megaphone, postedShifts.length + newPosts)}
       {labelled('Mandate', UserRoundPlus)}
     </>
   )

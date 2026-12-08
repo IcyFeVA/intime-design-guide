@@ -172,6 +172,8 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     return employeeModel.days.flatMap((day, index) => lines.filter((row) => row.line === 0 || row.cells[index] !== null).map((row) => ({ row: row.key, day })))
   }, [employeeModel])
   const activeModel = onEmployees ? employeeModel : model
+  /** Shifts posted in the demo (Post in the leave form) that are still open: added to the Posts count */
+  const newPosts = [...schedule.edits.open.values()].filter((edit) => edit.created && !edit.deleted).length
 
   // Activities: each person's assignments by activity and location, for the picked kind of work
   const activityCodes = useMemo(() => codesUnder(activityType), [activityType])
@@ -603,6 +605,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
             description: `Places below the minimum for ${activityName}, by activity and location`,
           }}
           approvals={pendingApprovals}
+          newPosts={newPosts}
           onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
           approvalsRef={approvalsButton}
           onPreview={preview}
@@ -614,6 +617,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           employee={employee}
           onEmployee={(id) => { setEmployee(id); calendarSelection.reset(); setHint(null) }}
           approvals={pendingApprovals}
+          newPosts={newPosts}
           approvalsTooltip={`${pendingApprovals || 'No'} ${pendingApprovals === 1 ? 'request' : 'requests'} from ${employeeName} waiting for a decision`}
           onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
           approvalsRef={approvalsButton}
@@ -630,6 +634,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           onTeam={(key) => key !== 'patrol' && setHint(`Preview only: the demo has data for Patrol only, not ${findUnit(key)?.label}.`)}
           underAlerts={placeholder ? [] : model.underAlerts}
           approvals={pendingApprovals}
+          newPosts={newPosts}
           onApprovals={() => { setApprovalsOpen(true); setHint(null) }}
           approvalsRef={approvalsButton}
           onPreview={preview}

@@ -112,7 +112,11 @@ export function withReminder<T extends WorkforceSegment>(segment: T, reminder?: 
 }
 
 /** Changes to an open shift. `deleted` takes it off the schedule. */
-export type OpenShiftEdit = Partial<Pick<OpenShift, 'code' | 'start' | 'end' | 'details' | 'filled' | 'attachments' | 'branch'>> & { deleted?: boolean }
+export type OpenShiftEdit = Partial<Pick<OpenShift, 'code' | 'start' | 'end' | 'details' | 'filled' | 'attachments' | 'branch'>> & {
+  deleted?: boolean
+  /** A shift posted in the demo (e.g. a leave's working hours, from Post in the leave form). It joins its day's open shifts. */
+  created?: OpenShift
+}
 
 /** Everything changed in the demo. A person's day is replaced as a whole (`memberId@day` → its cells). */
 export interface ScheduleEdits {
@@ -340,7 +344,7 @@ export function ownSpans(segments: Segment[]): Span[][] {
 export const spanHours = (spans: Span[]) => spans.reduce((sum, span) => sum + span.end - span.start, 0)
 
 /** `spans` without the hours of any of `off` */
-const minus = (spans: Span[], off: Span[]) => off.reduce<Span[]>((parts, cut) => parts.flatMap((part) => subtract(part, cut)), spans)
+export const minus = (spans: Span[], off: Span[]) => off.reduce<Span[]>((parts, cut) => parts.flatMap((part) => subtract(part, cut)), spans)
 
 /**
  * Leave for the whole day (00:00–24:00). It takes precedence over every activity that day: it goes first in the day's
@@ -587,13 +591,15 @@ const openCache = new Map<number, OpenShift[]>()
 
 /** 0–2 open or live shifts a day. Tue, Jun 2 has three: the open Swing Patrol shift from the Figma frame, a live Day Patrol and an open Night Patrol. */
 export function openShifts(day: number, edits?: ReadonlyMap<string, OpenShiftEdit>): OpenShift[] {
-  const shifts = baseOpenShifts(day)
-  if (!edits?.size) return shifts
-  return shifts.flatMap((shift) => {
+  const base = baseOpenShifts(day)
+  if (!edits?.size) return base
+  const created = [...edits.values()].flatMap((edit) => (edit.created?.day === day ? [edit.created] : []))
+  return [...base, ...created].flatMap((shift) => {
     const edit = edits.get(shift.id)
     if (!edit) return [shift]
     const { deleted, ...patch } = edit
     const next = { ...shift, ...patch }
+    delete next.created
     return deleted || stillNeeded(next) <= 0 ? [] : [next]
   })
 }

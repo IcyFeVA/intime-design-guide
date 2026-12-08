@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 /** Newest first. Add an entry whenever a Figma frame updates a page or token. */
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-08',
+    page: '/patterns/workforce-scheduling',
+    summary: 'The leave form has a Post button: it adds the leave and posts the hours the person will be away as a live shift for sign-up.',
+    changes: [
+      'One live post per stretch of work the leave takes, with the assignment’s activity and location. Hours already on leave and locked assignments aren’t posted.',
+      'The post shows in the open shifts row and adds to the Posts count. Undo removes the leave and the post together.',
+      'Post is unavailable, with a tooltip saying why, when the leave takes no working hours.',
+    ],
+  },
+  {
     date: '2026-12-07',
     page: '/patterns/activity-view',
     summary: 'The panel’s Activity list no longer offers FTO (Field training officer); training officers and trainees both work FT.',

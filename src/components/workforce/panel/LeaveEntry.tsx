@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Button, Group, SegmentedControl, Select, SimpleGrid, Text } from '@mantine/core'
+import { Button, Group, SegmentedControl, Select, SimpleGrid, Text, Tooltip } from '@mantine/core'
 import { formatDuration, formatHour } from '../../schedule/data'
 import { leaveOptions } from './options'
 import { normalizeEnd, parseTime, timeValue } from './format'
@@ -24,15 +24,18 @@ export function LeaveTypeField({ code, onCode, label = 'Leave type' }: { code: s
 /**
  * Inline leave entry, opened by the footer's Leave button. Part of the day starts on the selected assignment's
  * times and goes inside it (a partial leave); All day goes first in the day, and the day's assignments stay, on leave.
+ * With `postsFor`, Post adds the leave and posts the working hours it takes, so someone can sign up to cover them.
  */
-export function LeaveEntry({ span, replaces, onAdd, onCancel, defaultCode = 'Sick', defaultAllDay = !replaces, title = 'Add leave' }: {
+export function LeaveEntry({ span, replaces, onAdd, onCancel, postsFor, defaultCode = 'Sick', defaultAllDay = !replaces, title = 'Add leave' }: {
   /** Where part-of-the-day leave starts: the selected assignment, or the watch's hours on an empty day */
   span: { start: number; end: number }
   /** What All day takes precedence over ("PatD 08:00–16:00"), or null when the day has nothing on it */
   replaces: string | null
-  /** Save the leave. Returns an error to show, or null when saved. */
-  onAdd: (leave: LeaveRequest) => string | null
+  /** Save the leave (and, with `post`, post what it takes). Returns an error to show, or null when saved. */
+  onAdd: (leave: LeaveRequest, post: boolean) => string | null
   onCancel: () => void
+  /** What Post would put up for sign-up for this leave ("PatD 08:00–16:00"); empty: nothing to cover. Missing: no Post button. */
+  postsFor?: (leave: LeaveRequest) => string[]
   defaultCode?: string
   /** Starts on All day. Default: when the day has nothing to replace. */
   defaultAllDay?: boolean
@@ -55,11 +58,16 @@ export function LeaveEntry({ span, replaces, onAdd, onCancel, defaultCode = 'Sic
   const to = parseTime(end)
   const hours = from !== null && to !== null && from !== to ? normalizeEnd(from, to) - from : null
 
-  const add = () => {
-    if (allDay) return setError(onAdd({ code, allDay: true }))
+  /** The leave as typed, or null while its times aren't valid */
+  const request: LeaveRequest | null = allDay
+    ? { code, allDay: true }
+    : from !== null && to !== null && from !== to ? { code, allDay: false, start: from, end: normalizeEnd(from, to) } : null
+  const posts = request && postsFor ? postsFor(request) : []
+
+  const add = (post = false) => {
+    if (request) return setError(onAdd(request, post))
     if (from === null || to === null) return setError('Type times like 0800, 830 or 17:30')
-    if (from === to) return setError(`Starts and ends at ${formatHour(from)}`)
-    setError(onAdd({ code, allDay: false, start: from, end: normalizeEnd(from, to) }))
+    setError(`Starts and ends at ${formatHour(from)}`)
   }
 
   return (
@@ -101,7 +109,24 @@ export function LeaveEntry({ span, replaces, onAdd, onCancel, defaultCode = 'Sic
       {error && <Text size="xs" mt={6} c="var(--text-error-default)" role="alert">{error}. Not saved.</Text>}
       <Group gap={8} mt={12} justify="flex-end">
         <Button variant="default" size="xs" onClick={onCancel}>Cancel</Button>
-        <Button color="intime" size="xs" onClick={add}>Add leave</Button>
+        {postsFor && (
+          <Tooltip
+            label={posts.length ? `Add the leave and post ${posts.join(' and ')} for sign-up` : 'This leave takes no working hours, so there’s nothing to post'}
+            multiline
+            maw={260}
+          >
+            <Button
+              variant="default"
+              size="xs"
+              data-disabled={!posts.length || undefined}
+              aria-disabled={!posts.length}
+              onClick={() => posts.length && add(true)}
+            >
+              Post
+            </Button>
+          </Tooltip>
+        )}
+        <Button color="intime" size="xs" onClick={() => add()}>Add leave</Button>
       </Group>
     </div>
   )

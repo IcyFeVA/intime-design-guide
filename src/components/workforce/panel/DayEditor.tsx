@@ -24,6 +24,7 @@ import { AttachmentsHint, AttachmentsTab } from './AttachmentsTab'
 import { attachmentCount, attachmentsOf, EMPTY_DAY_KINDS, type Attachments } from '../attachments'
 import { describeReminder, type ReminderValue } from '../../calendar/reminders'
 import { ReminderModal } from './ReminderModal'
+import { leavePosts, leavePostShifts } from './leavePost'
 import classes from '../WorkforcePanel.module.css'
 
 type DayItem = Extract<PanelItem, { kind: 'day' }>
@@ -89,12 +90,12 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
 
   const selected = items.find((entry) => entry.segment.id === selectedId)?.segment ?? items[0]?.segment ?? null
 
-  /** Regroup and save. Returns an error and saves nothing when segments clash. */
-  const save = (next: DaySegment[]): string | null => {
+  /** Regroup and save, with `extra` in the same commit (one undo step). Returns an error and saves nothing when segments clash. */
+  const save = (next: DaySegment[], extra: Omit<EditCommit, 'days'> = {}): string | null => {
     const result = regroupDay(item.blocks, next)
     if (result.error) return result.error
     setNote(null)
-    onEdit({ days: [[key, result.chips]] })
+    onEdit({ ...extra, days: [[key, result.chips]] })
     return null
   }
 
@@ -288,15 +289,23 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
    * Part of the day nests in the assignment it overlaps. All day goes first in the day's first assignment (no new
    * line); the day's assignments stay, on leave (leave takes precedence, as on Day Details).
    */
-  const addLeave = (leave: LeaveRequest): string | null => {
+  const addLeave = (leave: LeaveRequest, post: boolean): string | null => {
     const id = newId('l')
     const segment: PanelSegment = leave.allDay ? { id, code: leave.code, start: 0, end: 24 } : { id, code: leave.code, start: leave.start, end: leave.end }
-    const error = save([...items, { segment, from: item.blocks.length }])
+    const shifts = post ? leavePostShifts(leavePosts(item.blocks, leave, watch.unit, key), day, watch.id, () => newId(`post-${day}-`)) : []
+    const error = save([...items, { segment, from: item.blocks.length }], { open: shifts.map((shift) => [shift.id, { created: shift }]) })
     if (error) return error
     selectSegment(id)
     setLeaveOpen(false)
+    if (shifts.length) {
+      const posted = shifts.map((shift) => `${shift.code} ${formatSpan(shift.start, shift.end)}`).join(' and ')
+      onStatus(`Added ${leave.code} for ${shortName(member)}, ${formatHeader(day)}, and posted ${posted} as a live shift for sign-up. Undo reverts both.`)
+    }
     return null
   }
+  /** What Post would post for a leave: the working hours it takes, if any. Not on a blank day: there's nothing to cover. */
+  const postsFor = blank ? undefined : (leave: LeaveRequest) =>
+    leavePosts(item.blocks, leave, watch.unit, key).map((post) => `${post.code} ${formatSpan(post.start, post.end)}`)
 
   /** Copy to other cells: copy mode with the selected assignment */
   const startCopy = () => {
@@ -381,7 +390,7 @@ export function DayEditor({ item, defaultActivity = null, onActivity, onEdit, on
             <SegmentActions blocks={blocks} selectedId={selected?.id ?? null} onAdd={addSegment} onReorder={handlers.onReorder!} readOnly={readOnly} />
           </Stack>
           {leaveOpen
-            ? <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} />
+            ? <LeaveEntry span={leaveSpan} replaces={replaces} onAdd={addLeave} onCancel={() => setLeaveOpen(false)} postsFor={postsFor} />
             : form}
         </>
       )}
