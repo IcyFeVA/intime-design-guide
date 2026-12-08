@@ -13,6 +13,14 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
+    page: null,
+    summary: 'The details panel’s employee list has a search box: type part of a name or rank to filter it, then Enter picks the first match.',
+    changes: [
+      'Same list in Activity View, Work Scheduling and Employee View, with its groups (Available, With warnings…) and the reason beside each name.',
+    ],
+  },
+  {
+    date: '2026-12-08',
     page: '/patterns/activity-view',
     summary: 'Activities have a demand, and only assignments on days with demand move to another group when their times change.',
     changes: [

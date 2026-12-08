@@ -114,13 +114,55 @@
 }
 
 .employee {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
+  height: 36px;
+  padding-inline: 2px 6px;
+  border-radius: var(--mantine-radius-sm);
+  transition: background-color 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.employeeInput {
+.employee:not([data-read-only]):hover {
+  background: var(--background-default-hover);
+}
+
+.employee[data-read-only] {
+  cursor: default;
+}
+
+.employeeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 15px;
   font-weight: 500;
+  color: var(--text-default);
+}
+
+.employeeName[data-placeholder] {
+  font-weight: 400;
+  color: var(--text-placeholder);
+}
+
+.employeeOption {
+  flex: none;
+  white-space: nowrap;
+}
+
+.employeeChevron {
+  flex: none;
+  color: var(--text-dimmed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employee {
+    transition: none;
+  }
 }
 
 /* Hours popover */

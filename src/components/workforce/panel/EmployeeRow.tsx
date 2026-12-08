@@ -1,14 +1,129 @@
-import { useState } from 'react'
-import { ActionIcon, Avatar, Button, Group, HoverCard, Menu, Select, Text, Tooltip } from '@mantine/core'
-import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, Clock, Crosshair, UserPlus, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ActionIcon, Avatar, Button, Combobox, Group, HoverCard, Menu, ScrollArea, Text, Tooltip, UnstyledButton, useCombobox } from '@mantine/core'
+import { Bell, CalendarDays, ChevronDown, ChevronsUpDown, Clock, Crosshair, Search, UserPlus, UserRound } from 'lucide-react'
 import { EmployeeDetailsModal } from '../../schedule/ScheduleDetails'
 import type { EmployeeProfile } from '../../schedule/profiles'
 import { allMembers, rankLabels, shortName, workforceProfile } from '../data'
 import { HoursCard, HoursSummaryModal } from './HoursSummary'
 import { employeeOptions } from './options'
 import { usePanelPeople } from './people'
-import { READ_ONLY_INPUT } from './readOnly'
 import classes from '../WorkforcePanel.module.css'
+
+type EmployeeOptions = { group: string; items: { value: string; label: string; disabled?: boolean }[] }[]
+
+/**
+ * The person picker: their avatar and name; it opens a list with a search box on top (name or rank, every word),
+ * then the people in groups. A Mantine Combobox, so arrows, Enter and Escape work; it opens on the current person.
+ */
+function EmployeePicker({ value, onChange, readOnly, hint, options, detail, placeholder }: {
+  value: string | null
+  onChange: (id: string | null) => void
+  readOnly: boolean
+  hint?: string
+  options: EmployeeOptions
+  detail?: (id: string) => string | undefined
+  placeholder: string
+}) {
+  const people = usePanelPeople()
+  const person = value ? people.member(value) : undefined
+  const [search, setSearch] = useState('')
+  const combobox = useCombobox({
+    onDropdownClose: () => { combobox.resetSelectedOption(); setSearch('') },
+    onDropdownOpen: () => combobox.focusSearchInput(),
+  })
+  const { dropdownOpened } = combobox
+  useEffect(() => {
+    if (!dropdownOpened) return
+    const frame = requestAnimationFrame(() => combobox.selectActiveOption())
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the list opens
+  }, [dropdownOpened])
+
+  const query = search.trim().toLowerCase()
+  // While searching, highlight the first match so Enter picks it
+  useEffect(() => {
+    if (!query) return
+    const frame = requestAnimationFrame(() => combobox.selectFirstOption())
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the search changes
+  }, [query])
+
+  const metaOf = (id: string) => {
+    if (detail) return detail(id)
+    const member = allMembers.find((m) => m.id === id)
+    return member && rankLabels[member.rank]
+  }
+  const words = query.split(/\s+/).filter(Boolean)
+  const groups = options
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (!words.length) return true
+        const member = allMembers.find((m) => m.id === item.value)
+        const text = `${item.label} ${member ? `${member.first} ${member.last} ${rankLabels[member.rank]}` : ''}`.toLowerCase()
+        return words.every((word) => text.includes(word))
+      }),
+    }))
+    .filter((group) => group.items.length)
+
+  const name = person ? shortName(person) : null
+  return (
+    <Combobox
+      store={combobox}
+      width={320}
+      position="bottom-start"
+      offset={4}
+      onOptionSubmit={(id) => {
+        if (id !== value) onChange(id)
+        combobox.closeDropdown()
+      }}
+    >
+      <Combobox.Target targetType="button">
+        <UnstyledButton
+          className={classes.employee}
+          data-read-only={readOnly || undefined}
+          aria-label={`Employee: ${name ?? 'none'}`}
+          aria-description={readOnly ? undefined : hint}
+          aria-disabled={readOnly || undefined}
+          onClick={() => !readOnly && combobox.toggleDropdown()}
+        >
+          {person
+            ? <Avatar size={30} radius="xl" color="intime" variant="light" alt="">{person.initials}</Avatar>
+            : <span className={classes.noEmployee}><UserPlus size={16} strokeWidth={1.75} aria-hidden="true" /></span>}
+          <span className={classes.employeeName} data-placeholder={!person || undefined}>{name ?? placeholder}</span>
+          {!readOnly && <ChevronsUpDown size={16} className={classes.employeeChevron} aria-hidden="true" />}
+        </UnstyledButton>
+      </Combobox.Target>
+      <Combobox.Dropdown>
+        <Combobox.Search
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          placeholder="Search employees…"
+          aria-label="Search employees"
+          leftSection={<Search size={16} aria-hidden="true" />}
+        />
+        <Combobox.Options>
+          <ScrollArea.Autosize mah={320} type="scroll">
+            {groups.length === 0 ? (
+              <Combobox.Empty>Nobody matches “{search.trim()}”</Combobox.Empty>
+            ) : groups.map((group) => (
+              <Combobox.Group key={group.group} label={group.group}>
+                {group.items.map((item) => (
+                  <Combobox.Option key={item.value} value={item.value} disabled={item.disabled} active={item.value === value}>
+                    <Group gap={8} wrap="nowrap">
+                      <Text size="sm" className={classes.employeeOption}>{item.label}</Text>
+                      <Text size="xs" c="dimmed" truncate>{metaOf(item.value)}</Text>
+                    </Group>
+                  </Combobox.Option>
+                ))}
+              </Combobox.Group>
+            ))}
+          </ScrollArea.Autosize>
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
+  )
+}
 
 type Preview = (action: string) => void
 
@@ -39,40 +154,14 @@ export function EmployeeRow({ value, day, onChange, readOnly = false, hint, onPr
 
   return (
     <div className={classes.employeeRow}>
-      <Select
-        aria-label="Employee"
-        placeholder={placeholder}
-        data={options}
+      <EmployeePicker
         value={value}
         onChange={onChange}
         readOnly={readOnly}
-        aria-description={hint}
-        searchable
-        allowDeselect={false}
-        nothingFoundMessage="Nobody matches"
-        comboboxProps={detail ? { width: 320, position: 'bottom-start' } : undefined}
-        variant="unstyled"
-        size="sm"
-        className={classes.employee}
-        classNames={{ input: readOnly ? `${classes.employeeInput} ${READ_ONLY_INPUT}` : classes.employeeInput }}
-        leftSectionWidth={40}
-        rightSectionWidth={24}
-        leftSection={person
-          ? <Avatar size={30} radius="xl" color="intime" variant="light" alt="">{person.initials}</Avatar>
-          : <span className={classes.noEmployee}><UserPlus size={16} strokeWidth={1.75} aria-hidden="true" /></span>}
-        rightSection={readOnly ? null : <ChevronsUpDown size={16} aria-hidden="true" />}
-        rightSectionPointerEvents="none"
-        renderOption={({ option }) => {
-          const member = allMembers.find((m) => m.id === option.value)
-          return (
-            <Group gap={8} wrap="nowrap">
-              <Text size="sm">{option.label}</Text>
-              {detail
-                ? <Text size="xs" c="dimmed">{detail(option.value)}</Text>
-                : member && <Text size="xs" c="dimmed">{rankLabels[member.rank]}</Text>}
-            </Group>
-          )
-        }}
+        hint={hint}
+        options={options}
+        detail={detail}
+        placeholder={placeholder}
       />
       <HoverCard position="bottom-end" width={340} shadow="md" openDelay={300} closeDelay={150} disabled={!person || hoursOpen}>
         <HoverCard.Target>
