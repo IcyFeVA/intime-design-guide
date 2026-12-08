@@ -25,9 +25,9 @@ export interface Assigned {
   match: (chip: Chip) => boolean
 }
 
-/** A new assignment for an empty place: one segment of its activity, with the set times and the place's location */
+/** A new assignment for an empty place: one segment of its activity, with its group's times and the place's location */
 const slotDraft = (slot: ActivitySlot): Draft => {
-  const { start, end } = segmentHours({ code: slot.code })
+  const { start, end } = slot
   const segment: WorkforceSegment = { ...draftSegment(slot.code, start, end, slot.key), details: { ...blankDetails(slot.code, slot.key), location: slot.location } }
   return { chips: [{ segments: [segment] }], auto: { times: true, location: false } }
 }
@@ -284,16 +284,13 @@ function SeveralSlots({ slots, people, defaultEmployee, onPick, onEdit, onStatus
           />
           <Stack gap={6}>
             <Text size="sm" fw={600}>{slots.length} empty places</Text>
-            {shown.map((slot) => {
-              const { start, end } = segmentHours({ code: slot.code })
-              return (
-                <Text size="sm" key={slot.key} className="tabular">
-                  {slot.code} {formatSpan(start, end)} · {locationPath(slot.location)} · {formatHeader(slot.day)}
-                </Text>
-              )
-            })}
+            {shown.map((slot) => (
+              <Text size="sm" key={slot.key} className="tabular">
+                {slot.code} {formatSpan(slot.start, slot.end)} · {locationPath(slot.location)} · {formatHeader(slot.day)}
+              </Text>
+            ))}
             {slots.length > shown.length && <Text size="sm" c="dimmed">and {slots.length - shown.length} more</Text>}
-            <Text size="sm" c="dimmed">Each place gets its activity with the set times. Where the person works something else then, they’re moved from it. Places they’re on leave or locked for are skipped.</Text>
+            <Text size="sm" c="dimmed">Each place gets its activity at its group’s times. Where the person works something else then, they’re moved from it. Places they’re on leave or locked for are skipped.</Text>
           </Stack>
         </div>
       </div>

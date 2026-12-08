@@ -13,6 +13,27 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
+    page: '/patterns/activity-view',
+    summary: 'Activities have a demand, and only assignments on days with demand move to another group when their times change.',
+    changes: [
+      'For now, demand is the hours an activity needs worked each day. The Total hours row shows the hours worked against it (“48.0 / 50”), in red when short. Mock demand runs from 10 to 60 hours; night patrol from Monday to Thursday, night supervision, on call and office duty have none.',
+      'On a day with demand, changing an assignment’s times moves it out of the demand, to a group of its own. On a day without, it stays on its line and shows its times.',
+      'On days without demand a location needs no one, so nothing there counts as understaffed.',
+      'More closed (hatched) days: Sector B’s day patrol on Sundays, Sector D’s swing patrol on Mondays and Tuesdays and its night patrol from Monday to Thursday, day supervision at weekends.',
+    ],
+  },
+  {
+    date: '2026-12-08',
+    page: '/patterns/activity-view',
+    summary: 'An assignment at other times than its activity’s set times moves to a group of its own.',
+    changes: [
+      'Change Day patrol from 07:00–17:00 to 11:00–17:00 and the cell moves to a new “11:00–17:00 Day patrol” group below, with the same location. The grid selection follows it.',
+      'These groups show only while someone works those times, and have no needed places. The place left at the set times counts as understaffed.',
+      'Extra segments don’t move a cell: it keeps its first segment’s times, and the whole span shows on a second line.',
+    ],
+  },
+  {
+    date: '2026-12-08',
     page: null,
     summary: 'Full screen demos keep their demo controls: Reset demo and switches like Turn-based / All at once sit in the header, beside the close button.',
   },

@@ -3,7 +3,7 @@ import { useElementSize, useMergedRef, useReducedMotion } from '@mantine/hooks'
 import { UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
 import ShiftChip from '../../schedule/ShiftChip'
-import { dayNumber, describeChip, formatFullDate, formatHeader, formatHours, formatWeekday, isPeriodStart, segmentHours } from '../../schedule/data'
+import { dayNumber, describeChip, formatFullDate, formatHeader, formatHours, formatWeekday, isPeriodStart } from '../../schedule/data'
 import {
   ACTIVITY_LABELS_WIDTH, DAY_MAX_WIDTH, SHOW_TAG_LABELS, cellViewFor, fitColumns, type CellLayout, type CellView, type ViewDensity,
 } from '../../../tokens/workforce'
@@ -26,7 +26,8 @@ export interface ActivityGridProps {
   selection: GridSelection
   view: ViewDensity
   today: number
-  onToggleGroup: (code: string) => void
+  /** Collapses or opens a group: its `ActivityGroup.id` */
+  onToggleGroup: (id: string) => void
   contextMenu?: GridMenuActions
   /** Find in schedule: this person's cells flash. Set it again (after null) to flash again. */
   found?: string | null
@@ -50,7 +51,7 @@ function CellText({ cell, cells, layout }: { cell: ActivityCell; cells: CellView
       </span>
     )
   }
-  // Its own times matter more than the code: they get a line of their own
+  // Other times than its group's (no demand that day, or extra segments): they get a line of their own, before the code
   if (cell.custom) {
     return (
       <span className={classes.text} data-lines="2">
@@ -148,7 +149,8 @@ const SlotCell = memo(function SlotCell({ cell, needed, closed, same, found, loc
 })
 
 /**
- * Activity View's grid: for the picked kind of work, each activity (with its set times) as a collapsible group,
+ * Activity View's grid: for the picked kind of work, each activity at its set times (then at any other times someone
+ * works it) as a collapsible group,
  * its locations, and a line per person or needed place. Empty cells are places to assign someone to. Selecting works
  * as in Work Scheduling (see `useGridSelection`); the selected person's other cells get a dashed outline.
  */
@@ -184,8 +186,7 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
   const renderRow = (row: ActivityRow) => {
     switch (row.kind) {
       case 'group': {
-        const set = segmentHours({ code: row.code })
-        const time = formatHours(set.start, set.end)
+        const time = formatHours(row.start, row.end)
         return (
           <div role="row" className={workforce.row} key={row.key}>
             <div role="rowheader" className={classes.group} style={{ gridColumn: `span ${days.length + 2}` }}>
@@ -196,16 +197,18 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
                 {...esc}
                 tabIndex={selection.isTabStop(row.key, null) ? 0 : -1}
                 aria-expanded={row.expanded}
-                onClick={() => onToggleGroup(row.code)}
+                aria-describedby={`${row.key}-meta`}
+                onClick={() => onToggleGroup(row.id)}
               >
                 <ChevronDown size={16} strokeWidth={2} className={workforce.chevron} data-collapsed={!row.expanded || undefined} aria-hidden="true" />
                 <span className={`${classes.groupTime} tabular`}>{time}</span>
                 <span className={classes.groupName}>{activityLabel(row.code)}</span>
                 <span className={classes.groupCode}>{row.code}</span>
-                <span className={classes.groupMeta}>
-                  · {row.locations} {row.locations === 1 ? 'location' : 'locations'} · {row.assignments} {row.assignments === 1 ? 'assignment' : 'assignments'} · <span className="tabular">{row.hours.toFixed(1)}h</span> scheduled
-                </span>
               </UnstyledButton>
+              {/* The counts sit at the row's right end, over the days */}
+              <span id={`${row.key}-meta`} className={classes.groupMeta}>
+                {row.locations} {row.locations === 1 ? 'location' : 'locations'} · {row.assignments} {row.assignments === 1 ? 'assignment' : 'assignments'} · <span className="tabular">{row.hours.toFixed(1)}h</span> scheduled
+              </span>
             </div>
           </div>
         )
@@ -215,13 +218,24 @@ export default function ActivityGrid({ model, selection, view, today, onToggleGr
         return (
           <div role="row" className={workforce.row} key={row.key}>
             <div role="rowheader" className={classes.totalLabel} style={{ gridColumn: 'span 2' }}>
-              Total hours<VisuallyHidden>, {activityLabel(row.code)}</VisuallyHidden>
+              Total hours / demand<VisuallyHidden>, {activityLabel(row.code)}</VisuallyHidden>
             </div>
-            {row.hours.map((hours, index) => (
-              <div role="gridcell" className={`${classes.total} tabular`} data-boundary={(index > 0 && isPeriodStart(days[index])) || undefined} key={days[index]}>
-                {hours.toFixed(mini ? 0 : 1)}
-              </div>
-            ))}
+            {row.hours.map((hours, index) => {
+              const demand = row.demand[index]
+              return (
+                <div
+                  role="gridcell"
+                  className={`${classes.total} tabular`}
+                  data-boundary={(index > 0 && isPeriodStart(days[index])) || undefined}
+                  data-short={(demand > 0 && hours < demand) || undefined}
+                  aria-label={demand > 0 ? `${formatFullDate(days[index])}: ${hours.toFixed(1)} of ${demand} hours` : `${formatFullDate(days[index])}: ${hours.toFixed(1)} hours, no demand`}
+                  key={days[index]}
+                >
+                  {hours.toFixed(mini ? 0 : 1)}
+                  {demand > 0 ? <span className={classes.demand}>{mini ? '/' : ' / '}{demand}</span> : null}
+                </div>
+              )
+            })}
           </div>
         )
 

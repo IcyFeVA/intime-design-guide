@@ -182,6 +182,8 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
     () => buildActivityModel({ watches: edited, days, codes: activityCodes, collapsed: activityCollapsed }),
     [edited, days, activityCodes, activityCollapsed],
   )
+  /** Every group shown (each activity at its set times, and at other times people work it), for Collapse all */
+  const activityGroups = activityModel.rows.flatMap((row) => (row.kind === 'group' ? [row.id] : []))
 
   /** Copy mode (the panel's Copy to other cells): give every clicked person-day a copy of the source. One save, so one Undo reverts a whole drag. */
   const assignCells = (source: AssignSource, cells: CellRef[]) => {
@@ -559,8 +561,8 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
           onDensity={setView}
           panelOpen={panelOpen}
           onTogglePanel={() => (panelOpen ? closePanel() : setPanelOpen(true))}
-          allCollapsed={activityCodes.every((code) => activityCollapsed.has(code))}
-          onCollapseAll={(collapse) => setActivityCollapsed(collapse ? new Set(activityCodes) : new Set())}
+          allCollapsed={activityGroups.every((id) => activityCollapsed.has(id))}
+          onCollapseAll={(collapse) => setActivityCollapsed(collapse ? new Set(activityGroups) : new Set())}
           onUndo={schedule.canUndo ? schedule.undo : undefined}
           legendOmit={ACTIVITY_LEGEND_OMIT}
         />
@@ -689,10 +691,10 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
                   selection={activitySelection}
                   view={view}
                   today={MOCK_TODAY}
-                  onToggleGroup={(code) => setActivityCollapsed((set) => {
+                  onToggleGroup={(id) => setActivityCollapsed((set) => {
                     const next = new Set(set)
-                    if (next.has(code)) next.delete(code)
-                    else next.add(code)
+                    if (next.has(id)) next.delete(id)
+                    else next.add(id)
                     return next
                   })}
                   contextMenu={{ title: menuTitle, onPreview: preview, onCopy: copy }}
@@ -753,7 +755,7 @@ export default function WorkforceDemo({ view: demoView = 'schedule' }: { view?: 
                       ? `${formatLongDay(slots[0].day)} · ${slots[0].needed ? 'Needed' : 'Extra place'}`
                       : (() => {
                         const dayCount = new Set(slots.map((slot) => slot.day)).size
-                        const places = new Set(slots.map((slot) => `${slot.code}:${slot.location}`)).size
+                        const places = new Set(slots.map((slot) => `${slot.code}@${slot.start}-${slot.end}:${slot.location}`)).size
                         return `${dayCount} ${dayCount === 1 ? 'day' : 'days'} · ${places} ${places === 1 ? 'location' : 'locations'}`
                       })(),
                     body: (
