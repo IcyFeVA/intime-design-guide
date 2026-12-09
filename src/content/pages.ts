@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 import {
   Accessibility, BookOpen, Box, CalendarCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Code, Download, Eye, FileClock, FileText, FormInput, Keyboard, Layers,
-  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound, Activity,
+  LayoutGrid, ListCheck, MessageSquareWarning, MousePointerClick, Palette, PanelLeft, Shapes, Sparkles, Table, Tag, TreePalm, Type, Users, MapPin, Grid3x3, UserRound, Activity, ScanEye,
 } from 'lucide-react'
 import type { PageDef, PageGroup } from './types'
 import { PREVIEW_GROUPS, SITE, isHiddenSection } from './flags'
@@ -247,6 +247,13 @@ export const pages: PageDef[] = [
     keywords: ['export', 'download', 'mantine', 'css', 'theme.ts', 'dusk', 'miami vice', 'terra', 'candy', 'dark', 'light', 'data-intime-theme', 'developer'],
     sections: s(['files', 'Files'], ['themes', 'Themes'], ['css', 'Theme CSS'], ['theme-ts', 'Mantine theme'], ['switching', 'Switching themes'], ['mapping', 'Mantine mapping']),
     component: lazy(() => import('../pages/resources/ThemeExport')),
+  },
+  {
+    path: '/resources/x-ray-mode', title: 'X-ray Mode', group: 'Resources', icon: ScanEye, status: 'draft', updated: '2026-12-08',
+    description: 'See which Mantine component or Lucide icon each part of a demo is, with its props, size and spacing.',
+    keywords: ['xray', 'x-ray', 'inspect', 'inspector', 'developer', 'mantine', 'lucide', 'icons', 'props', 'measure', 'distance', 'dimensions', 'box model', 'padding', 'styles api'],
+    sections: s(['try', 'Try it'], ['inspect', 'Inspect a component'], ['measure', 'Measure'], ['census', 'Find every use'], ['keys', 'Keys'], ['good-to-know', 'Good to know']),
+    component: lazy(() => import('../pages/resources/XRayModePage')),
   },
   {
     path: '/resources/changelog', title: 'Changelog', group: 'Resources', icon: FileClock, status: 'confirmed', updated: '2026-11-13',

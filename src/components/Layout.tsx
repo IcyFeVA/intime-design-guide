@@ -10,6 +10,7 @@ import PageFooterNav from './PageFooterNav'
 import SearchTrigger from './SearchTrigger'
 import TableOfContents from './TableOfContents'
 import ThemeToggle from './ThemeToggle'
+import XRayMode from './xray/XRayMode'
 
 export default function Layout() {
   const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure()
@@ -64,6 +65,7 @@ export default function Layout() {
           </Group>
           <Group gap="xs" wrap="nowrap">
             <SearchTrigger />
+            <XRayMode />
             <ThemeToggle />
           </Group>
         </Group>

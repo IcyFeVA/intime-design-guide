@@ -107,7 +107,7 @@ export default function Brief() {
             <PatternTable rows={q2Patterns} />
           </div>
           <Text>
-            <strong>Resources</strong>: <PageLink to="/resources/accessibility">accessibility</PageLink> requirements, <PageLink to="/resources/color-vision">color vision</PageLink> (how the schedule views work for people who are color blind), <PageLink to="/resources/theme-export">Theme Export</PageLink> (download the themes as a Mantine theme and CSS variables) and the <PageLink to="/resources/changelog">changelog</PageLink>.
+            <strong>Resources</strong>: <PageLink to="/resources/accessibility">accessibility</PageLink> requirements, <PageLink to="/resources/color-vision">color vision</PageLink> (how the schedule views work for people who are color blind), <PageLink to="/resources/theme-export">Theme Export</PageLink> (download the themes as a Mantine theme and CSS variables), <PageLink to="/resources/x-ray-mode">X-ray Mode</PageLink> (how to inspect the components in a demo) and the <PageLink to="/resources/changelog">changelog</PageLink>.
           </Text>
           <Text c="dimmed">
             Some pages are hidden until their content is ready: Data Tables, Calendar & Shift Cells, Schedule Views, Empty & Loading States, and Tokens & Code.
@@ -129,7 +129,7 @@ export default function Brief() {
         <List spacing="sm" className={classes.prose}>
           <List.Item><strong>Figma to guide.</strong> A designer shares a Figma frame or screenshot. We update the tokens and the demo, and save the screenshot in <Code>public/figma/</Code>. When a page is approved, it’s marked <Code>confirmed</Code> (<Code>draft</Code>, <Code>review</Code> and <Code>confirmed</Code> exist in the data only and aren’t shown in the guide) and gets a changelog entry.</List.Item>
           <List.Item><strong>Guide to Figma.</strong> <Code>npm run figma:capture</Code> and <Code>npm run figma:build</Code> copy a live demo, in any state, into a Figma frame as editable layers bound to the file’s color variables. The workflow is in <Code>scripts/figma-capture/README.md</Code>. In Claude Code you can just ask for it (the <Code>figma-push</Code> skill).</List.Item>
-          <List.Item><strong>For developers</strong>, <PageLink to="/resources/theme-export">Theme Export</PageLink> gives the themes as ready-to-use code. The guide’s code snippets and Figma reference sections are hidden for now (<Code>src/content/flags.ts</Code>). They are still written and come back when the flags are turned on.</List.Item>
+          <List.Item><strong>For developers</strong>, X-ray mode (the scan button in the header, or Ctrl/⌘ Shift X) shows which Mantine component or Lucide icon each part of a demo is: point at it for its name, props and size, click it for the import, its props as code and its spacing, then point at something else to measure the distance. The panel also lists every component on the page and where it’s used. <PageLink to="/resources/theme-export">Theme Export</PageLink> gives the themes as ready-to-use code. The guide’s code snippets and Figma reference sections are hidden for now (<Code>src/content/flags.ts</Code>). They are still written and come back when the flags are turned on.</List.Item>
         </List>
       </Section>
 

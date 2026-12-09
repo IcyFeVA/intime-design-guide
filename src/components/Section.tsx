@@ -23,7 +23,7 @@ export default function Section({ id, title, description, children, size = 'defa
 
   return (
     <section id={id} data-section data-size={size} className="doc-section" aria-labelledby={`${id}-title`}>
-      <Stack gap={6} mb="lg">
+      <Stack gap={6} mb="lg" data-xray-ignore>
         <Group gap={6} className="doc-section__heading" wrap="nowrap">
           <Title order={2} id={`${id}-title`} className="doc-section__title">
             {title}

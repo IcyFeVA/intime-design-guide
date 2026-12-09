@@ -9,7 +9,7 @@ export default function PageHeader() {
   if (!page) return null
 
   return (
-    <Stack gap={12} className="page-header">
+    <Stack gap={12} className="page-header" data-xray-ignore>
       <Text className="page-header__kicker">
         {page.group}
       </Text>

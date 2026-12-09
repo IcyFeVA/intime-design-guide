@@ -11,7 +11,7 @@ export default function PageFooterNav() {
   const next = pages[index + 1]
 
   return (
-    <Group justify="space-between" className="footer-nav" grow preventGrowOverflow={false}>
+    <Group justify="space-between" className="footer-nav" data-xray-ignore grow preventGrowOverflow={false}>
       {previous ? (
         <UnstyledButton component={Link} to={previous.path} className="footer-nav__link">
           <Text size="xs" c="dimmed">

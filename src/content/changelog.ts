@@ -13,6 +13,25 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
+    page: '/resources/x-ray-mode',
+    summary: 'New page: how to get the most out of X-ray mode, with a toolbar to practice on.',
+    changes: [
+      'Inspecting a component, measuring distances, finding every use on a page, the keys, and what X-ray doesn’t show.',
+    ],
+  },
+  {
+    date: '2026-12-08',
+    page: null,
+    summary: 'X-ray mode for developers: see which Mantine component or Lucide icon each part of a demo is, with its props and size.',
+    changes: [
+      'Turn it on with the scan button in the header, or Ctrl/⌘ Shift X. Pointing at a demo outlines the component under the pointer with its name, main props and size in pixels.',
+      'Click a component to inspect it: the import, its props written as code (icons included, e.g. leftSection={<CalendarDays size={18} />}), the components around it, its margin, border and padding, Styles API parts, colors and CSS variables. Then point at another component to see the distance between them.',
+      'Up and Down move to the parent or the first component inside, Esc deselects. Hold Alt to use the demo, e.g. to open a menu and inspect what’s in it.',
+      'With nothing selected, the panel lists every component and icon on the page and the sections they’re in. Point at one to light up every place it’s used. "Outline every component" outlines them all at once.',
+    ],
+  },
+  {
+    date: '2026-12-08',
     page: null,
     summary: 'The details panel’s employee list has a search box: type part of a name or rank to filter it, then Enter picks the first match.',
     changes: [

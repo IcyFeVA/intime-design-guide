@@ -55,7 +55,7 @@ The guide is published as two sites. The main guide has five groups; the MVP gro
 | Employee View | One person's schedule as a calendar, a week per row, with weekly hours. Edits work as in Work Scheduling. |
 | Activity View | Who works each activity, by location and day. You fill an empty place by picking someone. |
 
-**Resources**: accessibility requirements, color vision (how the schedule views work for people who are color blind), Theme Export (download the themes as a Mantine theme and CSS variables) and the changelog.
+**Resources**: accessibility requirements, color vision (how the schedule views work for people who are color blind), Theme Export (download the themes as a Mantine theme and CSS variables), X-ray Mode (how to inspect the components in a demo) and the changelog.
 
 Some pages are hidden until their content is ready: Data Tables, Calendar & Shift Cells, Schedule Views, Empty & Loading States, and Tokens & Code.
 
@@ -71,7 +71,7 @@ Some pages are hidden until their content is ready: Data Tables, Calendar & Shif
 
 - **Figma to guide.** A designer shares a Figma frame or screenshot. We update the tokens and the demo, and save the screenshot in `public/figma/`. When a page is approved, it's marked `confirmed` (`draft`, `review` and `confirmed` exist in the data only and aren't shown in the guide) and gets a changelog entry.
 - **Guide to Figma.** `npm run figma:capture` and `npm run figma:build` copy a live demo, in any state, into a Figma frame as editable layers bound to the file's color variables. The workflow is in `scripts/figma-capture/README.md`. In Claude Code you can just ask for it (the `figma-push` skill).
-- **For developers**, Theme Export gives the themes as ready-to-use code. The guide's code snippets and Figma reference sections are hidden for now (`src/content/flags.ts`). They are still written and come back when the flags are turned on.
+- **For developers**, X-ray mode (the scan button in the header, or Ctrl/⌘ Shift X) shows which Mantine component or Lucide icon each part of a demo is: point at it for its name, props and size, click it for the import, its props as code and its spacing, then point at something else to measure the distance. The panel also lists every component on the page and where it's used. Theme Export gives the themes as ready-to-use code. The guide's code snippets and Figma reference sections are hidden for now (`src/content/flags.ts`). They are still written and come back when the flags are turned on.
 
 ## Where things stand
 

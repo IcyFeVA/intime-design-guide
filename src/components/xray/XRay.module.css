@@ -1,0 +1,523 @@
+/* X-ray mode. Component outlines are violet, icons lime, the selection pink, distances red. */
+
+.root {
+  --xray-component: var(--mantine-color-violet-5);
+  --xray-icon: var(--mantine-color-lime-5);
+  --xray-selected: var(--mantine-color-pink-5);
+  --xray-measure: var(--mantine-color-red-6);
+  --xray-padding: var(--mantine-color-green-5);
+  --xray-margin: var(--mantine-color-orange-5);
+  --xray-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---------- Overlay ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.overlay > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.box {
+  border-radius: 2px;
+  outline: 1.5px solid var(--xray-component);
+  background: color-mix(in srgb, var(--xray-component) 12%, transparent);
+  transition: transform 80ms var(--xray-ease), width 80ms var(--xray-ease), height 80ms var(--xray-ease);
+}
+
+.box[data-tone='icon'] {
+  outline-color: var(--xray-icon);
+  background: color-mix(in srgb, var(--xray-icon) 18%, transparent);
+}
+
+.box[data-tone='selected'] {
+  outline: 2px solid var(--xray-selected);
+  background: transparent;
+  transition: none;
+  animation: selectPulse 600ms var(--xray-ease);
+}
+
+@keyframes selectPulse {
+  from {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+
+.part {
+  outline: 1px dashed var(--mantine-color-white);
+  mix-blend-mode: difference;
+}
+
+.padding {
+  background: color-mix(in srgb, var(--xray-padding) 28%, transparent);
+}
+
+.margin {
+  background: color-mix(in srgb, var(--xray-margin) 28%, transparent);
+}
+
+.highlight {
+  border-radius: 2px;
+  outline: 1.5px dashed var(--xray-component);
+  background: color-mix(in srgb, var(--xray-component) 18%, transparent);
+  animation: highlightIn 220ms var(--xray-ease);
+}
+
+@keyframes highlightIn {
+  from {
+    opacity: 0;
+    scale: 1.15;
+  }
+}
+
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 420px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--mantine-color-violet-7);
+  color: var(--mantine-color-white);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  line-height: 22px;
+  white-space: nowrap;
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.tag[data-tone='icon'] {
+  background: var(--mantine-color-lime-4);
+  color: var(--mantine-color-black);
+}
+
+.tag[data-tone='selected'] {
+  background: var(--mantine-color-pink-7);
+}
+
+.tagName {
+  font-weight: 700;
+}
+
+.tagProps {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+}
+
+.tagSize {
+  padding-left: 6px;
+  border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.distance {
+  background: var(--xray-measure);
+}
+
+.distanceLabel {
+  translate: -50% -50%;
+  padding: 0 4px;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--xray-measure);
+  color: var(--mantine-color-white);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 10px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A scan line sweeps down the screen when X-ray turns on */
+.sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--xray-component) 0%, transparent) 40%,
+    color-mix(in srgb, var(--xray-component) 22%, transparent) 49%,
+    var(--xray-component) 50%,
+    transparent 50.4%
+  );
+  background-size: 100% 200%;
+  animation: sweep 700ms var(--xray-ease) forwards;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 0 100%;
+  }
+  to {
+    background-position: 0 -10%;
+    opacity: 0.4;
+  }
+}
+
+/* ---------- Panel ---------- */
+
+.panel {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 10001;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: min(720px, calc(100vh - 88px));
+  border: 1px solid var(--intime-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--intime-surface-raised);
+  color: var(--mantine-color-text);
+  box-shadow: var(--mantine-shadow-xl);
+  animation: panelIn 220ms var(--xray-ease);
+}
+
+.panel[data-side='left'] {
+  right: auto;
+  left: 16px;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+.panelHeader {
+  padding: 10px 10px 8px 14px;
+}
+
+.panelIcon {
+  color: var(--xray-component);
+}
+
+.panelControls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 12px;
+  border-bottom: 1px solid var(--intime-border);
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--intime-border);
+  color: var(--text-primary-default);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.back:hover {
+  background: var(--background-default-hover);
+}
+
+.panelBody {
+  flex: 1;
+  min-height: 0;
+}
+
+.panelContent {
+  padding: 12px 14px 14px;
+}
+
+.panelFooter {
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--intime-border);
+  line-height: 1.6;
+}
+
+.heading {
+  margin: 16px 0 6px;
+}
+
+.mono,
+.importLine,
+.jsx,
+.chip,
+.censusName,
+.facts {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.mono {
+  font-size: 11px;
+  color: var(--mantine-color-text);
+}
+
+.title {
+  padding-bottom: 4px;
+}
+
+.titleName {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--mantine-color-violet-filled);
+  overflow-wrap: anywhere;
+}
+
+.titleName[data-kind='icon'] {
+  color: var(--mantine-color-lime-filled);
+}
+
+.instances {
+  margin-left: auto;
+}
+
+.code {
+  margin-top: 10px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--intime-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--intime-surface);
+}
+
+.importLine {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.jsx {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--intime-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--intime-surface);
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border: 1px solid var(--intime-border);
+  border-radius: var(--mantine-radius-xs);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.chip[data-kind='icon'] {
+  border-color: color-mix(in srgb, var(--xray-icon) 60%, transparent);
+}
+
+.chip[data-kind='icon']:hover {
+  background: color-mix(in srgb, var(--xray-icon) 16%, transparent);
+}
+
+.chip[data-active] {
+  border-color: var(--xray-component);
+  background: color-mix(in srgb, var(--xray-component) 16%, transparent);
+}
+
+.chipDetail {
+  color: var(--mantine-color-dimmed);
+}
+
+.row {
+  margin-top: 4px;
+}
+
+/* Box model diagram */
+.boxDiagram {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 10px;
+}
+
+.boxLayer {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr 30px;
+  grid-template-rows: 18px auto 18px;
+  grid-template-areas: '. top .' 'left inner right' '. bottom .';
+  align-items: center;
+  text-align: center;
+  border: 1px dashed var(--intime-border);
+  border-radius: var(--mantine-radius-xs);
+}
+
+.boxLayer[data-layer='margin'] {
+  background: color-mix(in srgb, var(--xray-margin) 14%, transparent);
+}
+
+.boxLayer[data-layer='border'] {
+  border-style: solid;
+  background: var(--intime-surface-raised);
+}
+
+.boxLayer[data-layer='padding'] {
+  background: color-mix(in srgb, var(--xray-padding) 16%, transparent);
+}
+
+.boxLayerName {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  color: var(--mantine-color-dimmed);
+}
+
+.boxTop { grid-area: top; }
+.boxLeft { grid-area: left; }
+.boxRight { grid-area: right; }
+.boxBottom { grid-area: bottom; }
+.boxInner { grid-area: inner; }
+
+.boxContent {
+  padding: 8px 4px;
+  border: 1px solid var(--intime-border);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mantine-color-blue-5) 18%, transparent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Computed values */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.facts dt {
+  color: var(--mantine-color-dimmed);
+}
+
+.facts dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts[data-variables] {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.variable dd {
+  padding-left: 10px;
+}
+
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--intime-border);
+  border-radius: 3px;
+}
+
+/* Census */
+.censusControls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.censusList {
+  margin: 0 -6px;
+}
+
+.censusRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.censusRow:hover,
+.censusRow:focus-visible {
+  background: color-mix(in srgb, var(--xray-component) 14%, transparent);
+}
+
+.censusRow[data-kind='icon']:hover,
+.censusRow[data-kind='icon']:focus-visible {
+  background: color-mix(in srgb, var(--xray-icon) 16%, transparent);
+}
+
+.censusName {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.censusCount {
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--background-default);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.censusWhere {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- On the page ---------- */
+
+/* "Outline every component" */
+:global([data-xray-mark='mantine']) {
+  outline: 1px dashed color-mix(in srgb, var(--mantine-color-violet-5) 70%, transparent) !important;
+  outline-offset: -1px;
+}
+
+:global([data-xray-mark='icon']) {
+  outline: 1px solid color-mix(in srgb, var(--mantine-color-lime-5) 80%, transparent) !important;
+}
+
+/* Crosshair over the demos while a click inspects */
+:global(html[data-xray='inspect'] :is(#main-content, [data-portal]) *:not([data-xray-ignore], [data-xray-ignore] *)) {
+  cursor: crosshair !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .box[data-tone='selected'],
+  .highlight,
+  .panel,
+  .sweep {
+    transition: none;
+    animation: none;
+  }
+
+  .sweep {
+    display: none;
+  }
+}
