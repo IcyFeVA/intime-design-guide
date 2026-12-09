@@ -148,13 +148,19 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
       if (request) setHint(active?.state === 'pending' ? `Withdrew from ${describe(request)}. Saved.` : `Removed: ${describe(request)}.`)
     },
     /**
-     * Turn-based, submitted: marks a request Withdrawn. It stays in the list, read-only, and is never approved.
-     * The bid stays Pending even when every request is withdrawn: the turn is over, so it can't start again.
+     * Turn-based, submitted: removes a request for good (the backend keeps no withdrawn requests, so the page looks the same
+     * after a reload). The ones below move up. Withdrawing the last one makes the bid Withdrawn: the turn is over, so it can't start again.
      */
     withdraw(id: string) {
       const request = requests.find((item) => item.id === id)
-      update((bid) => ({ ...bid, requests: bid.requests.map((item) => (item.id === id ? { ...item, withdrawn: true } : item)) }))
-      if (request) setHint(`Withdrew ${describe(request)}. It can’t be added back.`)
+      const last = requests.length === 1
+      update((bid) => {
+        const rest = bid.requests.filter((item) => item.id !== id)
+        return { ...bid, requests: rest, ...(rest.length ? {} : { state: 'withdrawn' }) }
+      })
+      if (request) setHint(last
+        ? `Withdrew ${describe(request)}. Your bid is withdrawn and your turn is over.`
+        : `Withdrew ${describe(request)}. It can’t be added back.`)
     },
     /** Moves a request from one rank to another and says where it went */
     reorder(from: number, to: number) {
@@ -183,7 +189,7 @@ export function useVacationBidding({ setup = (bids) => bids, kind = 'vacation', 
     },
     /** Demo only, turn-based: a scheduler approves the submitted bid. Your turn ends and it can't be changed anymore. */
     approve() {
-      update((bid) => ({ ...bid, state: 'approved', requests: bid.requests.map((request) => (request.withdrawn ? request : { ...request, outcome: 'approved' })) }))
+      update((bid) => ({ ...bid, state: 'approved', requests: bid.requests.map((request) => ({ ...request, outcome: 'approved' })) }))
       setHint(`A scheduler approved your bid. The next employee is notified and their turn starts; your ${noun}s are locked.`)
     },
     /** Demo only, all at once: the bid window closes. Bids with sign-ups (Pending) wait for the scheduler; open ones with none are Missed. */

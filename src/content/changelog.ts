@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
+    page: null,
+    summary: 'Vacation and Shift Bidding, turn-based: a withdrawn request or shift is removed from the list, and withdrawing the last one makes the bid Withdrawn.',
+    changes: [
+      'Withdrawn requests and shifts aren’t kept, so the page now looks the same after a reload. The rows below move up a rank.',
+      'New bid state, Withdrawn: “You withdrew all your requests, so you won’t get any leave in this bid.” Your turn is over, so nothing can be added. Read-only, with no list; Shift Bidding keeps the shifts on offer listed, read-only.',
+      'The Withdraw dialog says when it’s the last one: “your whole bid will be withdrawn”. The Withdrawn badge is now a bid status, in the bid list and the status filter.',
+    ],
+  },
+  {
+    date: '2026-12-08',
     page: '/resources/x-ray-mode',
     summary: 'X-ray mode can inspect every element, not just components.',
     changes: [

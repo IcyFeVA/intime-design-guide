@@ -42,7 +42,7 @@ export const shiftBidModes: typeof bidModes = [
 /* ------------------------------------------------------------------ */
 
 /** Where you are in a bid. Each maps to a request status badge (`requestStates` in status.ts). */
-export type BidState = 'queued' | 'your-turn' | 'open' | 'pending' | 'approved' | 'skipped' | 'closed' | 'missed' | 'taken-down'
+export type BidState = 'queued' | 'your-turn' | 'open' | 'pending' | 'approved' | 'skipped' | 'withdrawn' | 'closed' | 'missed' | 'taken-down'
 
 export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: string; panel: string; list: string; status: TokenStatus }[] = [
   {
@@ -62,7 +62,7 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your requests. All at once: you signed up for at least one shift',
-    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete, adding or re-ranking); only Withdraw on each row, which turns that row into a read-only Withdrawn badge. Even with every one withdrawn the bid stays Pending: the turn is over. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The requests are read-only (no Edit, Delete, adding or re-ranking); only Withdraw on each row, which removes that one (the ones below move up) and can’t be undone; withdrawing the last one makes the bid Withdrawn. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -74,6 +74,11 @@ export const bidStates: { key: BidState; badge: string; modes: BidMode[]; when: 
     key: 'skipped', badge: 'skipped', modes: ['turn-based'], when: 'You chose Skip turn',
     panel: 'You requested no leave in this bid and the next employee’s turn started. Read-only; it can’t be undone.',
     list: 'Skipped badge and the time left.', status: 'draft',
+  },
+  {
+    key: 'withdrawn', badge: 'withdrawn', modes: ['turn-based'], when: 'You submitted, then withdrew every request',
+    panel: 'You withdrew all your requests. Your turn is over, so you can’t add any in this bid. Read-only, with no list, so it looks the same after a reload.',
+    list: 'Withdrawn badge and the time left.', status: 'draft',
   },
   {
     key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted (all at once: signed up)',
@@ -111,7 +116,7 @@ export const shiftBidStates: typeof bidStates = [
   },
   {
     key: 'pending', badge: 'pending', modes: ['turn-based', 'all-at-once'], when: 'Turn-based: you submitted your shifts. All at once: you signed up for at least one shift',
-    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete, Select Shift or re-ranking; only Withdraw on each row, which turns that row into a read-only Withdrawn badge. Even with every one withdrawn the bid stays Pending: the turn is over. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
+    panel: 'Turn-based: waiting for a scheduler to approve. The shifts are read-only: no Edit, Delete, Select Shift or re-ranking; only Withdraw on each row, which removes that one (the ones below move up) and can’t be undone; withdrawing the last one makes the bid Withdrawn. All at once: until the window closes you can select more shifts, re-rank them and withdraw from them (Withdraw on each row), each change saved right away; withdrawing from the last one takes the bid back to Open. In both modes there is no bar at the bottom.',
     list: 'Pending badge and “Signed up for: N”.', status: 'confirmed',
   },
   {
@@ -123,6 +128,11 @@ export const shiftBidStates: typeof bidStates = [
     key: 'skipped', badge: 'skipped', modes: ['turn-based'], when: 'You chose Skip turn',
     panel: 'You selected no shifts in this bid and the next employee’s turn started. Read-only; it can’t be undone.',
     list: 'Skipped badge and the time left.', status: 'draft',
+  },
+  {
+    key: 'withdrawn', badge: 'withdrawn', modes: ['turn-based'], when: 'You submitted, then withdrew from every shift',
+    panel: 'You withdrew from all your shifts. Your turn is over, so you can’t select any in this bid. Read-only, with no ranked list, so it looks the same after a reload. The shifts on offer stay listed, read-only.',
+    list: 'Withdrawn badge and the time left.', status: 'draft',
   },
   {
     key: 'closed', badge: 'closed', modes: ['turn-based', 'all-at-once'], when: 'The window closed after you submitted (all at once: signed up)',

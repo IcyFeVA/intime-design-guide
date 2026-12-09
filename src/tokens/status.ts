@@ -78,7 +78,7 @@ export const requestStates: RequestState[] = [
   { key: 'missed', label: 'Missed', tone: 'error', icon: CalendarX, group: 'Negative', meaning: 'The member did not pick before the window closed.', status: 'confirmed' },
   { key: 'taken-down', label: 'Taken Down', tone: 'error', icon: Ban, group: 'Negative', meaning: 'Posting was withdrawn by a manager.', status: 'confirmed' },
   { key: 'skipped', label: 'Skipped', tone: 'gray', icon: SkipForward, group: 'Neutral', meaning: 'The member chose Skip turn in a turn-based bid and requested no leave. Can’t be undone.', status: 'draft' },
-  { key: 'withdrawn', label: 'Withdrawn', tone: 'gray', icon: Undo2, group: 'Neutral', meaning: 'The member withdrew it from a submitted turn-based bid. It stays listed, read-only, and can’t be added back.', status: 'draft' },
+  { key: 'withdrawn', label: 'Withdrawn', tone: 'gray', icon: Undo2, group: 'Neutral', meaning: 'The member submitted a turn-based bid, then withdrew every request or shift. The turn is over; nothing can be added.', status: 'draft' },
   { key: 'submitted', label: 'Submitted', tone: 'info', icon: Send, group: 'Neutral', meaning: 'Sent successfully; no decision yet.', status: 'confirmed' },
   { key: 'closed', label: 'Closed', tone: 'gray', icon: Lock, group: 'Neutral', meaning: 'No longer accepting sign-ups.', status: 'confirmed' },
   { key: 'full', label: 'Full', tone: 'gray', icon: Lock, group: 'Neutral', meaning: 'All spots are taken.', status: 'confirmed' },
