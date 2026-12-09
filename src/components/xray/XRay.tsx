@@ -48,6 +48,7 @@ export default function XRay({ onExit, mac }: { onExit: () => void; mac: boolean
   const [altHeld, setAltHeld] = useState(false)
   const [side, setSide] = useState<'left' | 'right'>('right')
   const [outlines, setOutlines] = useState(false)
+  const [elements, setElements] = useState(false)
   const [census, setCensus] = useState<CensusEntry[]>([])
   const [highlight, setHighlight] = useState<Element[]>([])
   const [frame, setFrame] = useState<Frame>(EMPTY)
@@ -57,14 +58,16 @@ export default function XRay({ onExit, mac }: { onExit: () => void; mac: boolean
   const hoverRef = useRef(hover)
   const selectedRef = useRef(selected)
   const modeRef = useRef(mode)
+  const elementsRef = useRef(elements)
   const highlightRef = useRef(highlight)
   const frameRef = useRef(frame)
   useEffect(() => {
     hoverRef.current = hover
     selectedRef.current = selected
     modeRef.current = mode
+    elementsRef.current = elements
     highlightRef.current = highlight
-  }, [hover, selected, mode, highlight])
+  }, [hover, selected, mode, elements, highlight])
 
   const select = useCallback((item: Inspected | null, reveal = false) => {
     selectedRef.current = item
@@ -88,7 +91,7 @@ export default function XRay({ onExit, mac }: { onExit: () => void; mac: boolean
     const onMove = (event: PointerEvent) => {
       const target = event.target
       if (!(target instanceof Element) || !inScope(target)) setHoverIf(null)
-      else setHoverIf(resolve(target))
+      else setHoverIf(resolve(target, { elements: elementsRef.current }))
     }
     const onLeave = (event: MouseEvent) => {
       if (!event.relatedTarget) setHoverIf(null)
@@ -100,7 +103,7 @@ export default function XRay({ onExit, mac }: { onExit: () => void; mac: boolean
       if ((modeRef.current === 'interact') !== event.altKey) return
       event.preventDefault()
       event.stopImmediatePropagation()
-      if (event.type === 'click') select(resolve(target))
+      if (event.type === 'click') select(resolve(target, { elements: elementsRef.current }))
     }
     window.addEventListener('pointermove', onMove, { capture: true, passive: true })
     document.addEventListener('mouseout', onLeave)
@@ -118,7 +121,7 @@ export default function XRay({ onExit, mac }: { onExit: () => void; mac: boolean
       if (event.key === 'Alt') setAltHeld(true)
       const current = selectedRef.current
       if (!current || isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-      const next = event.key === 'Escape' ? null : event.key === 'ArrowUp' ? parentOf(current) : event.key === 'ArrowDown' ? firstChildOf(current) : undefined
+      const next = event.key === 'Escape' ? null : event.key === 'ArrowUp' ? parentOf(current, { elements: elementsRef.current }) : event.key === 'ArrowDown' ? firstChildOf(current, { elements: elementsRef.current }) : undefined
       if (next === undefined) return
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -216,13 +219,20 @@ export default function XRay({ onExit, mac }: { onExit: () => void; mac: boolean
         altHeld={altHeld}
         side={side}
         outlines={outlines}
+        elements={elements}
         mac={mac}
         onMode={setMode}
         onSide={() => setSide((value) => (value === 'right' ? 'left' : 'right'))}
         onOutlines={setOutlines}
+        onElements={(value) => {
+          elementsRef.current = value
+          setElements(value)
+          hoverRef.current = null
+          setHover(null)
+        }}
         onSelect={selectElement}
-        onParent={() => selected && select(parentOf(selected) ?? selected, true)}
-        onChild={() => selected && select(firstChildOf(selected) ?? selected, true)}
+        onParent={() => selected && select(parentOf(selected, { elements }) ?? selected, true)}
+        onChild={() => selected && select(firstChildOf(selected, { elements }) ?? selected, true)}
         onHighlight={setHighlight}
         onExit={onExit}
       />

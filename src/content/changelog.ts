@@ -14,6 +14,14 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-08',
     page: '/resources/x-ray-mode',
+    summary: 'X-ray mode can inspect every element, not just components.',
+    changes: [
+      'Switch on “Inspect every element” in the X-ray panel to point at spans, divs and cells (outlined in blue): their CSS module classes by name, their props as written (className={classes.code}), their text and the component that renders them. Measuring works between any two elements.',
+    ],
+  },
+  {
+    date: '2026-12-08',
+    page: '/resources/x-ray-mode',
     summary: 'New page: how to get the most out of X-ray mode, with a toolbar to practice on.',
     changes: [
       'Inspecting a component, measuring distances, finding every use on a page, the keys, and what X-ray doesn’t show.',

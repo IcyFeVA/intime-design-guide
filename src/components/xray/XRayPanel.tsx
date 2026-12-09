@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ActionIcon, Badge, CopyButton, Group, Kbd, ScrollArea, SegmentedControl, Select, Switch, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { ArrowDownToLine, ArrowUpToLine, Check, ChevronLeft, ChevronRight, Copy, PanelLeft, PanelRight, ScanEye, X } from 'lucide-react'
 import { round, type BoxModel, type Sides } from './geometry'
-import { inlineVariables, partsOf, sectionOf, toJsx, type CensusEntry, type Inspected } from './inspect'
+import { classesOf, inlineVariables, partsOf, sectionOf, toJsx, type CensusEntry, type Inspected } from './inspect'
 import classes from './XRay.module.css'
 
 /** Tooltips and dropdowns stay inside the panel, so X-ray never inspects or blocks them. */
@@ -18,10 +18,13 @@ interface PanelProps {
   altHeld: boolean
   side: 'left' | 'right'
   outlines: boolean
+  /** Hover and select any element, not just components */
+  elements: boolean
   mac: boolean
   onMode: (mode: ClickMode) => void
   onSide: () => void
   onOutlines: (value: boolean) => void
+  onElements: (value: boolean) => void
   onSelect: (el: Element | null, reveal?: boolean) => void
   onParent: () => void
   onChild: () => void
@@ -86,7 +89,13 @@ function BoxDiagram({ model, width, height }: { model: BoxModel; width: number; 
   )
 }
 
-function Details({ item, model, census, onSelect, onParent, onChild, mac }: Pick<PanelProps, 'census' | 'onSelect' | 'onParent' | 'onChild' | 'mac'> & { item: Inspected; model: BoxModel | null }) {
+/** Text written directly in an element (not in its children). */
+const ownText = (el: Element) =>
+  [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent ?? '').join('').replace(/\s+/g, ' ').trim()
+
+const CLASS_KINDS = { module: 'CSS module', global: 'global', mantine: 'Mantine' }
+
+function Details({ item, model, census, onSelect, onParent, onChild, mac, elements }: Pick<PanelProps, 'census' | 'onSelect' | 'onParent' | 'onChild' | 'mac' | 'elements'> & { item: Inspected; model: BoxModel | null }) {
   const jsx = useMemo(() => toJsx(item), [item])
   const imports = `import { ${item.importName} } from '${item.pkg}'`
   const instances = census.find((entry) => entry.name === item.name && entry.kind === item.kind)?.elements ?? []
@@ -97,6 +106,11 @@ function Details({ item, model, census, onSelect, onParent, onChild, mac }: Pick
   const icons = item.kind === 'icon' ? [] : [...item.el.querySelectorAll('svg.lucide')]
   const rect = item.el.getBoundingClientRect()
   const step = (by: number) => onSelect(instances[(index + by + instances.length) % instances.length], true)
+  const plain = item.kind === 'element'
+  const unit = elements ? 'element' : 'component'
+  const elementClasses = plain ? classesOf(item.el) : []
+  const text = plain ? ownText(item.el) : ''
+  const badge = item.kind === 'icon' ? 'Lucide icon' : plain ? (item.el instanceof SVGElement ? 'SVG element' : 'HTML element') : item.pkg
 
   return (
     <>
@@ -104,13 +118,14 @@ function Details({ item, model, census, onSelect, onParent, onChild, mac }: Pick
         <Group justify="space-between" wrap="nowrap" gap={8}>
           <Text className={classes.titleName} data-kind={item.kind}>{`<${item.name}>`}</Text>
           <Group gap={2} wrap="nowrap">
-            <IconButton label={`Parent component (${mac ? '↑' : 'Up'})`} onClick={onParent}><ArrowUpToLine size={14} /></IconButton>
-            <IconButton label={`First component inside (${mac ? '↓' : 'Down'})`} onClick={onChild} disabled={item.kind === 'icon'}><ArrowDownToLine size={14} /></IconButton>
+            <IconButton label={`Parent ${unit} (${mac ? '↑' : 'Up'})`} onClick={onParent}><ArrowUpToLine size={14} /></IconButton>
+            <IconButton label={`First ${unit} inside (${mac ? '↓' : 'Down'})`} onClick={onChild} disabled={item.kind === 'icon'}><ArrowDownToLine size={14} /></IconButton>
           </Group>
         </Group>
         <Group gap={6} mt={4} wrap="wrap">
-          <Badge size="xs" variant="light" tt="none" color={item.kind === 'icon' ? 'lime' : 'violet'}>{item.kind === 'icon' ? 'Lucide icon' : item.pkg}</Badge>
+          <Badge size="xs" variant="light" tt="none" color={item.kind === 'icon' ? 'lime' : plain ? 'blue' : 'violet'}>{badge}</Badge>
           {item.part && <Badge size="xs" variant="outline" tt="none" color="gray">part: {item.part.name}</Badge>}
+          {item.partOf && <Badge size="xs" variant="outline" tt="none" color="violet">{item.partOf.part} part of {item.partOf.comp}</Badge>}
           {instances.length > 1 && index >= 0 && (
             <Group gap={0} wrap="nowrap" className={classes.instances}>
               <IconButton label="Previous on this page" onClick={() => step(-1)}><ChevronLeft size={14} /></IconButton>
@@ -127,15 +142,37 @@ function Details({ item, model, census, onSelect, onParent, onChild, mac }: Pick
         )}
       </div>
 
-      <div className={classes.code}>
-        <Group justify="space-between" wrap="nowrap" gap={4}>
-          <code className={classes.importLine}>{imports}</code>
-          <CopyIcon value={imports} label="Copy import" />
-        </Group>
-      </div>
+      {!plain && (
+        <div className={classes.code}>
+          <Group justify="space-between" wrap="nowrap" gap={4}>
+            <code className={classes.importLine}>{imports}</code>
+            <CopyIcon value={imports} label="Copy import" />
+          </Group>
+        </div>
+      )}
+
+      {elementClasses.length > 0 && (
+        <>
+          <Heading>Classes</Heading>
+          <div className={classes.chips}>
+            {elementClasses.map((item) => (
+              <span key={`${item.kind}:${item.name}`} className={classes.chip}>
+                .{item.name}<span className={classes.chipDetail}>{CLASS_KINDS[item.kind]}</span>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
 
       <Heading extra={<CopyIcon value={jsx} label="Copy JSX" />}>Props</Heading>
       <pre className={classes.jsx}><code>{jsx}</code></pre>
+
+      {text && (
+        <>
+          <Heading extra={<CopyIcon value={text} label="Copy text" />}>Text</Heading>
+          <Text size="xs" className={classes.row}>{text.length > 160 ? `${text.slice(0, 158)}…` : text}</Text>
+        </>
+      )}
 
       {icons.length > 0 && (
         <>
@@ -288,7 +325,7 @@ function Census({ census, onSelect, onHighlight }: Pick<PanelProps, 'census' | '
 
 /** The X-ray panel: the selection's details, or every component on the page. */
 export default function XRayPanel(props: PanelProps) {
-  const { selected, model, mode, altHeld, side, outlines, mac, onMode, onSide, onOutlines, onSelect, onExit } = props
+  const { selected, model, mode, altHeld, side, outlines, elements, mac, onMode, onSide, onOutlines, onElements, onSelect, onExit } = props
   // Alt flips what a click does while it's held
   const passing = (mode === 'interact') !== altHeld
   const alt = mac ? '⌥' : 'Alt'
@@ -315,6 +352,7 @@ export default function XRayPanel(props: PanelProps) {
           data={[{ value: 'inspect', label: 'Click inspects' }, { value: 'interact', label: 'Click uses demo' }]}
           aria-label="What a click does"
         />
+        <Switch size="xs" label="Inspect every element (spans, divs, cells…)" checked={elements} onChange={(event) => onElements(event.currentTarget.checked)} />
         <Switch size="xs" label="Outline every component" checked={outlines} onChange={(event) => onOutlines(event.currentTarget.checked)} />
       </div>
       {selected && (
@@ -329,7 +367,7 @@ export default function XRayPanel(props: PanelProps) {
       </ScrollArea>
       <Text size="xs" c="dimmed" className={classes.panelFooter}>
         {mode === 'inspect' ? <>Hold <Kbd size="xs">{alt}</Kbd> to use the demo. </> : <>Hold <Kbd size="xs">{alt}</Kbd> to inspect. </>}
-        {selected ? <><Kbd size="xs">↑</Kbd> <Kbd size="xs">↓</Kbd> parent and child, <Kbd size="xs">Esc</Kbd> deselects. Point at another component for the distance.</> : <>Click a component to measure from it.</>}
+        {selected ? <><Kbd size="xs">↑</Kbd> <Kbd size="xs">↓</Kbd> parent and child, <Kbd size="xs">Esc</Kbd> deselects. Point at another {elements ? 'element' : 'component'} for the distance.</> : <>Click {elements ? 'an element' : 'a component'} to measure from it.</>}
       </Text>
     </aside>
   )

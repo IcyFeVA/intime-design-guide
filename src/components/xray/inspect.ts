@@ -28,12 +28,12 @@ export interface Wrapper {
 }
 
 export interface Inspected {
-  kind: 'mantine' | 'icon'
+  kind: 'mantine' | 'icon' | 'element'
   /** The element that is measured and outlined */
   el: Element
-  /** How it's written in JSX: `Button`, `Menu.Item`, `CalendarDays` */
+  /** How it's written in JSX: `Button`, `Menu.Item`, `CalendarDays`, `span` */
   name: string
-  /** Package to import it from */
+  /** Package to import it from ('' for plain elements) */
   pkg: string
   /** Name to import: `Menu` for `Menu.Item` */
   importName: string
@@ -51,6 +51,10 @@ export interface Inspected {
   owners: string[]
   /** Lucide icon aliases (another name for the same icon), from its classes */
   aliases?: string[]
+  /** Plain elements: tag and first class for the tag on the page, e.g. `span.chip` */
+  selector?: string
+  /** Plain elements that are a part of a Mantine component: `label` of `Button` */
+  partOf?: { comp: string; part: string }
 }
 
 /* ------------------------------------------------------------------ */
@@ -241,6 +245,52 @@ function inspectIcon(svg: SVGSVGElement): Inspected {
 }
 
 /* ------------------------------------------------------------------ */
+/* Plain elements ("Inspect every element")                            */
+/* ------------------------------------------------------------------ */
+
+export interface ElementClass {
+  /** As written in code: `chip` for the CSS module class `_chip_1tec4_591` */
+  name: string
+  kind: 'module' | 'global' | 'mantine'
+}
+
+/** An element's classes, CSS module names decoded; Mantine's hashed classes (`m_77c9d27d`) left out. */
+export function classesOf(el: Element): ElementClass[] {
+  const list: ElementClass[] = []
+  for (const name of el.classList) {
+    if (/^m_[0-9a-f]{8}$/.test(name) || /^mantine-(focus|active|visible|hidden)/.test(name)) continue
+    const module = /^_(.+)_[a-z0-9]{5}_\d+$/.exec(name)
+    if (module) list.push({ name: module[1], kind: 'module' })
+    else list.push({ name, kind: name.startsWith('mantine-') ? 'mantine' : 'global' })
+  }
+  return list
+}
+
+/** Any element: its tag, the props React gave it and the app component that rendered it. */
+export function inspectElement(el: Element): Inspected {
+  const fiber = fiberOf(el)
+  const tag = el.tagName.toLowerCase()
+  const first = classesOf(el).find((item) => item.kind !== 'mantine')
+  const statics = staticClasses(el)
+  return {
+    kind: 'element',
+    el,
+    name: tag,
+    importName: tag,
+    pkg: '',
+    props: fiber?.memoizedProps ?? {},
+    wrappers: [],
+    renders: [],
+    owners: ownersOf(fiber?.return ?? null),
+    selector: first ? `${tag}.${first.name}` : tag,
+    partOf: statics.find(({ part }) => part !== 'root') ?? statics[0],
+  }
+}
+
+/** Shapes inside an SVG count as the SVG. */
+const within = (el: Element) => (el instanceof SVGElement && !(el instanceof SVGSVGElement) ? (el.closest('svg') ?? el) : el)
+
+/* ------------------------------------------------------------------ */
 /* Scope and walking                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -251,9 +301,20 @@ export function inScope(el: Element): boolean {
   return el.parentElement?.closest('#main-content') != null || el.closest('[data-portal]') !== null
 }
 
+/** With `elements`, the element itself (or the component it is the root of) rather than the component around it. */
+export interface ResolveOptions {
+  elements?: boolean
+}
+
 /** The component under the pointer: the nearest one at or above `target`, with the part hovered. */
-export function resolve(target: Element | null): Inspected | null {
+export function resolve(target: Element | null, options: ResolveOptions = {}): Inspected | null {
   if (!target) return null
+  if (options.elements) {
+    const el = target.closest('svg.lucide') ?? within(target)
+    if (!inScope(el)) return null
+    const found = identify(el)
+    return found?.kind === 'component' ? found.result : inspectElement(el)
+  }
   const icon = target.closest('svg.lucide')
   let el: Element | null = icon ?? target
   let hit: { parts: { comp: string; part: string }[]; el: Element } | undefined
@@ -272,24 +333,21 @@ export function resolve(target: Element | null): Inspected | null {
   return null
 }
 
-/** The component that contains this one. */
-export const parentOf = (item: Inspected) => resolve(item.el.parentElement)
+/** The component (or, with `elements`, the element) that contains this one. */
+export const parentOf = (item: Inspected, options: ResolveOptions = {}) => resolve(item.el.parentElement, options)
 
-/** The first component inside this one, in document order. */
-export function firstChildOf(item: Inspected): Inspected | null {
+/** The first component (or, with `elements`, the first element) inside this one, in document order. */
+export function firstChildOf(item: Inspected, options: ResolveOptions = {}): Inspected | null {
+  if (options.elements) {
+    const child = item.kind === 'icon' ? null : item.el.firstElementChild
+    return child ? resolve(child, options) : null
+  }
   const walker = document.createTreeWalker(item.el, NodeFilter.SHOW_ELEMENT)
   for (let node = walker.nextNode() as Element | null; node; node = walker.nextNode() as Element | null) {
     const found = identify(node)
     if (found?.kind === 'component') return found.result
   }
   return null
-}
-
-/** The components around this one, nearest first. */
-export function ancestorsOf(item: Inspected, limit = 6): Inspected[] {
-  const list: Inspected[] = []
-  for (let current = parentOf(item); current && list.length < limit; current = parentOf(current)) list.push(current)
-  return list
 }
 
 /** Styles API parts in a component: `root`, `inner`, `section`, `label` for a Button. */
@@ -327,7 +385,7 @@ export function scan(): CensusEntry[] {
       acceptNode: (node) => {
         const element = node as Element
         if (element.hasAttribute('data-xray-ui') || element.hasAttribute('data-xray-ignore')) return NodeFilter.FILTER_REJECT
-        // Don't look inside icons, and skip hidden subtrees (closed collapses, inactive tabs)
+        // Don't look inside icons
         if (element.parentElement instanceof SVGElement) return NodeFilter.FILTER_REJECT
         return NodeFilter.FILTER_ACCEPT
       },
@@ -432,11 +490,23 @@ const written = (item: Inspected) => ([key, value]: [string, unknown]) =>
   !(key === 'id' && typeof value === 'string' && value.startsWith('mantine-')) &&
   !(item.wrappers.length > 0 && INJECTED_PROPS.has(key))
 
+/** A plain element's className as written in code: `{classes.chip}` for CSS module classes. */
+function classNameText(value: string): string {
+  const names = value.split(/\s+/).filter(Boolean).map((name) => {
+    const module = /^_(.+)_[a-z0-9]{5}_\d+$/.exec(name)
+    if (!module) return { code: name, module: false }
+    return { code: /^[A-Za-z_$][\w$]*$/.test(module[1]) ? `classes.${module[1]}` : `classes['${module[1]}']`, module: true }
+  })
+  if (!names.some((name) => name.module)) return `className=${JSON.stringify(value)}`
+  if (names.length === 1) return `className={${names[0].code}}`
+  return `className={\`${names.map((name) => (name.module ? `\${${name.code}}` : name.code)).join(' ')}\`}`
+}
+
 /** The props an element was given, written as JSX. */
 export function toJsx(item: Inspected): string {
   const attrs = Object.entries(item.props)
     .filter(written(item))
-    .map(([key, value]) => attribute(key, value, 0))
+    .map(([key, value]) => (item.kind === 'element' && key === 'className' && typeof value === 'string' ? classNameText(value) : attribute(key, value, 0)))
   const children = childrenText(item.props.children, 0)
   const oneLine = `<${[item.name, ...attrs].join(' ')}`
   const multiline = attrs.length > 2 || oneLine.length > 56
@@ -447,6 +517,7 @@ export function toJsx(item: Inspected): string {
 
 /** A few props worth seeing at a glance: variant, color, size… */
 export function keyProps(item: Inspected): string[] {
+  if (item.kind === 'element') return item.partOf ? [`part of ${item.partOf.comp}: ${item.partOf.part}`] : []
   const keys = item.kind === 'icon' ? ['size', 'strokeWidth', 'color'] : ['variant', 'color', 'size', 'radius', 'gap', 'order']
   return keys.flatMap((key) => {
     const value = item.props[key]

@@ -63,6 +63,7 @@ export default function XRayModePage() {
           <List.Item><strong>Import.</strong> One click copies <Code>{"import { Button } from '@mantine/core'"}</Code>.</List.Item>
           <List.Item><strong>“In …”</strong> names the guide components around it, e.g. <Code>RangeStepper</Code>, so you know which file to open.</List.Item>
           <List.Item><strong>Parts.</strong> The tag names the part under the pointer (<Code>label</Code>, <Code>section</Code>). Style it with <Code>classNames</Code>.</List.Item>
+          <List.Item><strong>Any element.</strong> Switch on <strong>Inspect every element</strong> to point at spans, divs and cells too (outlined in blue). You get the CSS module classes by name (<Code>.code</Code>), the props as written (<Code>{'className={classes.code}'}</Code>), the text and the component that renders it. Up and Down then move one element at a time.</List.Item>
           <List.Item><strong>Spacing and color.</strong> Margin, border and padding in a diagram (tinted on the page too), plus font, colors, radius, gap and the CSS variables Mantine sets.</List.Item>
         </List>
       </Section>
@@ -103,7 +104,7 @@ export default function XRayModePage() {
         <List size="sm" spacing={6}>
           <List.Item>Props are what the component was given. Theme defaults don’t show there; check the computed values for what you see.</List.Item>
           <List.Item>Props a Tooltip or Menu.Target adds to its child are left out, so the code matches what was written.</List.Item>
-          <List.Item>Plain elements (a <Code>div</Code> with a CSS module) aren’t components: X-ray picks the nearest Mantine component around them. Use the browser’s dev tools for those.</List.Item>
+          <List.Item>By default X-ray picks the nearest Mantine component, so a plain <Code>div</Code> lights up the component around it. Switch on Inspect every element to get the element itself.</List.Item>
           <List.Item>An icon imported under an older name (<Code>Code2</Code>) shows its current name, with the old one under “Also imported as”.</List.Item>
           <List.Item>The panel covers a corner of the screen. Move it to the other side with the button in its header.</List.Item>
         </List>

@@ -3,6 +3,7 @@
 .root {
   --xray-component: var(--mantine-color-violet-5);
   --xray-icon: var(--mantine-color-lime-5);
+  --xray-element: var(--mantine-color-blue-5);
   --xray-selected: var(--mantine-color-pink-5);
   --xray-measure: var(--mantine-color-red-6);
   --xray-padding: var(--mantine-color-green-5);
@@ -36,6 +37,11 @@
 .box[data-tone='icon'] {
   outline-color: var(--xray-icon);
   background: color-mix(in srgb, var(--xray-icon) 18%, transparent);
+}
+
+.box[data-tone='element'] {
+  outline-color: var(--xray-element);
+  background: color-mix(in srgb, var(--xray-element) 14%, transparent);
 }
 
 .box[data-tone='selected'] {
@@ -99,6 +105,10 @@
 .tag[data-tone='icon'] {
   background: var(--mantine-color-lime-4);
   color: var(--mantine-color-black);
+}
+
+.tag[data-tone='element'] {
+  background: var(--mantine-color-blue-7);
 }
 
 .tag[data-tone='selected'] {
@@ -270,6 +280,10 @@
   font-weight: 700;
   color: var(--mantine-color-violet-filled);
   overflow-wrap: anywhere;
+}
+
+.titleName[data-kind='element'] {
+  color: var(--mantine-color-blue-filled);
 }
 
 .titleName[data-kind='icon'] {
